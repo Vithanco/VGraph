@@ -81,6 +81,11 @@ if "_if-cloned vscode-vithanco vscode-preview" not in test: print("test does not
 if "_if-cloned vgraph-mcp" not in test: print("test does not test vgraph-mcp when it is present")
 if "mcp release" not in json.dumps(r["release"]["body"]): print("release does not build vgraph-mcp")
 if "vgraph-mcp/justfile" not in json.dumps(r["mcp"]["body"]): print("mcp does not hand over to the vgraph-mcp justfile")
+if "_if-cloned mapping-skills skills-test" not in test: print("test does not test the agent plugin when it is present")
+release = json.dumps(r["release"]["body"])
+if "skills-build" not in release: print("release does not copy the engine into the agent plugin")
+if release.find("skills-build") > release.find("skills-test"): print("release does not test the agent plugin after copying the engine in")
+if "publish-skills" not in json.dumps(r["publish-all"]["body"]): print("publish-all does not publish the agent plugin")
 ')
 [ -z "$out" ] || fail "$out"
 

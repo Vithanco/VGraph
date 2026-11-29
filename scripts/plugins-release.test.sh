@@ -34,9 +34,10 @@ stub_release_sh() { # dir
 set -euo pipefail
 echo "$(basename "$PWD") $*" >> "$RELEASE_LOG"
 [[ " $* " == *" --bump-only "* ]] || { echo "release.sh asked to build" >&2; exit 1; }
-CURRENT=$(node -p "require('./package.json').version")
+F=package.json; [ -f "$F" ] || F=plugin.json
+CURRENT=$(node -p "require('./$F').version")
 NEW=$(node -p "const [a,b,c]='$CURRENT'.split('.').map(Number); [a,b,c+1].join('.')")
-node -e "const fs=require('fs');const j=require('./package.json');j.version='$NEW';fs.writeFileSync('package.json',JSON.stringify(j)+'\n')"
+node -e "const fs=require('fs');const j=require('./$F');j.version='$NEW';fs.writeFileSync('$F',JSON.stringify(j)+'\n')"
 [ ! -f manifest.json ] || cp package.json manifest.json
 EOF
     chmod +x "$1/release.sh"
@@ -49,7 +50,7 @@ given_everything_at() { # version, in a fresh WORK standing in for a merged VGra
     cp "$REPO_ROOT/release-plugins.sh" "$WORK/"
     printf '#!/bin/sh\necho built >> "%s/built.log"\n' "$WORK" > "$WORK/build-wasm.sh"
     chmod +x "$WORK/build-wasm.sh"
-    for p in obsidian-vithanco vscode-vithanco vgraph-mcp; do
+    for p in obsidian-vithanco vscode-vithanco vgraph-mcp mapping-skills; do
         git init -q --bare -b main "$WORK/$p.git"
         git init -q -b main "$WORK/$p"
         git -C "$WORK/$p" remote add origin "$WORK/$p.git"
@@ -59,9 +60,11 @@ given_everything_at() { # version, in a fresh WORK standing in for a merged VGra
     done
     cp "$WORK/obsidian-vithanco/package.json" "$WORK/obsidian-vithanco/manifest.json"
     git -C "$WORK/obsidian-vithanco" add . && git -C "$WORK/obsidian-vithanco" commit -qm manifest
-    printf '{"plugins":[{"path":"obsidian-vithanco","version":"%s"},{"path":"vscode-vithanco","version":"%s"},{"path":"vgraph-mcp","version":"%s"}]}\n' \
-        "$1" "$1" "$1" > "$WORK/plugins.json"
-    printf '%s\n' '*.git/' obsidian-vithanco/ vscode-vithanco/ vgraph-mcp/ out gh.log release.log built.log > "$WORK/.gitignore"
+    # The agent plugin has no package.json: each agent reads its own manifest.
+    git -C "$WORK/mapping-skills" mv package.json plugin.json && git -C "$WORK/mapping-skills" commit -qm plugin.json
+    printf '{"plugins":[{"path":"obsidian-vithanco","version":"%s"},{"path":"vscode-vithanco","version":"%s"},{"path":"vgraph-mcp","version":"%s"},{"path":"mapping-skills","version":"%s"}]}\n' \
+        "$1" "$1" "$1" "$1" > "$WORK/plugins.json"
+    printf '%s\n' '*.git/' obsidian-vithanco/ vscode-vithanco/ vgraph-mcp/ mapping-skills/ out gh.log release.log built.log > "$WORK/.gitignore"
     git init -q --bare -b main "$WORK/vgraph.git"
     git -C "$WORK" init -q -b main
     git -C "$WORK" remote add origin "$WORK/vgraph.git"
@@ -79,7 +82,10 @@ nothing_bumped() { # why
 # and pushed to main with nothing else, no PR is opened, and the checkout is clean.
 given_everything_at 1.2.3
 bump patch || fail "plugins-release patch failed: $(cat "$WORK/out")"
-[ "$(wc -l < "$RELEASE_LOG" | tr -d ' ')" = 3 ] || fail "wanted all three engine consumers bumped: $(cat "$RELEASE_LOG")"
+[ "$(wc -l < "$RELEASE_LOG" | tr -d ' ')" = 4 ] || fail "wanted all four engine consumers bumped: $(cat "$RELEASE_LOG")"
+git -C "$WORK/vgraph.git" show main:plugins.json | node -e "
+    const p = JSON.parse(require('fs').readFileSync(0, 'utf8')).plugins.find(p => p.path === 'mapping-skills');
+    process.exit(p.version === '1.2.4' ? 0 : 1)" || fail "the agent plugin's bump, read from its plugin.json, is not in plugins.json"
 [ -f "$WORK/built.log" ] && fail "plugins-release built the engine"
 git -C "$WORK/vgraph.git" show main:plugins.json 2>/dev/null | grep -q '1.2.4' \
     || fail "main on origin does not carry the bumped plugins.json"
@@ -158,18 +164,22 @@ printf '\0asm' > "$REAL/website/Package/VGraphWasm.wasm"
 cp "$REPO_ROOT/LICENSE" "$REPO_ROOT/NOTICE" "$REAL/"
 for spec in "obsidian-vithanco:manifest.json package.json versions.json scripts/set-version.mjs" \
             "vscode-vithanco:package.json" \
-            "vgraph-mcp:package.json server.json"; do
+            "vgraph-mcp:package.json server.json" \
+            "mapping-skills:plugin.json .claude-plugin/plugin.json gemini-extension.json"; do
     p=${spec%%:*}
     [ -f "$REPO_ROOT/$p/release.sh" ] || { echo "· skipping $p: not cloned"; continue; }
-    mkdir -p "$REAL/$p/scripts"
-    for f in release.sh ${spec#*:}; do cp "$REPO_ROOT/$p/$f" "$REAL/$p/$f"; done
+    for f in release.sh ${spec#*:}; do mkdir -p "$(dirname "$REAL/$p/$f")"; cp "$REPO_ROOT/$p/$f" "$REAL/$p/$f"; done
     : > "$TOOL_LOG"
     ( cd "$REAL/$p" && VGRAPH_REPO="$REAL" ./release.sh --bump-only 9.8.7 ) >"$REAL/out" 2>&1 \
         || fail "$p: release.sh --bump-only failed: $(cat "$REAL/out")"
-    [ "$(node -p "require('$REAL/$p/package.json').version")" = 9.8.7 ] || fail "$p: package.json was not bumped"
+    for f in ${spec#*:}; do
+        [ "$(node -p "'version' in require('$REPO_ROOT/$p/$f')" 2>/dev/null)" = true ] || continue
+        [ "$(node -p "require('$REAL/$p/$f').version")" = 9.8.7 ] || fail "$p: $f was not bumped"
+    done
     [ -s "$TOOL_LOG" ] && fail "$p: bump-only ran $(cat "$TOOL_LOG")"
     [ -e "$REAL/$p/VGraphWasm.wasm" ] && fail "$p: bump-only copied the engine in"
     [ -e "$REAL/$p/vendor" ] && fail "$p: bump-only vendored the engine"
+    [ -e "$REAL/$p/skills" ] && fail "$p: bump-only copied the engine into the skills"
 done
 
 [ "$FAILED" -eq 0 ] && echo "✓ plugins-release"

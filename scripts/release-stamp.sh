@@ -13,7 +13,7 @@ STAMP=.build/release-passed
 
 key() {
     local dir idx
-    for dir in . obsidian-vithanco vscode-vithanco vgraph-mcp; do
+    for dir in . obsidian-vithanco vscode-vithanco vgraph-mcp mapping-skills; do
         idx=$(mktemp)
         # -p: git trusts an index entry's timestamps only against the index's
         # own mtime, so a fresh copy hides an edit made in the same second.

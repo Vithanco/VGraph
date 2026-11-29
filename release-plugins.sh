@@ -85,14 +85,12 @@ while IFS=$'\t' read -r PLUGIN_PATH OLD_VERSION; do
     echo "━━━ $PLUGIN_PATH (current $OLD_VERSION) ━━━"
     ( cd "$PLUGIN_DIR" && ./release.sh --bump-only ${BUMP_FLAG:-} )
 
-    # Read what the plugin landed on. Both plugins keep their version in their
-    # manifest (Obsidian) or package.json — manifest.json if present, else
-    # package.json, both have a top-level "version" string.
-    if [[ -f "$PLUGIN_DIR/manifest.json" ]]; then
-        NEW_VERSION=$(node -p "require('$PLUGIN_DIR/manifest.json').version")
-    else
-        NEW_VERSION=$(node -p "require('$PLUGIN_DIR/package.json').version")
-    fi
+    # Read what the consumer landed on: the first of these it has. The agent
+    # plugin has no package.json; plugin.json is its Agent Plugins manifest.
+    for VERSION_FILE in manifest.json package.json plugin.json; do
+        [[ -f "$PLUGIN_DIR/$VERSION_FILE" ]] && break
+    done
+    NEW_VERSION=$(node -p "require('$PLUGIN_DIR/$VERSION_FILE').version")
 
     SUMMARY="${SUMMARY}${PLUGIN_PATH}: ${OLD_VERSION} → ${NEW_VERSION}"$'\n'
     RAN_ANY=1

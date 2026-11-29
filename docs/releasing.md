@@ -2,8 +2,9 @@
 
 An **engine consumer** bundles the VGraph engine and carries the shared version
 number: everything listed in `plugins.json`, today the Obsidian plugin, the VS
-Code extension and the MCP servers (`vgraph-mcp`: the npm host, and the hosted
-server on Cloud Run). A **release** ships
+Code extension, the MCP servers (`vgraph-mcp`: the npm host, and the hosted
+server on Cloud Run) and the agent plugin (`mapping-skills`, which agents install
+from git). A **release** ships
 every engine consumer at one version, so a version number names one engine build
 wherever it is quoted. The website and Cloud Run run the engine too but have no
 version; updating only them is a deploy, not a release.
@@ -14,8 +15,8 @@ GitHub only checks. Why: [ADR 0036](./adr/0036-releases-stay-on-the-maintainers-
 ## Before the first release
 
 - `export VITHANCO_MAINTAINER=1` in the shell that publishes.
-- `just plugins-setup`, and the `obsidian-vithanco`, `vscode-vithanco` and
-  `vgraph-mcp` checkouts on `main`.
+- `just plugins-setup`, and the `obsidian-vithanco`, `vscode-vithanco`,
+  `vgraph-mcp` and `mapping-skills` checkouts on `main`.
 - Logged in: `gh`, `npm` (2FA), `gcloud` (`gcloud auth login && gcloud auth configure-docker`).
 - `mcp-publisher` with the signing key in `~/.config/mcp-publisher/` for the MCP Registry.
 - The Publish CLI on `PATH` and the website checkout at `$VITHANCO_WEBSITE_DIR`
@@ -45,10 +46,12 @@ just publish-all
 ```
 
 `publish-all` runs `just release` (the optimized engine, both plugins, the
-`.vsix`, the MCP servers and the npm host), asks you to type `publish`, then
-tags VGraph and ships the plugins (tag, push and GitHub release each), then
-`just mcp publish` (tag and push `vgraph-mcp`, npm, the MCP Registry, Cloud Run),
-the website, and the Marketplace when a token is found.
+`.vsix`, the MCP servers and the npm host, and the engine copied into the agent
+plugin), asks you to type `publish`, then tags VGraph and ships the plugins (tag,
+push and GitHub release each), then `just mcp publish` (tag and push
+`vgraph-mcp`, npm, the MCP Registry, Cloud Run), `just publish-skills` (commit the
+agent plugin's engine and bump, tag and push it), the website, and the
+Marketplace when a token is found.
 
 `just release` runs the tests itself only when CI has not passed on the commit
 (`just release full` runs them anyway); why: ADR 0036.
@@ -64,15 +67,16 @@ checks `main` after the push.
 
 Run `just publish-all` again. It skips `just release` while nothing that ships
 has changed since it passed, the plugins when they carry the version, and
-`vgraph-mcp`'s tag, npm and the MCP Registry when each does, and Cloud Build
+`vgraph-mcp`'s tag, npm and the MCP Registry when each does, the agent plugin
+when its tag is on origin, and Cloud Build
 when an image was already built from the same sources (its tag is their hash).
 It redeploys the website and Cloud Run, which is harmless.
 
 Nothing compiles twice. Every consumer ships the engine `just release` built:
-the plugins and the npm host refuse any other (`scripts/check-engine-build.sh`). The registry publish retries on its own, because the registry stalls
+the plugins, the npm host and the agent plugin refuse any other (`scripts/check-engine-build.sh`). The registry publish retries on its own, because the registry stalls
 now and then.
 To finish one place by hand, run its recipe: `publish-plugins`,
-`publish-website`, `publish-vscode-marketplace`, or in `vgraph-mcp`
+`publish-skills`, `publish-website`, `publish-vscode-marketplace`, or in `vgraph-mcp`
 `just mcp publish-node` and `just mcp publish-cloud-run`.
 
 Every recipe that ships the engine refuses a VGraph checkout with uncommitted
