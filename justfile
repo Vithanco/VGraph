@@ -363,7 +363,7 @@ skills-build: (_require-plugin "mapping-skills")
 # The agent plugin's own tests, on the engine it carries.
 [group('test')]
 skills-test: (_require-plugin "mapping-skills")
-    cd mapping-skills && node --test tests/
+    cd mapping-skills && node --test tests/*.test.mjs
 
 # Internal: fail with a helpful hint if a plugin repo isn't cloned.
 _require-plugin name:
