@@ -75,12 +75,13 @@ given_plugins_at() { # version, in a fresh directory WORK with pushed plugin rep
         git -C "$WORK/$p" add . && git -C "$WORK/$p" commit -qm "bump merged"
         git -C "$WORK/$p" push -q origin main
     done
-    git init -q -b main "$WORK/vgraph-mcp"
-    git -C "$WORK/vgraph-mcp" commit -q --allow-empty -m init
+    for p in vgraph-mcp mapping-skills; do
+        git init -q -b main "$WORK/$p" && git -C "$WORK/$p" commit -q --allow-empty -m init
+    done
     # WORK stands in for VGraph itself: committed, and pushed to its main.
     mkdir -p "$WORK/Sources" && echo 'engine' > "$WORK/Sources/engine.swift"
     echo '{}' > "$WORK/plugins.json"
-    printf '%s\n' '*.git/' obsidian-vithanco/ vscode-vithanco/ vgraph-mcp/ website/Package/ out gh.log npx.log > "$WORK/.gitignore"
+    printf '%s\n' '*.git/' obsidian-vithanco/ vscode-vithanco/ vgraph-mcp/ mapping-skills/ website/Package/ out gh.log npx.log > "$WORK/.gitignore"
     git init -q --bare -b main "$WORK/vgraph.git"
     git -C "$WORK" init -q -b main
     git -C "$WORK" remote add origin "$WORK/vgraph.git"

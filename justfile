@@ -109,12 +109,14 @@ test filter='': build
     ./scripts/licence.test.sh
     ./scripts/audit-public.test.sh
     ./scripts/publish-plugins.test.sh
+    ./scripts/publish-skills.test.sh
     ./scripts/plugins-release.test.sh
     ./scripts/release-stamp.test.sh
     ./scripts/ci-status.test.sh
     just _if-cloned obsidian-vithanco obsidian-lint
     just _if-cloned vscode-vithanco vscode-preview
     just _if-cloned vgraph-mcp "mcp test"
+    just _if-cloned mapping-skills skills-test
 
 # Node WASM smoke tests (vitest) against the deployed website/Package.
 [group('test')]
@@ -204,6 +206,8 @@ release full='': _release-preflight
         just config=release test
     fi
     just config=release plugins-build
+    just skills-build
+    just skills-test
     ( cd vscode-vithanco && npm run package --silent )
     just mcp release
     ./scripts/release-stamp.sh record
@@ -220,7 +224,7 @@ release full='': _release-preflight
     else
         echo "  just publish-plugins             # tag + push + GitHub releases at v$V"
     fi
-    echo "    just mcp publish / just stage-website"
+    echo "    just mcp publish / just publish-skills / just stage-website"
 
 # Bump the JS library version: set it in website/dist/package.json and sync all filenames/refs.
 [group('build')]
@@ -350,6 +354,16 @@ plugins-release bump='patch' plugin='': _require-maintainer _release-preflight
     echo "✓ $V committed and pushed to main. Nothing built. Next:"
     echo "    just release          # builds and tests what publish-plugins ships"
     echo "    just publish-plugins  # tags, GitHub releases, and the Marketplace when a credential is found"
+
+# Copy the engine `just release` built into the agent plugin, with its NOTICE and VGL guides.
+[group('build')]
+skills-build: (_require-plugin "mapping-skills")
+    mapping-skills/dev/update-engine.sh .
+
+# The agent plugin's own tests, on the engine it carries.
+[group('test')]
+skills-test: (_require-plugin "mapping-skills")
+    cd mapping-skills && node --test tests/*.test.mjs
 
 # Internal: fail with a helpful hint if a plugin repo isn't cloned.
 _require-plugin name:
@@ -552,6 +566,30 @@ publish-plugins marketplace='now': _require-maintainer _release-preflight
         ./scripts/vscode-marketplace.sh
     fi
 
+# Commit the engine and version `just release` put into the agent plugin, and tag its main: agents install from git.
+[group('publish')]
+publish-skills: _require-maintainer _release-preflight
+    #!/usr/bin/env bash
+    set -euo pipefail
+    V=$(node -p "require('./mapping-skills/plugin.json').version")
+    # Resumable, like the other publish recipes: a tag on origin means it is done.
+    if [ -n "$(git -C mapping-skills ls-remote --tags origin "refs/tags/$V")" ]; then
+        echo "· mapping-skills already published at $V — skipping"
+        exit 0
+    fi
+    ENGINE=mapping-skills/skills/vgraph/scripts/engine
+    if ! BUILT=$(./scripts/check-engine-build.sh "$ENGINE") \
+       || ! ./scripts/check-wasm-optimized.sh "$ENGINE/VGraphWasm.wasm"; then
+        echo "Nothing was published." >&2
+        exit 1
+    fi
+    ( cd mapping-skills
+      git add skills/vgraph NOTICE plugin.json .claude-plugin gemini-extension.json
+      git diff --cached --quiet || git commit -q -m "chore: release $V, engine VGraph ${BUILT:0:12}"
+      git rev-parse -q --verify "refs/tags/$V" >/dev/null || git tag "$V"
+      git push -q origin HEAD "refs/tags/$V" )
+    echo "✓ mapping-skills $V committed, tagged and pushed to main."
+
 # Publish the VS Code extension to the Marketplace (irreversible; needs a publisher token).
 [group('publish')]
 publish-vscode-marketplace: _require-maintainer (_require-plugin "vscode-vithanco")
@@ -620,11 +658,11 @@ deploy target *flags:
 # What must already hold before a release is built or published, checked in
 # seconds: `just release` runs this first, so a version bump that is not yet
 # pushed stops it here, not after its tests and builds.
-_release-preflight: _require-vgraph-main (_require-plugin "obsidian-vithanco") (_require-plugin "vscode-vithanco") (_require-plugin "vgraph-mcp")
+_release-preflight: _require-vgraph-main (_require-plugin "obsidian-vithanco") (_require-plugin "vscode-vithanco") (_require-plugin "vgraph-mcp") (_require-plugin "mapping-skills")
     #!/usr/bin/env bash
     set -uo pipefail
     FAIL=0
-    for DIR in obsidian-vithanco vscode-vithanco vgraph-mcp; do
+    for DIR in obsidian-vithanco vscode-vithanco vgraph-mcp mapping-skills; do
         BRANCH=$(git -C "$DIR" branch --show-current)
         if [ "$BRANCH" != main ]; then
             echo "Preflight: $DIR is on '$BRANCH', not main — the release would tag and push that branch." >&2
@@ -713,6 +751,7 @@ publish-all: _require-maintainer
     echo "About to PUBLISH, all at v$VER:"
     echo "  • VGraph+plugins → push + tag + GitHub release"
     echo "  • npm + registry → @vithanco/vgraph-mcp and com.vithanco/vgraph-mcp"
+    echo "  • Agent plugin   → commit the engine, tag and push mapping-skills"
     echo "  • Website        → generate + deploy to vithanco.github.io, commit + push"
     echo "  • Cloud Run      → new revision of the hosted MCP server"
     if [ "$VSCE_AUTO" -eq 1 ]; then
@@ -737,6 +776,7 @@ publish-all: _require-maintainer
 
     # Tag and push, npm, the MCP Registry and Cloud Run; each skips once done.
     just mcp publish
+    just publish-skills
     just publish-website
 
     ./scripts/vscode-marketplace.sh
@@ -752,16 +792,13 @@ publish-all: _require-maintainer
     fi
     echo "    npm       → @vithanco/vgraph-mcp"
     echo "    registry  → com.vithanco/vgraph-mcp"
+    echo "    agents    → Vithanco/mapping-skills, tag $VER"
     echo "    website   → vithanco.github.io"
     echo "    Cloud Run → mcp.vithanco.com"
 
 # ═══════════════════════════════════════════════════════════════════════════
 # Misc
 # ═══════════════════════════════════════════════════════════════════════════
-
-# Register VGraph skills + MCP server for Claude/Cursor (interactive).
-skills:
-    ./mapping-skills/register-skills.sh
 
 # First-run setup: clone plugins + install npm deps.
 setup: plugins-setup

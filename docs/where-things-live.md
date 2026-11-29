@@ -14,7 +14,8 @@ touches these, in order. Each step is its own commit in practice.
 4. **Editor decisions** — `Sources/EditorCore/` (`Menu`, `Conversation`, `Gesture`, `Views`…). The editor in `VGraphWasm/VGraphEditor/` only hit-tests, measures and paints. Wasm-graph code: see the Embedded rules in AGENTS.md.
 5. **Wasm** — `VGraphWasm/Sources/Main.swift` (BridgeJS regenerates `Sources/Generated/` on `./build-wasm.sh`); editor UI in `VGraphWasm/VGraphEditor/`; JS smoke tests in `VGraphWasm/Tests-JS/` (`fixtures.js`, `smoke.test.js`); editor browser tests (Playwright) in `VGraphWasm/Tests-Browser/`. The drop-in embed is `VGraphWasm/Embed/embed.js`, bundled into `website/Package/embed.js` by the same script; its test is `Tests-Browser/tests/embed.spec.js`.
 6. **MCP servers** — another repository, cloned to `vgraph-mcp/` (ADR 0040). Swift: `Sources/VGraphMCPTools/VGraphTool.swift`, tests in `Tests/VGraphMCPTests/`. npm host: `src/` (`server.mjs`, `render.mjs`), tests in `test/`. `just mcp test` runs them against this checkout.
-7. **Docs** — `docs/VGL_GUIDE.md` for language changes, `GLOSSARY.md` for new terms, `docs/adr/` for decisions.
+7. **Agent plugin** — another repository, cloned to `mapping-skills/`. Its `vgraph` skill runs the engine's wasm in Node (`skills/vgraph/scripts/vgraph.mjs`) for the other skills; its VGL guides are generated from `vgraph-mcp/tools.json`. `just skills-build` copies a new engine in, `just skills-test` runs its tests.
+8. **Docs** — `docs/VGL_GUIDE.md` for language changes, `GLOSSARY.md` for new terms, `docs/adr/` for decisions.
 
 ## Adding a port
 
