@@ -212,12 +212,7 @@ public struct CLDOverlayProvider: NotationOverlayProvider {
     }
 
     private static func polaritySignRects(graph: VGraph) -> [VRect] {
-        graph.edges.compactMap { edge in
-            guard let sign = (try? graph.get(edge: edge.id, attribute: Attributes.Edge.layoutData))?.headLabel
-            else { return nil }
-            let side = sign.fontSize ?? 13
-            return VRect(x: sign.position.x - side / 2, y: sign.position.y - side / 2, width: side, height: side)
-        }
+        graph.edges.compactMap { edge in VSVGEdge.endLabel(at: .to, of: edge, in: graph).map(VSVGEdge.endLabelRect) }
     }
 
     /// The point nearest `preferred` whose marker box clears every obstacle,
