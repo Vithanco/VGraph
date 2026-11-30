@@ -2,7 +2,8 @@
 
 Pull requests are very welcome. For anything larger than a small fix, open an
 issue first or comment on an existing one, so we can agree on the shape before
-you spend the time. Issues marked `good first issue` are a good place to start.
+you spend the time. You do not need to know the code to start: open an issue,
+say what you would like to work on, and ask for guidance.
 
 ## Set up
 
