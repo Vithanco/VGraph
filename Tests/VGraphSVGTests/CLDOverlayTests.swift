@@ -95,6 +95,47 @@ struct CLDOverlayTests {
         )
     }
 
+    /// The centre of the drawn marker, read from its hit disc.
+    private func markerBox(in svg: String) throws -> VRect {
+        let disc = try #require(
+            svg.range(of: #"<circle cx="[-0-9.]+" cy="[-0-9.]+" r="[-0-9.]+" fill="transparent""#, options: .regularExpression))
+        let numbers = svg[disc].split(separator: "\"").compactMap { Double($0) }
+        try #require(numbers.count >= 2)
+        return VRect(x: numbers[0] - 20, y: numbers[1] - 20, width: 40, height: 40)
+    }
+
+    private func overlaps(_ a: VRect, _ b: VRect) -> Bool {
+        min(a.maxX, b.maxX) > max(a.minX, b.minX) && min(a.maxY, b.maxY) > max(a.minY, b.minY)
+    }
+
+    @Test func aLoopMarkerMovesOffANodeAtItsCentroid() throws {
+        var graph = try makeCLDWithCycle()
+        let c = Node(rawValue: "c")
+        graph = try graph.adding(node: c, type: CLD.NodeTypes.stock)
+        graph = try graph.setting(node: c, attribute: Attributes.Node.wrappedText(["C"]))
+        graph = try graph.setting(node: c, attribute: Attributes.Node.layoutedPos(VPoint(x: 200, y: 100)))
+        graph = try graph.setting(node: c, attribute: Attributes.Node.layoutedSize(VSize(width: 60, height: 30)))
+
+        let svg = try VSVGRenderer(logger: TestLogger()).render(graph: graph)
+
+        #expect(!overlaps(try markerBox(in: svg), VRect(x: 170, y: 85, width: 60, height: 30)))
+    }
+
+    @Test func aLoopMarkerMovesOffAPolaritySignAtItsCentroid() throws {
+        var graph = try makeCLDWithCycle()
+        let sign = LabelData(text: "+", position: VPoint(x: 200, y: 100), fontSize: 13)
+        graph = try graph.setting(
+            edge: Edge.Id(rawValue: "e1"),
+            attribute: Attributes.Edge.layoutData(
+                EdgeLayoutData(
+                    splinePoints: [VPoint(x: 130, y: 90), VPoint(x: 270, y: 90)], color: "#000000", penwidth: 1.0,
+                    headLabel: sign)))
+
+        let svg = try VSVGRenderer(logger: TestLogger()).render(graph: graph)
+
+        #expect(!overlaps(try markerBox(in: svg), VRect(x: 193.5, y: 93.5, width: 13, height: 13)))
+    }
+
     // MARK: - Bug fix: dark mode now applies
 
     @Test func lightModeUsesLightToken() throws {

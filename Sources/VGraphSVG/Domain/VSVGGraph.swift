@@ -105,6 +105,7 @@ public enum VSVGGraph {
             ? WatermarkRenderer.placement(
                 in: VRect(minX: bounds.minX, minY: bounds.minY, maxX: bounds.maxX, maxY: bounds.maxY),
                 avoiding: SVGRenderQueries.collectNodeRects(graph: graph)
+                    + SVGRenderQueries.collectGroupBorderRects(graph: graph)
                     + SVGRenderQueries.collectGroupLabelRects(graph: graph) + overlayRects)
             : nil
         if let watermark {

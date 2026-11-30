@@ -110,6 +110,27 @@ struct WatermarkPlacementTests {
         #expect(!overlaps(try watermarkRect(in: rendered), marker))
     }
 
+    @Test func theWatermarkDoesNotSitAcrossAGroupsBorder() throws {
+        var graph = try VGraphParser(logger: TestLogger()).parse(
+            source: """
+                vgraph g: IBIS {
+                    group phase "Phase" { node q: Question "Why?"; };
+                }
+                """)
+        let frame = VRect(x: 30, y: 150, width: 200, height: 150)
+        for node in graph.nodes {
+            graph = try graph.setting(node: node, attribute: Attributes.Node.layoutedPos(VPoint(x: 140, y: 190)))
+            graph = try graph.setting(node: node, attribute: Attributes.Node.layoutedSize(nodeSize))
+        }
+        for group in graph.groups {
+            graph = try graph.setting(group: group, attribute: Attributes.Group.layoutedBounds(frame))
+        }
+        graph = try graph.setting(group: Group.root, attribute: Attributes.Group.layoutedBounds(bounds))
+
+        let watermark = try watermarkRect(in: svg(graph))
+        #expect(contains(frame, watermark) || !overlaps(watermark, frame), "watermark \(watermark) crosses \(frame)")
+    }
+
     @Test func aFreeCornerKeepsTheWatermarkOnTheDiagramWithoutGrowingTheImage() throws {
         let occupied = Array(cornerCenters.dropFirst(2)) + [cornerCenters[1]]
         let rendered = try svg(laidOut(nodesAt: occupied))

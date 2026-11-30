@@ -1090,6 +1090,9 @@ public let exampleGraphs: [ExampleGraph] = [
         vgl: #"""
             vgraph lateProject: CLD "Why does the project keep slipping?" {
                 node pressure: Stock "Schedule Pressure";
+                node hiring: Stock "Hiring";
+                node team: Stock "Team Size";
+                node onboarding: Stock "Onboarding Effort";
                 node overtime: Stock "Overtime";
                 node done: Stock "Work Completed";
                 node backlog: Stock "Work Remaining";
@@ -1097,9 +1100,6 @@ public let exampleGraphs: [ExampleGraph] = [
                 node errors: Stock "Errors";
                 node rework: Stock "Rework";
                 node productivity: Stock "Productivity";
-                node hiring: Stock "Hiring";
-                node team: Stock "Team Size";
-                node onboarding: Stock "Onboarding Effort";
 
                 // Work harder: overtime gets more done, which relieves the pressure.
                 edge pressure -> overtime: same;

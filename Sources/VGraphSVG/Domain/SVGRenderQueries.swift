@@ -80,6 +80,26 @@ enum SVGRenderQueries {
         return rects
     }
 
+    /// Each group's border as four strips, one per side, so the watermark may sit
+    /// inside a group or outside it, but never across its border.
+    static func collectGroupBorderRects(graph: VGraph) -> [VRect] {
+        graph.groups.flatMap { group -> [VRect] in
+            guard let bounds = try? graph.get(group: group, attribute: Attributes.Group.layoutedBounds),
+                bounds != VRect.zero
+            else { return [] }
+            let width =
+                (try? graph.get(group: group, attribute: Attributes.Group.borderWidth))
+                ?? Attributes.Group.borderWidth.defaultValue
+            let half = max(width, 1) / 2
+            return [
+                VRect(x: bounds.minX - half, y: bounds.minY - half, width: bounds.width + 2 * half, height: 2 * half),
+                VRect(x: bounds.minX - half, y: bounds.maxY - half, width: bounds.width + 2 * half, height: 2 * half),
+                VRect(x: bounds.minX - half, y: bounds.minY - half, width: 2 * half, height: bounds.height + 2 * half),
+                VRect(x: bounds.maxX - half, y: bounds.minY - half, width: 2 * half, height: bounds.height + 2 * half),
+            ]
+        }
+    }
+
     /// Every label drawn for a group, the diagram's own included, so watermark
     /// placement can keep clear of them.
     static func collectGroupLabelRects(graph: VGraph) -> [VRect] {
