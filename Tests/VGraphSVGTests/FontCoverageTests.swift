@@ -138,6 +138,29 @@ struct FontCoverageTests {
         #expect(missing.isEmpty, "characters DM Sans lacks: \(missing.sorted())")
     }
 
+    @Test(
+        "Given a CLD with a same and an opposite link rendered, when the text of its polarity signs is collected, then every character exists in DM Sans"
+    )
+    func polaritySignsNeedNoMissingCharacters() throws {
+        let svg = try VGraphTestApp().renderGraph(
+            """
+            vgraph c: CLD "Polarity" {
+                node demand: Stock "Demand"; node stock: Stock "Stock"; node price: Stock "Price";
+                edge demand -> stock: same;
+                edge stock -> price: opposite;
+            }
+            """
+        ).svg
+
+        var missing = Set<Character>()
+        for (text, weight) in writtenText(in: svg) {
+            missing.formUnion(DMSans.missing(in: text, weight: weight, faces: faces))
+        }
+        #expect(svg.contains(">\u{2212}</text>"), "the opposite link drew no minus sign")
+        #expect(!faces[700]!.isEmpty, "the DM Sans character table could not be read")
+        #expect(missing.isEmpty, "characters DM Sans lacks: \(missing.sorted())")
+    }
+
     @Test("Given text containing ≠, when checked against DM Sans, then the check reports ≠ as missing")
     func theCheckSeesAMissingCharacter() {
         #expect(!faces[700]!.isEmpty, "the DM Sans character table could not be read")

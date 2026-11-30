@@ -42,7 +42,7 @@ WEIGHTS=(400 500 600 700)
 CHARSET=$(python3 - <<'PY'
 ascii_ = ''.join(chr(c) for c in range(0x20, 0x7F))
 accents = 'äöüÄÖÜßéèêëáàâãíìîïóòôõúùûñçÉÈÊËÁÀÂÍÌÎÓÒÔÚÙÛÑÇåÅøØæÆœŒšŠžŽ'
-punct = '–—…“”‘’‚„•·°±×÷≤≥≠→←↑↓€£¥§¶©®™«»‹›'
+punct = '−–—…“”‘’‚„•·°±×÷≤≥≠→←↑↓€£¥§¶©®™«»‹›'
 print(ascii_ + accents + punct, end='')
 PY
 )
@@ -86,18 +86,20 @@ if TTFont(src).get('fvar') is None:
 VARCHECK
 
 mkdir -p "$OUT"
+# --flavor=none: since fontTools 4.69 the subsetter keeps its input's flavor,
+# so without it these .ttf files hold Google's woff2 — which resvg-wasm panics on.
 for w in "${WEIGHTS[@]}"; do
     "$PY_BIN" -m fontTools.varLib.instancer "$WORK/src-normal.woff2" "wght=$w" \
         -o "$WORK/inst-$w.ttf" >/dev/null
     "$PY_BIN" -m fontTools.subset "$WORK/inst-$w.ttf" \
-        --text="$CHARSET" --output-file="$OUT/DMSans-$w.ttf" \
+        --text="$CHARSET" --output-file="$OUT/DMSans-$w.ttf" --flavor=none \
         --layout-features=kern,liga --no-hinting --desubroutinize
     echo "  $OUT/DMSans-$w.ttf"
 done
 
 # The italic face is already static upstream — no instancing step.
 "$PY_BIN" -m fontTools.subset "$WORK/src-italic.woff2" \
-    --text="$CHARSET" --output-file="$OUT/DMSans-400-italic.ttf" \
+    --text="$CHARSET" --output-file="$OUT/DMSans-400-italic.ttf" --flavor=none \
     --layout-features=kern,liga --no-hinting --desubroutinize
 echo "  $OUT/DMSans-400-italic.ttf"
 
