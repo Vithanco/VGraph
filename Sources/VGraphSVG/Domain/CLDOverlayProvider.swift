@@ -158,6 +158,7 @@ public struct CLDOverlayProvider: NotationOverlayProvider {
     private func computeMarkers(graph: VGraph) -> [LoopMarker] {
         let loops = graph.loopsToMark
         var markers: [LoopMarker] = []
+        var obstacles = SVGRenderQueries.collectNodeRects(graph: graph) + Self.polaritySignRects(graph: graph)
 
         for loop in loops {
             let direction = loop.loopDirection(in: graph)
@@ -176,7 +177,9 @@ public struct CLDOverlayProvider: NotationOverlayProvider {
             }
             guard count > 0 else { continue }
 
-            let centroid = VPoint(x: sumX / Double(count), y: sumY / Double(count))
+            let centroid = Self.freeSpot(
+                near: VPoint(x: sumX / Double(count), y: sumY / Double(count)), avoiding: obstacles)
+            obstacles.append(Self.box(around: centroid))
 
             let clockwise: Bool
             switch direction {
@@ -202,5 +205,44 @@ public struct CLDOverlayProvider: NotationOverlayProvider {
                 ))
         }
         return markers
+    }
+
+    private static func box(around center: VPoint) -> VRect {
+        VRect(x: center.x - markerSize / 2, y: center.y - markerSize / 2, width: markerSize, height: markerSize)
+    }
+
+    private static func polaritySignRects(graph: VGraph) -> [VRect] {
+        graph.edges.compactMap { edge in
+            guard let sign = (try? graph.get(edge: edge.id, attribute: Attributes.Edge.layoutData))?.headLabel
+            else { return nil }
+            let side = sign.fontSize ?? 13
+            return VRect(x: sign.position.x - side / 2, y: sign.position.y - side / 2, width: side, height: side)
+        }
+    }
+
+    /// The point nearest `preferred` whose marker box clears every obstacle,
+    /// tried on a grid outwards. A loop's centroid can fall on a node or a
+    /// sign; past three marker widths the marker would leave its loop, so it
+    /// stays put instead.
+    private static func freeSpot(near preferred: VPoint, avoiding obstacles: [VRect]) -> VPoint {
+        let step = markerSize / 4
+        let reach = 12
+        var offsets: [(dx: Int, dy: Int, distance: Int)] = []
+        for dy in -reach...reach {
+            for dx in -reach...reach where dx * dx + dy * dy <= reach * reach {
+                offsets.append((dx: dx, dy: dy, distance: dx * dx + dy * dy))
+            }
+        }
+        offsets.sort { ($0.distance, $0.dy, $0.dx) < ($1.distance, $1.dy, $1.dx) }
+        let candidates: [VPoint] = offsets.map { offset in
+            VPoint(x: preferred.x + Double(offset.dx) * step, y: preferred.y + Double(offset.dy) * step)
+        }
+        return candidates.first { candidate in
+            let marker = box(around: candidate)
+            return !obstacles.contains { obstacle in
+                min(marker.maxX, obstacle.maxX) > max(marker.minX, obstacle.minX)
+                    && min(marker.maxY, obstacle.maxY) > max(marker.minY, obstacle.minY)
+            }
+        } ?? preferred
     }
 }
