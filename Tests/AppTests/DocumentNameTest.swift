@@ -59,36 +59,28 @@ struct DocumentNameTest {
         let vgl = "vgraph d: IBIS \"D\" { node q: Question \"Q\"; }"
 
         #expect(
-            EditorCore.opened("<svg>…</svg>", named: "d.vithanco.svg", embeddedVGL: vgl)
+            EditorCore.opened("<svg>…</svg>", named: "d.vithanco.svg", embeddedVGL: vgl, isArtifact: true)
                 == .vgl(vgl))
     }
 
-    /// Anything that is not SVG is taken as VGL and handed to the parser, which
-    /// is the one that gets to complain.
+    /// Anything that is not a rendered artifact is taken as VGL and handed to
+    /// the parser, which is the one that gets to complain.
     @Test("A plain file is taken as VGL")
     func aPlainFileIsVGL() {
         #expect(
-            EditorCore.opened("vgraph d: IBIS \"D\" { }", named: "d.vgl", embeddedVGL: nil)
+            EditorCore.opened("vgraph d: IBIS \"D\" { }", named: "d.vgl", embeddedVGL: nil, isArtifact: false)
                 == .vgl("vgraph d: IBIS \"D\" { }"))
     }
 
     /// Refusing an SVG we did not write beats loading its markup into the editor
     /// and leaving the parser to complain about it. The message names the file,
-    /// because the user picked it and needs to know which one was wrong. An XML
-    /// prologue and leading whitespace are both ordinary in a file written by
-    /// another tool, and neither should get past the refusal.
-    @Test("An SVG carrying no VGL is refused by name, behind whitespace or an XML prologue")
+    /// because the user picked it and needs to know which one was wrong. What
+    /// counts as SVG is the renderer's to say (`VSVGRendererPortTests`).
+    @Test("An artifact carrying no VGL is refused by name")
     func aForeignSVGIsRefused() {
-        let foreign = [
-            "<svg xmlns=\"http://www.w3.org/2000/svg\"><rect/></svg>",
-            "  \n<svg/>", "<?xml version=\"1.0\"?><svg/>", "\t<?xml ?>",
-        ]
-        for text in foreign {
-            #expect(
-                EditorCore.opened(text, named: "x.svg", embeddedVGL: nil)
-                    == .refused("x.svg carries no VGL — only diagrams saved by VGraph do"),
-                "not recognised as SVG: \(text)")
-        }
+        #expect(
+            EditorCore.opened("<svg/>", named: "x.svg", embeddedVGL: nil, isArtifact: true)
+                == .refused("x.svg carries no VGL — only diagrams saved by VGraph do"))
     }
 
     /// The picker can hand back nothing at all, and both saves still need a

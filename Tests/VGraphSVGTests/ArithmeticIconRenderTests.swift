@@ -13,7 +13,7 @@ private func path(of icon: String) -> String {
 struct ArithmeticIconRenderTests {
 
     private func render(_ body: String) throws -> String {
-        try VGraphTestApp().renderGraph("vgraph a: Arithmetic \"A\" {\n\(body)\n}").svg
+        try VGraphTestApp().renderGraph("vgraph a: Arithmetic \"A\" {\n\(body)\n}").rendered
     }
 
     @Test("Given plus, minus, times and divide nodes, when rendered, then each draws its own icon and no text")

@@ -7,13 +7,13 @@
 extension VColor {
 
     public init?(named: String) {
-        guard let hex = VColor.svgColorKeywords[named.lowercased()],
+        guard let hex = VColor.namedColors[named.lowercased()],
             let color = VColor(hexString: hex)
         else { return nil }
         self = color
     }
 
-    static let svgColorKeywords: [String: String] = [
+    static let namedColors: [String: String] = [
         "aliceblue": "#f0f8ff", "antiquewhite": "#faebd7", "aqua": "#00ffff",
         "aquamarine": "#7fffd4", "azure": "#f0ffff", "beige": "#f5f5dc",
         "bisque": "#ffe4c4", "black": "#000000", "blanchedalmond": "#ffebcd",

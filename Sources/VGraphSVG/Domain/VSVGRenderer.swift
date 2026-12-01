@@ -1,4 +1,23 @@
 // See ADR-0015.
+//
+// One renderer exists, and the port is all the seam it needs. This target does
+// two jobs, though, and a second renderer (Canvas, CoreGraphics, PNG) would want
+// only one of them:
+//
+// - Placement: where labels, markers, badges and the watermark go, clear of
+//   nodes and of each other. `SVGRenderQueries` (bounds, the rects to avoid,
+//   badge anchors), `VSVGEdge.endLabel` (an end label sliding off its node),
+//   `WatermarkRenderer.placement`, `CLDOverlayProvider.freeSpot`,
+//   `TimelineOverlayProvider.timelineLayout`, the stacking in `VSVGNodeLayout`.
+// - Emission: turning that into SVG. `VSVGNode` and its emitter, `VSVGBuilder`,
+//   `SVGBuilder`, `VSVGDefs`, `IconRenderer`, `SVGHoverStyles`, `SVGThemeColor`,
+//   `SVGElementId`, `SVGStyleValues`.
+//
+// The overlay providers and `VSVGNodeLayout` do both in one function. When a
+// second renderer is real, move placement into a renderer-neutral target that
+// yields positioned shapes and text, and keep emission here. `serialize` returns
+// `String`, so a binary renderer also needs an associated artifact type on the
+// port. Split sooner if testing placement through SVG snapshots starts to hurt.
 
 import VGraph
 
@@ -36,5 +55,10 @@ public struct VSVGRenderer<Logger: ForLogMessages>: ForRenderAGraph, Sendable {
     /// so the mint and the parse cannot drift.
     public func sourceVGL(from rendered: String) -> String? {
         SVGBuilder.extractVGL(from: rendered)
+    }
+
+    public func isArtifact(_ text: String) -> Bool {
+        let start = text.drop(while: { $0 == " " || $0 == "\n" || $0 == "\r" || $0 == "\t" })
+        return start.hasPrefix("<svg") || start.hasPrefix("<?xml")
     }
 }

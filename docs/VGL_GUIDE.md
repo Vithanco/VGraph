@@ -1459,7 +1459,7 @@ vnotation <Name> [extends <BuiltinNotation>] {
 is accepted and `group type:` view rules can select it.
 
 **Frame.** `node type:` and `group type:` both take four keys for the frame an
-unfolded group draws: `frameDash` (an SVG dash pattern, `""` for a solid line),
+unfolded group draws: `frameDash` (dash lengths, `""` for a solid line),
 `frameColor`, `frameFill` (hex, `#rrggbbaa` for transparency) and
 `frameRadius`. On a node type it is the frame of its detailed nodes; on a group
 type, of its groups. A key left out keeps the look the type already had, so

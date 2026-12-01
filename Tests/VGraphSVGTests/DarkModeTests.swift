@@ -175,7 +175,7 @@ struct DarkModeTests {
                 node x: A "Xlabel";
             }
             """
-        let dark = try VGraphTestApp().renderGraph(vgl, darkMode: true).svg
+        let dark = try VGraphTestApp().renderGraph(vgl, darkMode: true).rendered
         let node = try #require(nodeElement(svg: dark, id: "x"))
         let fill = try #require(attributeValues("fill", in: node).first)
         let label = try #require(textElement(svg: node, content: "Xlabel"))
@@ -200,7 +200,7 @@ struct DarkModeTests {
             }
             """
         func cardFill(darkMode: Bool) throws -> String? {
-            let svg = try VGraphTestApp().renderGraph(vgl, darkMode: darkMode).svg
+            let svg = try VGraphTestApp().renderGraph(vgl, darkMode: darkMode).rendered
             return attributeValues("fill", in: try #require(nodeElement(svg: svg, id: "x"))).first
         }
 
@@ -216,7 +216,7 @@ struct DarkModeTests {
                 node cbs: SoftwareSystem "Core Banking" [backgroundColor: "#e8710a"];
             }
             """
-        let dark = try VGraphTestApp().renderGraph(vgl, darkMode: true).svg
+        let dark = try VGraphTestApp().renderGraph(vgl, darkMode: true).rendered
         let node = try #require(nodeElement(svg: dark, id: "cbs"))
         let fill = try #require(attributeValues("fill", in: node).first)
         let label = try #require(textElement(svg: node, content: "Core Banking"))

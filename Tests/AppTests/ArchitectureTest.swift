@@ -274,7 +274,7 @@ struct ArchitectureTest {
                 // Opening a [[Diagram as document]]: the VGL an artefact carries,
                 // relayed to the renderer that chose how to carry it. On the
                 // toolbar's port because the pane draws and the toolbar opens.
-                "sourceVGL",
+                "sourceVGL", "isArtifact",
             ],
         ]
 

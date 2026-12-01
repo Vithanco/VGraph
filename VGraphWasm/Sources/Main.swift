@@ -124,7 +124,7 @@ public func _vgraph_bjs_release_swift_closure(_ pointer: UnsafeMutableRawPointer
 @JS public func renderGraph(graph: String) -> String {
     let app = VGraphWasmApp()
     do {
-        return try app.renderGraph(graph).svg
+        return try app.renderGraph(graph).rendered
     } catch let error {
         return "<svg><text x=\"10\" y=\"20\">Error: \(error)</text></svg>"
     }
@@ -134,7 +134,7 @@ public func _vgraph_bjs_release_swift_closure(_ pointer: UnsafeMutableRawPointer
 @JS public func renderGraphDark(graph: String) -> String {
     let app = VGraphWasmApp()
     do {
-        return try app.renderGraph(graph, darkMode: true).svg
+        return try app.renderGraph(graph, darkMode: true).rendered
     } catch let error {
         return "<svg><text x=\"10\" y=\"20\">Error: \(error)</text></svg>"
     }
@@ -222,11 +222,9 @@ public func _vgraph_bjs_release_swift_closure(_ pointer: UnsafeMutableRawPointer
             let fromLabel = try layoutedGraph.get(node: edge.from, attribute: Attributes.Node.label)
             let toLabel = try layoutedGraph.get(node: edge.to, attribute: Attributes.Node.label)
 
-            if let path = try? layoutedGraph.get(edge: edge.id, attribute: Attributes.Edge.layoutedPath) {
-                output += "  \(fromLabel) -> \(toLabel): \(path)\n"
-            } else {
-                output += "  \(fromLabel) -> \(toLabel): NO PATH\n"
-            }
+            let points = (try? layoutedGraph.get(edge: edge.id, attribute: Attributes.Edge.layoutData))?.splinePoints ?? []
+            let path = points.map { "(\($0.x), \($0.y))" }.joined(separator: " ")
+            output += "  \(fromLabel) -> \(toLabel): \(path.isEmpty ? "NO PATH" : path)\n"
         }
 
         return output

@@ -197,6 +197,10 @@ public final class GraphSession<
         app.sourceVGL(from: rendered)
     }
 
+    public func isArtifact(_ text: String) -> Bool {
+        app.isArtifact(text)
+    }
+
     /// The text an [[Inline edit]] starts from — the element's own label, `nil`
     /// if the id resolves to nothing.
     ///

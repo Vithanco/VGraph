@@ -195,14 +195,14 @@ struct DerivedEdgeDrawingTests {
         """
     )
     func overviewDraws() throws {
-        let svg = try app.renderGraph(shop, view: "overview").svg
+        let svg = try app.renderGraph(shop, view: "overview").rendered
         #expect(svg.contains("id=\"edge-derived-demand-price\""))
         #expect(svg.components(separatedBy: "id=\"edge-derived-").count == 2)
     }
 
     @Test("Given the same example, when plain is rendered, then no edge between demand and price is drawn")
     func plainDrawsNone() throws {
-        let svg = try app.renderGraph(shop, view: "plain").svg
+        let svg = try app.renderGraph(shop, view: "plain").rendered
         #expect(!svg.contains("edge-derived-"))
     }
 
@@ -216,7 +216,7 @@ struct DerivedEdgeDrawingTests {
             + "vview v {\n exclude node \((0..<count).map { "h\($0)" }.joined(separator: ", "));\n}\n"
         let clock = ContinuousClock()
         let elapsed = try clock.measure {
-            let svg = try app.renderGraph(source, view: "v").svg
+            let svg = try app.renderGraph(source, view: "v").rendered
             #expect(svg.contains("edge-derived-s0-t0"))
         }
         #expect(elapsed < .seconds(30))
@@ -226,7 +226,7 @@ struct DerivedEdgeDrawingTests {
     func sessionShowsDerivedEdges() throws {
         let session = try app.makeSession(vgl: shop)
         try session.selectView("overview")
-        #expect(try session.render().svg.contains("edge-derived-demand-price"))
+        #expect(try session.render().rendered.contains("edge-derived-demand-price"))
     }
 }
 
@@ -244,7 +244,7 @@ struct DerivedEdgeExampleTests {
     @Test("Given the new example, when each view is rendered, then the overview draws a derived edge and the plain view does not")
     func rendersBoth() throws {
         let example = try #require(example)
-        #expect(try app.renderGraph(example.vgl, view: "overview").svg.contains("edge-derived-"))
-        #expect(!(try app.renderGraph(example.vgl, view: "plain").svg.contains("edge-derived-")))
+        #expect(try app.renderGraph(example.vgl, view: "overview").rendered.contains("edge-derived-"))
+        #expect(!(try app.renderGraph(example.vgl, view: "plain").rendered.contains("edge-derived-")))
     }
 }

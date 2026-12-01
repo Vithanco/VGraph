@@ -30,7 +30,7 @@ struct MergeDeterminismTests {
 
     private func render(_ vgl: String) throws -> String {
         let app = VGraphTestApp()
-        return try app.renderGraph(graph: try app.parseGraph(vgl), sourceVGL: vgl).svg
+        return try app.renderGraph(graph: try app.parseGraph(vgl), sourceVGL: vgl).rendered
     }
 
     @Test("The one declared first is the one that survives")

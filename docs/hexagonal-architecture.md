@@ -238,3 +238,6 @@ adapter decides how to carry it — `VSVGRenderer` embeds it as `<metadata>`, a
 PNG renderer might use a text chunk, another might drop it. The application layer
 only promises the text is semantically the same graph. It used to post-process
 the returned SVG string itself, which put an SVG detail in the use-case layer.
+
+A second renderer would also split `VGraphSVG` itself; where, is noted at the
+top of `VSVGRenderer.swift`.

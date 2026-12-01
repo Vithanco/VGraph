@@ -15,7 +15,7 @@ struct GroupFrameStepTests {
     let fill = SemanticColor(id: "test.team.fill", lightHex: "#00000000", darkHex: "#00000000")
 
     private func graphWithMember() throws -> VGraph {
-        let frame = GroupFrame(cornerRadius: 8, borderDash: "8,4", borderColor: border, fill: fill)
+        let frame = GroupFrame(cornerRadius: 8, borderDash: [8, 4], borderColor: border, fill: fill)
         let graph = try VGraph().adding(nodeType: member).adding(groupType: team)
         return try graph.setting(
             groupType: team,
@@ -53,11 +53,11 @@ struct GroupFrameStepTests {
         let (graph, core) = try graphWithTeam()
         let out = try runFrameStep(graph)
 
-        let dash: String = try out.get(group: core, attribute: Attributes.Group.borderDash)
+        let dash: DashPattern = try out.get(group: core, attribute: Attributes.Group.borderDash)
         let corner: Double = try out.get(group: core, attribute: Attributes.Group.cornerRadius)
 
         // These come from the Team's GroupFrame, not the generic group defaults.
-        #expect(dash == "8,4")
+        #expect(dash == [8, 4])
         #expect(dash != Attributes.Group.borderDash.defaultValue)  // generic default is "6,3"
         #expect(corner == 8)
     }
@@ -80,24 +80,24 @@ struct GroupFrameStepTests {
         let out = try runFrameStep(adding(plain, holding: Node(rawValue: "bob"), to: graphWithMember()))
 
         // No resolved GroupStyle → the group keeps the generic defaults.
-        let dash: String = try out.get(group: plain, attribute: Attributes.Group.borderDash)
+        let dash: DashPattern = try out.get(group: plain, attribute: Attributes.Group.borderDash)
         #expect(dash == Attributes.Group.borderDash.defaultValue)
     }
 
     /// GroupFrame survives a canonical round-trip through its codec.
     @Test func frameRoundTrips() throws {
-        let frame = GroupFrame(cornerRadius: 8, borderDash: "8,4", borderColor: border, fill: fill)
+        let frame = GroupFrame(cornerRadius: 8, borderDash: [8, 4], borderColor: border, fill: fill)
         let restored = try GroupFrame.fromString(frame.asString)
         #expect(restored.asString == frame.asString)
         #expect(restored.cornerRadius == 8)
-        #expect(restored.borderDash == "8,4")
+        #expect(restored.borderDash == [8, 4])
     }
 
     /// A solid (empty-dash) frame round-trips — the codec must preserve the empty field.
     @Test func solidFrameRoundTrips() throws {
-        let frame = GroupFrame(cornerRadius: 4, borderDash: "")
+        let frame = GroupFrame(cornerRadius: 4, borderDash: .solid)
         let restored = try GroupFrame.fromString(frame.asString)
-        #expect(restored.borderDash == "")
+        #expect(restored.borderDash == .solid)
         #expect(restored.cornerRadius == 4)
     }
 }

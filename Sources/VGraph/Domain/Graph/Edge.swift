@@ -242,14 +242,6 @@ extension Attributes {
             target: .edge
         )
 
-        public static let layoutedPath = TypedAttributeDefinition<String>(
-            id: "edge.layoutedPath",
-            name: "Layouted Path",
-            description: "The path computed by the layout engine (SVG path data or control points)",
-            defaultValue: "",
-            target: .edge
-        )
-
         public static let layoutData = TypedAttributeDefinition<EdgeLayoutData>(
             id: "edge.layoutData",
             name: "Layout Data",
@@ -379,7 +371,6 @@ extension Attributes {
             Edge.weight.asDefinition,
             Edge.constraint.asDefinition,
             Edge.color.asDefinition,
-            Edge.layoutedPath.asDefinition,
             Edge.layoutData.asDefinition,
             Edge.len.asDefinition,
             Edge.labelangle.asDefinition,

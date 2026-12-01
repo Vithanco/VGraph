@@ -98,7 +98,7 @@ struct FontCoverageTests {
         for (name, entry) in NotationRegistry.entries {
             let graph = try VGraph().placing(entry.content, in: .builtin)
             let nodes = graph.nodeTypes.enumerated().map { "node n\($0.offset): \($0.element.description) \"A\";" }
-            let svg = try app.renderGraph("vgraph g: \(name) \"T\" {\n\(nodes.joined(separator: "\n"))\n}").svg
+            let svg = try app.renderGraph("vgraph g: \(name) \"T\" {\n\(nodes.joined(separator: "\n"))\n}").rendered
             for (text, weight) in writtenText(in: svg) {
                 let lacking = DMSans.missing(in: text, weight: weight, faces: faces)
                 if !lacking.isEmpty { missing[name, default: []].formUnion(lacking) }
@@ -128,7 +128,7 @@ struct FontCoverageTests {
                 edge divideOp -> eqDivide: divide_result;
             }
             """
-        ).svg
+        ).rendered
 
         var missing = Set<Character>()
         for (text, weight) in writtenText(in: svg) {

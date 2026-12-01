@@ -42,7 +42,7 @@ struct OlderSpellingsTest {
     func boundaryChromeIsFrame() throws {
         let core = Group(rawValue: "core")
         let expected = GroupFrame(
-            cornerRadius: 3, borderDash: "2,5", borderColor: .literal(VColor(hexString: "#123456")!),
+            cornerRadius: 3, borderDash: [2, 5], borderColor: .literal(VColor(hexString: "#123456")!),
             fill: .literal(VColor(hexString: "#fafafa")!))
 
         #expect(try parse(older).resolvedFrame(core) == expected)
@@ -52,7 +52,7 @@ struct OlderSpellingsTest {
     @Test("Given the boundary keys in a vnotation, when parsed, then the types have the frames the frame keys give them")
     func boundaryKeysAreFrameKeys() throws {
         let expected = GroupFrame(
-            cornerRadius: 2, borderDash: "1,1", borderColor: .literal(VColor(hexString: "#aa0000")!),
+            cornerRadius: 2, borderDash: [1, 1], borderColor: .literal(VColor(hexString: "#aa0000")!),
             fill: .literal(VColor(hexString: "#eeeeee")!))
         for source in [older, current] {
             let graph = try parse(source)
@@ -139,7 +139,7 @@ struct OlderSpellingsTest {
     func bothSpellingsDisagreeing() throws {
         let source = team(#"frameDash: "1,1", boundaryDash: "4,4""#)
 
-        #expect(try teamFrame(parse(source))?.borderDash == "1,1")
+        #expect(try teamFrame(parse(source))?.borderDash == [1, 1])
         #expect(
             try warnings(source) == [
                 #"Group type "Team" gives frameDash twice, as boundaryDash: 4,4 and frameDash: 1,1 — using 1,1"#
@@ -152,7 +152,7 @@ struct OlderSpellingsTest {
     func keysIgnoreCase(key: String) throws {
         let graph = try parse(team("\(key): \"1,1\""))
 
-        #expect(teamFrame(graph)?.borderDash == "1,1")
+        #expect(teamFrame(graph)?.borderDash == [1, 1])
         #expect(try VGLExporter().export(graph: graph).contains("\tgroup type: Team [frameDash: \"1,1\"]\n"))
     }
 

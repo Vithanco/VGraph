@@ -260,7 +260,7 @@ struct VSVGGroupTests {
         for group in graph.groups {
             graph = try graph.setting(
                 group: group, attribute: Attributes.Group.layoutedBounds(VRect(x: 0, y: 0, width: 100, height: 100)))
-            graph = try graph.setting(group: group, attribute: Attributes.Group.borderDash(""))
+            graph = try graph.setting(group: group, attribute: Attributes.Group.borderDash(.solid))
         }
         for node in graph.nodes {
             graph = try graph.setting(node: node, attribute: Attributes.Node.layoutedPos(VPoint(x: 50, y: 50)))

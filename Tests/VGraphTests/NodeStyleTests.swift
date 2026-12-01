@@ -25,11 +25,11 @@ struct NodeStyleTests {
         .accentBar(width: 4, color: ink),
         .typeLabel(text: "Container", font: font, color: ink),
         .typeBadge(icon: "variable", typeLabel: "Stock", color: ink),
-        .dashedFrame(cornerRadius: 6, borderWidth: 1, borderColor: ink, dashPattern: "5,3"),
+        .dashedFrame(cornerRadius: 6, borderWidth: 1, borderColor: ink, dashPattern: [5, 3]),
         .italicNodeText(color: ink),
         .subtitleText(text: "a subtitle", color: ink),
         .pillBadge(text: "3", fill: ink, textColor: ink),
-        .stackedShadow(cornerRadius: 6, borderWidth: 1, fill: ink, border: ink, dash: "5,3"),
+        .stackedShadow(cornerRadius: 6, borderWidth: 1, fill: ink, border: ink, dash: [5, 3]),
         .circleContent(.icon("variable"), font: font, color: ink),
         .circleContent(.text("= 3"), font: font, color: ink),
     ]

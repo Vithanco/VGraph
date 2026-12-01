@@ -38,6 +38,11 @@ public protocol VForRenderAGraph {
     /// not an error, because a picture that is only a picture is a normal thing
     /// to be handed.
     func sourceVGL(from rendered: String) -> String?
+
+    /// Whether `text` is in the format this renderer writes, whoever wrote it —
+    /// so that one carrying no VGL can be refused rather than read as VGL. The
+    /// renderer's to say for the reason `sourceVGL` is.
+    func isArtifact(_ text: String) -> Bool
 }
 
 extension VForRenderAGraph {

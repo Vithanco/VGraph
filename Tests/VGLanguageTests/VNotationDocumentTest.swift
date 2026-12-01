@@ -89,7 +89,7 @@ struct VNotationDocumentTest {
     @Test("Given a vnotation document, when rendered, then every element is drawn")
     func itRenders() throws {
         let app = VGraphApplication(ports: NativePorts(logger: NoOpLogger()))
-        let rendered = try app.renderGraph(Self.source).svg
+        let rendered = try app.renderGraph(Self.source).rendered
         // The picture carries the document's text; what is drawn is the rest.
         let svg = rendered.replacingOccurrences(of: try #require(app.sourceVGL(from: rendered)), with: "")
         #expect(svg.contains("node-q"))

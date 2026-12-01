@@ -13,14 +13,6 @@ public enum FontFamily: String, CaseIterable, VProtocol {
 
     public static let `default`: FontFamily = .dmSans
 
-    /// Font name for SVG rendering — DM Sans uses a quoted stack with sans-serif fallback
-    public var svgName: String {
-        switch self {
-        case .dmSans: return "'DM Sans', Helvetica, sans-serif"
-        default: return rawValue
-        }
-    }
-
     /// Average character width ratio (relative to font size)
     public var charWidthRatio: Double {
         switch self {
@@ -54,10 +46,6 @@ public struct VFont: VProtocol, Identifiable, CustomStringConvertible {
 
     public var description: String {
         return "\(family.rawValue)-\(size)"
-    }
-
-    public var svgName: String {
-        return family.svgName
     }
 
     public var charWidthRatio: Double {

@@ -133,7 +133,7 @@ struct C4TypedGroupTest {
         let bank = graph.groups[0]
 
         let style = try #require(graph.resolvedGroupStyle(bank))
-        #expect(style.unfolded.borderDash == "8,4")
+        #expect(style.unfolded.borderDash == [8, 4])
     }
 
     /// The shipped C4 example is a fixed point of `export(parse(·))` (ADR-0010).

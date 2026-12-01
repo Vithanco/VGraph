@@ -24,7 +24,7 @@ struct DetailedNodeFrameTests {
 
     @Test("Given a detailed node with no fold setting, when rendered, then it is drawn folded")
     func startsFolded() throws {
-        let svg = try app.renderGraph(banking).svg
+        let svg = try app.renderGraph(banking).rendered
 
         #expect(svg.contains("id=\"group-ibs\" class=\"vgraph-node vgraph-folded-group\""))
         #expect(!svg.contains("id=\"node-web\""))
@@ -34,7 +34,7 @@ struct DetailedNodeFrameTests {
     func aViewUnfoldsIt() throws {
         let source = banking + "\nvview containers {\n group ibs [isfolded: false];\n}\n"
 
-        let svg = try app.renderGraph(source, view: "containers").svg
+        let svg = try app.renderGraph(source, view: "containers").rendered
 
         #expect(svg.contains("id=\"group-ibs\" class=\"vgraph-group depth-0\""))
         #expect(svg.contains("id=\"node-web\""))
@@ -44,7 +44,7 @@ struct DetailedNodeFrameTests {
     func otherViewsStayFolded() throws {
         let source = banking + "\nvview containers {\n group ibs [isfolded: false];\n}\n\nvview context {\n node customer [fontsize: 16];\n}\n"
 
-        let svg = try app.renderGraph(source, view: "context").svg
+        let svg = try app.renderGraph(source, view: "context").rendered
 
         #expect(svg.contains("vgraph-folded-group"))
         #expect(!svg.contains("id=\"node-web\""))
@@ -54,7 +54,7 @@ struct DetailedNodeFrameTests {
     func theModelUnfoldsIt() throws {
         let source = banking.replacingOccurrences(of: "node web:", with: "isfolded: false;\n node web:")
 
-        let svg = try app.renderGraph(source).svg
+        let svg = try app.renderGraph(source).rendered
 
         #expect(svg.contains("id=\"node-web\""))
     }
@@ -71,7 +71,7 @@ struct DetailedNodeFrameTests {
     func frameComesFromTheNodeType() throws {
         let source = banking + "\nvview containers {\n group ibs [isfolded: false];\n}\n"
 
-        let rect = try #require(frame(of: "ibs", in: try app.renderGraph(source, view: "containers").svg))
+        let rect = try #require(frame(of: "ibs", in: try app.renderGraph(source, view: "containers").rendered))
 
         #expect(rect.contains("stroke-dasharray=\"8,4\""))
         #expect(rect.contains("stroke=\"#7a7a7a\""))
@@ -96,7 +96,7 @@ struct DetailedNodeFrameTests {
     func anUnfoldedContainerDrawsTheC4Frame() throws {
         let source = containers + "\nvview components {\n group api [isfolded: false];\n}\n"
 
-        let rect = try #require(frame(of: "api", in: try app.renderGraph(source, view: "components").svg))
+        let rect = try #require(frame(of: "api", in: try app.renderGraph(source, view: "components").rendered))
 
         #expect(rect.contains("stroke-dasharray=\"8,4\""))
         #expect(rect.contains("stroke=\"#7a7a7a\""))
@@ -107,7 +107,7 @@ struct DetailedNodeFrameTests {
         let source = banking.replacingOccurrences(
             of: "edge customer -> web;", with: "group bank: Organisation \"Big Bank\" {\n node clerk: Person \"Clerk\";\n}\nedge customer -> web;")
 
-        let svg = try app.renderGraph(source).svg
+        let svg = try app.renderGraph(source).rendered
         let rect = try #require(frame(of: "bank", in: svg))
 
         #expect(svg.contains("id=\"group-bank\" class=\"vgraph-group depth-0\""))
@@ -119,7 +119,7 @@ struct DetailedNodeFrameTests {
         let source = banking.replacingOccurrences(
             of: "edge customer -> web;", with: "group misc \"Misc\" {\n node bob: Person \"Bob\";\n}\nedge customer -> web;")
 
-        let rect = try #require(frame(of: "misc", in: try app.renderGraph(source).svg))
+        let rect = try #require(frame(of: "misc", in: try app.renderGraph(source).rendered))
 
         #expect(rect.contains("stroke-dasharray=\"6,3\""))
     }
@@ -135,6 +135,6 @@ struct DetailedNodeFrameTests {
             }
             """
 
-        #expect(try app.renderGraph(source).svg.contains(">INTERNET BANKING SYSTEM<"))
+        #expect(try app.renderGraph(source).rendered.contains(">INTERNET BANKING SYSTEM<"))
     }
 }

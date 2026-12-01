@@ -33,7 +33,7 @@ struct VNotationFrameTests {
             }
             """
 
-        let rect = try #require(frame(of: "launch", in: try app.renderGraph(source).svg))
+        let rect = try #require(frame(of: "launch", in: try app.renderGraph(source).rendered))
 
         #expect(rect.contains("stroke-dasharray=\"2,5\""))
         #expect(rect.contains("stroke=\"#123456\""))
@@ -56,7 +56,7 @@ struct VNotationFrameTests {
             }
             """
 
-        let rect = try #require(frame(of: "core", in: try app.renderGraph(source).svg))
+        let rect = try #require(frame(of: "core", in: try app.renderGraph(source).rendered))
 
         #expect(!rect.contains("stroke-dasharray"))
         #expect(rect.contains("stroke=\"#aa0000\""))
@@ -76,7 +76,7 @@ struct VNotationFrameTests {
             }
             """
 
-        let rect = try #require(frame(of: "bank", in: try app.renderGraph(source).svg))
+        let rect = try #require(frame(of: "bank", in: try app.renderGraph(source).rendered))
 
         #expect(rect.contains("stroke=\"#00aa00\""))
         #expect(rect.contains("stroke-dasharray=\"8,4\""))
@@ -98,7 +98,7 @@ struct VNotationFrameTests {
             }
             """
 
-        let rect = try #require(frame(of: "launch", in: try app.renderGraph(source).svg))
+        let rect = try #require(frame(of: "launch", in: try app.renderGraph(source).rendered))
 
         #expect(rect.contains("stroke-dasharray=\"6,3\""))
     }

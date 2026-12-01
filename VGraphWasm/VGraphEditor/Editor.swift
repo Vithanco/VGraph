@@ -140,7 +140,9 @@ public func openEditorDocument(text: String, named name: String) -> Bool {
         return false
     }
     // Asked of the port rather than of `SVGBuilder` — see `sourceVGL(from:)`.
-    switch EditorCore.opened(text, named: name, embeddedVGL: session.sourceVGL(from: text)) {
+    switch EditorCore.opened(
+        text, named: name, embeddedVGL: session.sourceVGL(from: text), isArtifact: session.isArtifact(text))
+    {
     case .refused(let why):
         editorModel.status = why
         return false

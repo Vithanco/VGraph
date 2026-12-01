@@ -56,7 +56,7 @@ public enum VSVGGroup {
                 x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height, rx: cornerRadius,
                 style: VShapeStyle(
                     fill: backgroundColor, stroke: borderColor, strokeWidth: borderWidth,
-                    strokeDashArray: borderDash.isEmpty ? nil : borderDash))
+                    strokeDashArray: borderDash.strokeDashArray))
         ]
 
         if let labelText = drawnLabel(of: group, in: graph) {

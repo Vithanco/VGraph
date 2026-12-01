@@ -20,7 +20,7 @@ extension Identifier where Value == _GroupType {
     public static var unknownFrame: GroupFrame {
         GroupFrame(
             cornerRadius: 8,
-            borderDash: "8,4",
+            borderDash: [8, 4],
             borderColor: SemanticColor(id: "group.unknown.border", lightHex: "#d32f2f", darkHex: "#ef5350"),
             fill: SemanticColor(id: "group.unknown.fill", lightHex: "#00000000", darkHex: "#00000000"))
     }

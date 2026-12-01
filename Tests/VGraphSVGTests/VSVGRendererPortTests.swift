@@ -68,6 +68,20 @@ struct VSVGRendererPortTests {
         #expect(renderer.sourceVGL(from: "<svg><rect/></svg>") == nil)
     }
 
+    /// Whoever wrote it: another tool's file is still this format, and leads with
+    /// whitespace or an XML prologue as often as not.
+    @Test(arguments: [
+        "<svg xmlns=\"http://www.w3.org/2000/svg\"><rect/></svg>", "  \n<svg/>", "<?xml version=\"1.0\"?><svg/>",
+        "\t<?xml ?>",
+    ])
+    func recognisesItsOwnFormat(_ text: String) {
+        #expect(VSVGRenderer(logger: TestLogger()).isArtifact(text))
+    }
+
+    @Test func vglIsNotAnArtifact() {
+        #expect(!VSVGRenderer(logger: TestLogger()).isArtifact("vgraph d: IBIS \"D\" { }"))
+    }
+
     /// Through the port rather than through `VSVGGraph`, so it covers the embedded
     /// VGL that Save SVG and document re-opening depend on.
     @Test func thePortRendersTheWholeDocumentIncludingItsEmbeddedVGL() throws {
@@ -141,7 +155,7 @@ struct VSVGRendererPortTests {
         let result = try VGraphTestApp().renderGraph(fixture)
 
         #expect(ids(in: result.drawing).contains("node-a1"))
-        #expect(result.svg == VSVGRenderer(logger: TestLogger()).serialize(result.drawing, sourceVGL: fixture))
+        #expect(result.rendered == VSVGRenderer(logger: TestLogger()).serialize(result.drawing, sourceVGL: fixture))
     }
 
     /// A struct that stops being stateless stops compiling here.

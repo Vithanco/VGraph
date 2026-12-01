@@ -38,6 +38,12 @@ struct RenderViewJSONTests {
         #expect(view.contains("\"quality\":"))
     }
 
+    /// The plugins, the website and the MCP host read the picture under `svg`.
+    @Test("Given a graph, when rendered as JSON, then the picture is under the key the hosts read")
+    func pictureKeyIsTheWireContract() throws {
+        #expect(try app.renderGraphJSON(noViews).hasPrefix("{\"svg\":\"<svg "))
+    }
+
     @Test("Given an unknown view, when rendered as JSON, then the error lists the views")
     func unknownView() {
         #expect(throws: VError.unknownView("nope", available: ["context", "containers"])) {

@@ -51,18 +51,13 @@ public enum OpenedFile: Sendable, Equatable {
     case refused(String)
 }
 
-/// Decide what an opened file is. `embeddedVGL` is what the renderer recovered
-/// from the text, which the caller extracts — the SVG envelope is the render
-/// adapter's format, not something this target knows.
-public func opened(_ text: String, named name: String, embeddedVGL: String?) -> OpenedFile {
+/// Decide what an opened file is. `embeddedVGL` and `isArtifact` are the
+/// renderer's answers about the text, which the caller asks — the format is the
+/// render adapter's, not something this target knows.
+public func opened(_ text: String, named name: String, embeddedVGL: String?, isArtifact: Bool) -> OpenedFile {
     if let embeddedVGL { return .vgl(embeddedVGL) }
-    guard !looksLikeSVG(text) else {
+    guard !isArtifact else {
         return .refused("\(name) carries no VGL — only diagrams saved by VGraph do")
     }
     return .vgl(text)
-}
-
-private func looksLikeSVG(_ text: String) -> Bool {
-    let start = text.drop(while: { $0 == " " || $0 == "\n" || $0 == "\r" || $0 == "\t" })
-    return start.hasPrefix("<svg") || start.hasPrefix("<?xml")
 }

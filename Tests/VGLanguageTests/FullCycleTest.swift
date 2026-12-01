@@ -2193,7 +2193,9 @@ struct AttributeRoundTripTests {
         case GroupStyle.typeName:
             return GroupStyle(folded: .bareText, unfolded: .default).asString
         case GroupFrame.typeName:
-            return GroupFrame(cornerRadius: 2, borderDash: "2,2").asString
+            return GroupFrame(cornerRadius: 2, borderDash: [2, 2]).asString
+        case DashPattern.typeName:
+            return "2,5"
         case IconInfo.typeName:
             return IconInfo(iconPosition: .none, iconName: "and", iconColor: VColor.green, iconSize: 24).asString
         default:

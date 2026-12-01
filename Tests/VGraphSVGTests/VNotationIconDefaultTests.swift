@@ -31,7 +31,7 @@ struct VNotationIconDefaultTests {
             """
 
         let app = VGraphTestApp()
-        let svg = try app.renderGraph(graph: try app.parseGraph(vgl), sourceVGL: vgl).svg
+        let svg = try app.renderGraph(graph: try app.parseGraph(vgl), sourceVGL: vgl).rendered
         #expect(svg.contains(##"href="#icon-default""##))
     }
 

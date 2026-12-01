@@ -203,7 +203,7 @@ extension Notations {
         }
 
         private static let frame = GroupFrame(
-            cornerRadius: 8, borderDash: "8,4", borderColor: frameBorder, fill: frameFill)
+            cornerRadius: 8, borderDash: [8, 4], borderColor: frameBorder, fill: frameFill)
     }
 }
 

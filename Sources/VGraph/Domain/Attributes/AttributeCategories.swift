@@ -19,7 +19,7 @@ extension Attributes {
     static let computed: Set<Attribute.Id> = [
         Node.wrappedText.id, Node.nodeTextSize.id, Node.layoutedPos.id, Node.layoutedSize.id,
         Node.foldedNodeCount.id, Node.standsForGroup.id,
-        Edge.layoutedPath.id, Edge.layoutData.id, Edge.foldedDescription.id, Edge.bundledEdges.id,
+        Edge.layoutData.id, Edge.foldedDescription.id, Edge.bundledEdges.id,
         Edge.bundleMembers.id,
         Group.labelLayoutedPos.id, Group.labelLayoutedSize.id, Group.layoutedBounds.id,
         Group.completedSteps.id, Group.recordedLoops.id,

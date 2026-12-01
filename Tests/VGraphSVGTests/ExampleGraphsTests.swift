@@ -25,7 +25,7 @@ struct ExampleGraphsTests {
     @Test("Given an example, when rendered, then it draws an SVG and its quality report is clean", arguments: exampleGraphs)
     func renders(example: ExampleGraph) throws {
         let result = try app.renderGraph(example.vgl)
-        #expect(result.svg.contains("<svg"))
+        #expect(result.rendered.contains("<svg"))
         #expect(result.qualityReport.isClean, "\(result.qualityReport.messages.map { $0.message })")
     }
 
@@ -92,7 +92,7 @@ struct ExampleGraphsTests {
     /// The elements a view draws, by the id the renderer stamps on each.
     private func drawn(_ view: String?) throws -> Set<String> {
         let example = try #require(banking)
-        let svg = try app.renderGraph(example.vgl, view: view).svg
+        let svg = try app.renderGraph(example.vgl, view: view).rendered
         let nodes = Self.people + Self.externalSystems + Self.containers + Self.components + Self.code
         return Set(nodes.filter { svg.contains("id=\"node-\($0)\"") }).union(
             Self.groups.filter { svg.contains("id=\"group-\($0)\"") }.map { "group:\($0)" })

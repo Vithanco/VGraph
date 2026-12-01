@@ -54,15 +54,14 @@ public struct GroupStyle: VProtocol, AttributeType {
 /// so the SVG renderer draws them without special-casing group types.
 public struct GroupFrame: VProtocol, AttributeType {
     public let cornerRadius: Double
-    /// SVG `stroke-dasharray` (empty = solid).
-    public let borderDash: String
+    public let borderDash: DashPattern
     public let borderColor: SemanticColor
     /// Usually clear/transparent for a C4 group (`#00000000`).
     public let fill: SemanticColor
 
     public init(
         cornerRadius: Double = 8,
-        borderDash: String = "6,3",
+        borderDash: DashPattern = [6, 3],
         borderColor: SemanticColor = SemanticColor.groupBorder,
         fill: SemanticColor = SemanticColor.groupFill
     ) {
@@ -83,7 +82,7 @@ public struct GroupFrame: VProtocol, AttributeType {
     /// Four `|`-separated fields. Colours serialise to `#rrggbbaa` and `borderDash`
     /// (e.g. `6,3`) carries no `|`, so the delimiter never collides.
     public var asString: String {
-        return "\(cornerRadius)|\(borderDash)|\(borderColor.asString)|\(fill.asString)"
+        return "\(cornerRadius)|\(borderDash.asString)|\(borderColor.asString)|\(fill.asString)"
     }
 
     public static func fromString(_ string: String) throws(VError) -> GroupFrame {
@@ -96,7 +95,7 @@ public struct GroupFrame: VProtocol, AttributeType {
             throw VError.parsingError("GroupFrame: expected 4 fields, got \(fields.count)")
         }
         let cornerRadius = try Double.fromString(fields[0])
-        let borderDash = fields[1]
+        let borderDash = try DashPattern.fromString(fields[1])
         let borderColor = try SemanticColor.fromString(fields[2])
         let fill = try SemanticColor.fromString(fields[3])
         return GroupFrame(

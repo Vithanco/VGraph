@@ -2,15 +2,16 @@
 // a port declared in the core cannot reach forward into App for its types.
 
 public struct RenderResult<Drawing> {
-    public let svg: String
+    /// The artifact `ForRenderAGraph.serialize` wrote — what is saved or shipped.
+    public let rendered: String
 
-    /// What `svg` was serialised from, for a pane that mounts it.
+    /// What `rendered` was serialised from, for a pane that mounts it.
     public let drawing: Drawing
 
     public let qualityReport: QualityReport
 
-    public init(svg: String, drawing: Drawing, qualityReport: QualityReport) {
-        self.svg = svg
+    public init(rendered: String, drawing: Drawing, qualityReport: QualityReport) {
+        self.rendered = rendered
         self.drawing = drawing
         self.qualityReport = qualityReport
     }

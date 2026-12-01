@@ -313,7 +313,7 @@ struct ViewRenderTests {
 
     /// The picture carries the document's text; what is drawn is the rest.
     private func drawing(_ source: String, view: String? = nil) throws -> String {
-        let svg = try app.renderGraph(source, view: view).svg
+        let svg = try app.renderGraph(source, view: view).rendered
         return svg.replacingOccurrences(of: try #require(app.sourceVGL(from: svg)), with: "").lowercased()
     }
 

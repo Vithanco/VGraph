@@ -439,11 +439,11 @@ extension Attributes {
             target: .group
         )
 
-        public static let borderDash = TypedAttributeDefinition<String>(
+        public static let borderDash = TypedAttributeDefinition<DashPattern>(
             id: "group.borderDash",
             name: "Border Dash",
-            description: "SVG stroke-dasharray for the group border (empty = solid)",
-            defaultValue: "6,3",
+            description: "Dash and gap lengths for the group border, e.g. \"6,3\" (empty = solid)",
+            defaultValue: [6, 3],
             target: .group
         )
 

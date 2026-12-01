@@ -8,6 +8,8 @@ public struct NullRenderer: ForRenderAGraph {
     /// is a normal answer and not a missing capability.
     public func sourceVGL(from rendered: String) -> String? { nil }
 
+    public func isArtifact(_ text: String) -> Bool { false }
+
     public init() {}
 
     public func draw(graph: VGraph, darkMode: Bool, interactive: Bool) throws(VError) -> Never {

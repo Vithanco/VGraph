@@ -32,7 +32,7 @@ extension GroupFrame {
     /// This frame's value for one of `vnotationKeys`, as a vnotation writes it.
     func vnotationValue(of key: String) -> String? {
         switch key {
-        case Self.dashKey: return borderDash
+        case Self.dashKey: return borderDash.asString
         case Self.colorKey: return Self.hex(borderColor)
         case Self.fillKey: return Self.hex(fill)
         case Self.radiusKey: return cornerRadius.vglSpelling
@@ -47,14 +47,12 @@ extension GroupFrame {
         return value
     }
 
-    /// An SVG dash pattern: empty for a solid line, else non-negative lengths.
-    private static func dash(_ raw: String) throws(VError) -> String {
-        let lengths = raw.split(whereSeparator: { $0 == "," || $0 == " " }).map { Double(String($0)) }
-        guard lengths.allSatisfy({ ($0 ?? -1) >= 0 }) else {
+    private static func dash(_ raw: String) throws(VError) -> DashPattern {
+        guard let pattern = try? DashPattern.fromString(raw) else {
             throw VError.parsingError(
                 "Invalid \(dashKey) '\(raw)': expected lengths separated by commas, or \"\" for a solid line")
         }
-        return raw
+        return pattern
     }
 
     private static func color(_ hex: String, _ key: String) throws(VError) -> SemanticColor {

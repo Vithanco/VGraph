@@ -27,7 +27,7 @@ struct MissingIconTests {
             """
 
         let app = VGraphTestApp()
-        let svg = try app.renderGraph(graph: try app.parseGraph(vgl), sourceVGL: vgl).svg
+        let svg = try app.renderGraph(graph: try app.parseGraph(vgl), sourceVGL: vgl).rendered
 
         #expect(svg.contains("Schedule overrun"), "the diagram survives its missing icon")
         #expect(svg.contains("Budget overrun"))
@@ -65,7 +65,7 @@ struct MissingIconTests {
             """
 
         let app = VGraphTestApp()
-        let svg = try app.renderGraph(graph: try app.parseGraph(vgl), sourceVGL: vgl).svg
+        let svg = try app.renderGraph(graph: try app.parseGraph(vgl), sourceVGL: vgl).rendered
 
         #expect(svg.contains("Weekly reviews"))
         #expect(svg.contains(shieldPath), "the icon the guide declares is the icon it draws")
@@ -103,7 +103,7 @@ struct DeclaredArtworkRenderTests {
     @Test("The defs draw what the graph declared, not the built-in of that name")
     func declaredArtworkReachesTheDefs() throws {
         let graph = try markedGraph().adding(icon: "default", artwork: Self.flame)
-        let svg = try VGraphTestApp().renderGraph(graph: graph, sourceVGL: "").svg
+        let svg = try VGraphTestApp().renderGraph(graph: graph, sourceVGL: "").rendered
 
         #expect(svg.contains(Self.flame.path))
         #expect(!svg.contains(BuiltinIcons.artwork(for: "default")!.path))
@@ -112,7 +112,7 @@ struct DeclaredArtworkRenderTests {
     @Test("A graph declaring nothing still draws the built-ins")
     func builtInsStillDraw() throws {
         let graph = try markedGraph()
-        let svg = try VGraphTestApp().renderGraph(graph: graph, sourceVGL: "").svg
+        let svg = try VGraphTestApp().renderGraph(graph: graph, sourceVGL: "").rendered
 
         #expect(svg.contains(BuiltinIcons.artwork(for: "default")!.path))
     }

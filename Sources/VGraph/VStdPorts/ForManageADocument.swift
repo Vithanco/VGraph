@@ -29,6 +29,10 @@ public protocol VForManageADocument {
     /// rather than answering it.
     func sourceVGL(from rendered: String) -> String?
 
+    /// Whether `text` is a rendered artifact at all, carrying VGL or not.
+    /// Relayed to the renderer like `sourceVGL(from:)`, and for the same reason.
+    func isArtifact(_ text: String) -> Bool
+
     /// True when there is an earlier state to return to.
     var canUndo: Bool { get }
     /// True when a previously-undone state can be reapplied.
