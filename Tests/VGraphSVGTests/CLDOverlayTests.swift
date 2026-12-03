@@ -104,10 +104,6 @@ struct CLDOverlayTests {
         return VRect(x: numbers[0] - 20, y: numbers[1] - 20, width: 40, height: 40)
     }
 
-    private func overlaps(_ a: VRect, _ b: VRect) -> Bool {
-        min(a.maxX, b.maxX) > max(a.minX, b.minX) && min(a.maxY, b.maxY) > max(a.minY, b.minY)
-    }
-
     @Test func aLoopMarkerMovesOffANodeAtItsCentroid() throws {
         var graph = try makeCLDWithCycle()
         let c = Node(rawValue: "c")
@@ -118,7 +114,7 @@ struct CLDOverlayTests {
 
         let svg = try VSVGRenderer(logger: TestLogger()).render(graph: graph)
 
-        #expect(!overlaps(try markerBox(in: svg), VRect(x: 170, y: 85, width: 60, height: 30)))
+        #expect(!(try markerBox(in: svg)).intersects(VRect(x: 170, y: 85, width: 60, height: 30)))
     }
 
     @Test func aLoopMarkerMovesOffAPolaritySignAtItsCentroid() throws {
@@ -133,7 +129,29 @@ struct CLDOverlayTests {
 
         let svg = try VSVGRenderer(logger: TestLogger()).render(graph: graph)
 
-        #expect(!overlaps(try markerBox(in: svg), VRect(x: 193.5, y: 93.5, width: 13, height: 13)))
+        #expect(!(try markerBox(in: svg)).intersects(VRect(x: 193.5, y: 93.5, width: 13, height: 13)))
+    }
+
+    /// The sign Graphviz put deep inside `a` is drawn in the gap between the
+    /// nodes, where the marker at the centroid would otherwise sit.
+    @Test func aLoopMarkerKeepsOffAPolaritySignWhereItIsDrawn() throws {
+        var graph = try makeCLDWithCycle()
+        for (name, x) in [("a", 150.0), ("b", 250.0)] {
+            graph = try graph.setting(node: Node(rawValue: name), attribute: Attributes.Node.layoutedPos(VPoint(x: x, y: 100)))
+        }
+        graph = try graph.setting(
+            edge: Edge.Id(rawValue: "e1"),
+            attribute: Attributes.Edge.layoutData(EdgeLayoutData(splinePoints: [VPoint(x: 180, y: 90), VPoint(x: 220, y: 90)])))
+        graph = try graph.setting(
+            edge: Edge.Id(rawValue: "e2"),
+            attribute: Attributes.Edge.layoutData(
+                EdgeLayoutData(
+                    splinePoints: [VPoint(x: 220, y: 110), VPoint(x: 180, y: 110)],
+                    headLabel: LabelData(text: "+", position: VPoint(x: 160, y: 105)))))
+
+        let svg = try VSVGRenderer(logger: TestLogger()).render(graph: graph)
+
+        #expect(!(try markerBox(in: svg)).intersects(signGlyphs(at: try drawnPosition(of: "+", in: svg))))
     }
 
     // MARK: - Bug fix: dark mode now applies

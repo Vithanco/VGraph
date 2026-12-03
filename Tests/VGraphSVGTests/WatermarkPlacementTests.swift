@@ -64,10 +64,6 @@ struct WatermarkPlacementTests {
         firstMatch("\\s\(name)=\"([-0-9.e]+)\"", in: attributes).flatMap { Double($0) }
     }
 
-    func overlaps(_ a: VRect, _ b: VRect) -> Bool {
-        min(a.maxX, b.maxX) > max(a.minX, b.minX) && min(a.maxY, b.maxY) > max(a.minY, b.minY)
-    }
-
     func contains(_ outer: VRect, _ inner: VRect) -> Bool {
         inner.minX >= outer.minX && inner.maxX <= outer.maxX && inner.minY >= outer.minY && inner.maxY <= outer.maxY
     }
@@ -84,7 +80,7 @@ struct WatermarkPlacementTests {
         let watermark = try watermarkRect(in: rendered)
 
         for center in cornerCenters {
-            #expect(!overlaps(watermark, nodeRect(at: center)), "watermark \(watermark) covers node at \(center)")
+            #expect(!watermark.intersects(nodeRect(at: center)), "watermark \(watermark) covers node at \(center)")
         }
     }
 
@@ -92,7 +88,7 @@ struct WatermarkPlacementTests {
         let rendered = try svg(
             laidOut(nodesAt: [VPoint(x: 200, y: 150)], size: VSize(width: 400, height: 300)))
 
-        #expect(!overlaps(try watermarkRect(in: rendered), bounds))
+        #expect(!(try watermarkRect(in: rendered)).intersects(bounds))
     }
 
     @Test func aWatermarkMovedOffTheDiagramStaysInsideTheImage() throws {
@@ -107,7 +103,7 @@ struct WatermarkPlacementTests {
         let overlay = MarkerOverlay(notationName: graph.notationName, marker: marker)
         let rendered = try svg(graph, overlays: [graph.notationName: overlay.overlayEntry])
 
-        #expect(!overlaps(try watermarkRect(in: rendered), marker))
+        #expect(!(try watermarkRect(in: rendered)).intersects(marker))
     }
 
     @Test func theWatermarkDoesNotSitAcrossAGroupsBorder() throws {
@@ -128,7 +124,7 @@ struct WatermarkPlacementTests {
         graph = try graph.setting(group: Group.root, attribute: Attributes.Group.layoutedBounds(bounds))
 
         let watermark = try watermarkRect(in: svg(graph))
-        #expect(contains(frame, watermark) || !overlaps(watermark, frame), "watermark \(watermark) crosses \(frame)")
+        #expect(contains(frame, watermark) || !watermark.intersects(frame), "watermark \(watermark) crosses \(frame)")
     }
 
     @Test func aFreeCornerKeepsTheWatermarkOnTheDiagramWithoutGrowingTheImage() throws {

@@ -13,6 +13,19 @@ public struct VPoint: VProtocol {
     public static func - (left: VPoint, right: VPoint) -> VPoint {
         VPoint(x: left.x - right.x, y: left.y - right.y)
     }
+
+    public static func + (left: VPoint, right: VPoint) -> VPoint {
+        VPoint(x: left.x + right.x, y: left.y + right.y)
+    }
+
+    public static func * (point: VPoint, factor: Double) -> VPoint {
+        VPoint(x: point.x * factor, y: point.y * factor)
+    }
+
+    /// Its distance from the origin, for a point that stands for a vector.
+    public var length: Double {
+        (x * x + y * y).squareRoot()
+    }
 }
 
 extension VPoint: CustomStringConvertible {

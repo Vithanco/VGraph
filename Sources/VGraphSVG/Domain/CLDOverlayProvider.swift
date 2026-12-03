@@ -212,7 +212,9 @@ public struct CLDOverlayProvider: NotationOverlayProvider {
     }
 
     private static func polaritySignRects(graph: VGraph) -> [VRect] {
-        graph.edges.compactMap { edge in VSVGEdge.endLabel(at: .to, of: edge, in: graph).map(VSVGEdge.endLabelRect) }
+        graph.edges.compactMap { edge in
+            SVGRenderQueries.endLabel(at: .to, of: edge, in: graph).map(SVGRenderQueries.endLabelRect)
+        }
     }
 
     /// The point nearest `preferred` whose marker box clears every obstacle,
@@ -234,10 +236,7 @@ public struct CLDOverlayProvider: NotationOverlayProvider {
         }
         return candidates.first { candidate in
             let marker = box(around: candidate)
-            return !obstacles.contains { obstacle in
-                min(marker.maxX, obstacle.maxX) > max(marker.minX, obstacle.minX)
-                    && min(marker.maxY, obstacle.maxY) > max(marker.minY, obstacle.minY)
-            }
+            return !obstacles.contains { marker.intersects($0) }
         } ?? preferred
     }
 }

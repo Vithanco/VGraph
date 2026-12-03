@@ -63,60 +63,9 @@ public enum VSVGEdge {
     static func renderEdgeEndLabel(_ label: LabelData?, darkMode: Bool) -> VSVGNode {
         guard let label else { return .empty }
         return VSVGBuilder.text(
-            at: label.position, content: label.text, font: endLabelFont,
+            at: label.position, content: label.text, font: SVGRenderQueries.endLabelFont,
             color: SemanticColor.edgeBold.resolve(darkMode: darkMode), anchor: "middle",
             fontWeight: 700)
-    }
-
-    private static let endLabelFont = VFont(family: .dmSans, size: 15)
-    private static let endLabelMargin = 3.0
-
-    /// The room an end label takes: its glyphs, a cap height tall above the
-    /// baseline it is drawn on, with a margin all round.
-    static func endLabelRect(_ label: LabelData) -> VRect {
-        let width = TextSizeEstimator.estimateWidth(text: label.text, font: endLabelFont)
-        let capHeight = endLabelFont.size * 0.7
-        return VRect(
-            x: label.position.x - width / 2 - endLabelMargin, y: label.position.y - capHeight - endLabelMargin,
-            width: width + 2 * endLabelMargin, height: capHeight + 2 * endLabelMargin)
-    }
-
-    /// The label at `end`, where it is drawn. Graphviz sets it at an angle and a
-    /// distance from the line's end, blind to the node there, and nodes are drawn
-    /// over edges; one it puts inside its node slides back along the edge until
-    /// it clears, which keeps it on its side of the line and near the arrowhead.
-    static func endLabel(at end: VEdgeEnd, of edge: Edge, in graph: VGraph) -> LabelData? {
-        guard let layout = try? graph.get(edge: edge.id, attribute: Attributes.Edge.layoutData),
-            let label = end == .to ? layout.headLabel : layout.tailLabel
-        else { return nil }
-        let inward = end == .to ? Array(layout.splinePoints.reversed()) : layout.splinePoints
-        guard let tip = inward.first,
-            let behind = inward.first(where: { $0 != tip }),
-            let node = SVGRenderQueries.nodeRect(end == .to ? edge.to : edge.from, in: graph)
-        else { return label }
-        let back = behind - tip
-        let length = (back.x * back.x + back.y * back.y).squareRoot()
-        let direction = VPoint(x: back.x / length, y: back.y / length)
-        let distance = slide(endLabelRect(label), along: direction, clearOf: node)
-        return LabelData(
-            text: label.text,
-            position: VPoint(x: label.position.x + direction.x * distance, y: label.position.y + direction.y * distance),
-            fontSize: label.fontSize, fontFamily: label.fontFamily)
-    }
-
-    /// How far `box` must travel along the unit vector `direction` to stop
-    /// overlapping `obstacle`: zero when it already clears it.
-    private static func slide(_ box: VRect, along direction: VPoint, clearOf obstacle: VRect) -> Double {
-        let overlapping =
-            min(box.maxX, obstacle.maxX) > max(box.minX, obstacle.minX)
-            && min(box.maxY, obstacle.maxY) > max(box.minY, obstacle.minY)
-        guard overlapping else { return 0 }
-        func untilClear(_ step: Double, towardsLow: Double, towardsHigh: Double) -> Double {
-            step > 0 ? towardsHigh / step : step < 0 ? towardsLow / -step : Double.infinity
-        }
-        return min(
-            untilClear(direction.x, towardsLow: box.maxX - obstacle.minX, towardsHigh: obstacle.maxX - box.minX),
-            untilClear(direction.y, towardsLow: box.maxY - obstacle.minY, towardsHigh: obstacle.maxY - box.minY))
     }
 
     /// Radius of an [[Edge end]] handle. One circle serves as both the ring and
@@ -220,8 +169,8 @@ public enum VSVGEdge {
                 }
 
                 children.append(renderEdgeLabel(layout.label, darkMode: darkMode))
-                children.append(renderEdgeEndLabel(endLabel(at: .to, of: edge, in: graph), darkMode: darkMode))
-                children.append(renderEdgeEndLabel(endLabel(at: .from, of: edge, in: graph), darkMode: darkMode))
+                children.append(renderEdgeEndLabel(SVGRenderQueries.endLabel(at: .to, of: edge, in: graph), darkMode: darkMode))
+                children.append(renderEdgeEndLabel(SVGRenderQueries.endLabel(at: .from, of: edge, in: graph), darkMode: darkMode))
 
                 // Last, so a handle sits above the line and the mark it overlaps.
                 if interactive, let first = layout.splinePoints.first,

@@ -1,8 +1,3 @@
-// Graphviz places an end label by angle and distance from the line's end, blind
-// to the node there. Nodes are drawn over edges, so a label it puts inside one
-// is lost: the late-project CLD hid three polarity signs that way.
-
-import Foundation
 import TestSupport
 import Testing
 
@@ -18,16 +13,21 @@ struct EndLabelPlacementTests {
     /// Enters the head's bottom and leaves the tail's top-left corner, both at 45°.
     private let spline = [VPoint(x: 170, y: 185), VPoint(x: 150, y: 165), VPoint(x: 125, y: 140), VPoint(x: 110, y: 125)]
 
-    private func laidOut(headLabel: LabelData? = nil, tailLabel: LabelData? = nil) throws -> VGraph {
+    private func laidOut(
+        headLabel: LabelData? = nil, tailLabel: LabelData? = nil, tailBox: VRect? = nil, headBox: VRect? = nil,
+        spline: [VPoint]? = nil, aside: VRect? = nil
+    ) throws -> VGraph {
         var graph = try VGraphParser(logger: TestLogger()).parse(
             source: """
                 vgraph g: CLD {
                     node tail: Stock "Tail";
                     node head: Stock "Head";
+                    node aside: Stock "Aside";
                     edge tail -> head: same;
                 }
                 """)
-        for (name, box) in [("tail", tailBox), ("head", headBox)] {
+        let boxes = [("tail", tailBox ?? self.tailBox), ("head", headBox ?? self.headBox)] + (aside.map { [("aside", $0)] } ?? [])
+        for (name, box) in boxes {
             let node = Node(rawValue: name)
             graph = try graph.setting(
                 node: node, attribute: Attributes.Node.layoutedPos(VPoint(x: box.x + box.width / 2, y: box.y + box.height / 2)))
@@ -36,30 +36,27 @@ struct EndLabelPlacementTests {
         return try graph.setting(
             edge: graph.edges[0].id,
             attribute: Attributes.Edge.layoutData(
-                EdgeLayoutData(splinePoints: spline, headLabel: headLabel, tailLabel: tailLabel)))
-    }
-
-    private func drawnPosition(of text: String, in svg: String) throws -> VPoint {
-        let pattern = #"<text transform="translate\([-0-9.]+,[-0-9.]+\)"[^>]*>"# + NSRegularExpression.escapedPattern(for: text) + "</text>"
-        let match = try #require(svg.range(of: pattern, options: .regularExpression))
-        let numbers = svg[match].dropFirst(#"<text transform="translate("#.count).split(separator: ")")[0]
-            .split(separator: ",").compactMap { Double($0) }
-        try #require(numbers.count == 2)
-        return VPoint(x: numbers[0], y: numbers[1])
-    }
-
-    /// The glyphs of a one-character label: drawn centred on x, standing on the
-    /// baseline at y, and no taller than the font's cap height.
-    private func glyphs(at baseline: VPoint) -> VRect {
-        VRect(x: baseline.x - 4.5, y: baseline.y - 11.25, width: 9, height: 11.25)
-    }
-
-    private func overlaps(_ a: VRect, _ b: VRect) -> Bool {
-        min(a.maxX, b.maxX) > max(a.minX, b.minX) && min(a.maxY, b.maxY) > max(a.minY, b.minY)
+                EdgeLayoutData(splinePoints: spline ?? self.spline, headLabel: headLabel, tailLabel: tailLabel)))
     }
 
     private func edgeSVG(_ graph: VGraph) -> String {
         VSVGEdge.render(graph: graph, darkMode: false, logger: TestLogger()).render()
+    }
+
+    /// Points along the cubic Bézier segments Graphviz describes an edge with.
+    private func curve(_ points: [VPoint]) -> [VPoint] {
+        stride(from: 0, to: points.count - 1, by: 3).flatMap { i -> [VPoint] in
+            let (p0, p1, p2, p3) = (points[i], points[i + 1], points[i + 2], points[i + 3])
+            return (0...100).map { step in
+                let t = Double(step) / 100
+                let a = (1 - t) * (1 - t) * (1 - t)
+                let b = 3 * (1 - t) * (1 - t) * t
+                let c = 3 * (1 - t) * t * t
+                let d = t * t * t
+                return VPoint(
+                    x: a * p0.x + b * p1.x + c * p2.x + d * p3.x, y: a * p0.y + b * p1.y + c * p2.y + d * p3.y)
+            }
+        }
     }
 
     @Test func aHeadLabelInsideItsNodeMovesClearOfIt() throws {
@@ -67,7 +64,7 @@ struct EndLabelPlacementTests {
 
         let drawn = try drawnPosition(of: "+", in: edgeSVG(graph))
 
-        #expect(!overlaps(glyphs(at: drawn), headBox))
+        #expect(!signGlyphs(at: drawn).intersects(headBox))
     }
 
     @Test func aTailLabelInsideItsNodeMovesClearOfIt() throws {
@@ -75,7 +72,14 @@ struct EndLabelPlacementTests {
 
         let drawn = try drawnPosition(of: "+", in: edgeSVG(graph))
 
-        #expect(!overlaps(glyphs(at: drawn), tailBox))
+        #expect(!signGlyphs(at: drawn).intersects(tailBox))
+    }
+
+    @Test func aLabelClearOfEveryNodeStaysWhereGraphvizPutIt() throws {
+        let placed = VPoint(x: 150, y: 150)
+        let graph = try laidOut(headLabel: LabelData(text: "+", position: placed))
+
+        #expect(try drawnPosition(of: "+", in: edgeSVG(graph)) == placed)
     }
 
     /// Pushed straight out of the node, this label would land on its own line.
@@ -96,45 +100,60 @@ struct EndLabelPlacementTests {
         #expect(abs(distanceFromLine(drawn) - distanceFromLine(placed)) < 1e-9)
     }
 
-    @Test func aLoopMarkerKeepsOffAPolaritySignWhereItIsDrawn() throws {
-        // A two-node loop whose marker, at the centroid, just fits between the
-        // nodes. The sign Graphviz put deep inside `a` comes out into that gap.
-        var graph = try VGraphParser(logger: TestLogger()).parse(
-            source: """
-                vgraph g: CLD {
-                    node a: Stock "A";
-                    node b: Stock "B";
-                    edge a -> b: same;
-                    edge b -> a: same;
-                }
-                """)
-        for (name, x) in [("a", 150.0), ("b", 250.0)] {
-            graph = try graph.setting(node: Node(rawValue: name), attribute: Attributes.Node.layoutedPos(VPoint(x: x, y: 100)))
-            graph = try graph.setting(
-                node: Node(rawValue: name), attribute: Attributes.Node.layoutedSize(VSize(width: 60, height: 30)))
-        }
-        let toB = try #require(graph.edges.first { $0.to == Node(rawValue: "b") }).id
-        let toA = try #require(graph.edges.first { $0.to == Node(rawValue: "a") }).id
-        graph = try graph.setting(
-            edge: toB,
-            attribute: Attributes.Edge.layoutData(
-                EdgeLayoutData(splinePoints: [VPoint(x: 180, y: 90), VPoint(x: 220, y: 90)])))
-        graph = try graph.setting(
-            edge: toA,
-            attribute: Attributes.Edge.layoutData(
-                EdgeLayoutData(
-                    splinePoints: [VPoint(x: 220, y: 110), VPoint(x: 180, y: 110)],
-                    headLabel: LabelData(text: "+", position: VPoint(x: 160, y: 105)))))
-        graph = try graph.setting(
-            group: Group.root, attribute: Attributes.Group.layoutedBounds(VRect(x: 0, y: 0, width: 400, height: 200)))
+    /// The edge leaves the head almost flat, then turns down towards the tail:
+    /// carried straight on, the label would end up beside nothing.
+    @Test func aLabelOnACurvedEdgeFollowsTheCurve() throws {
+        let curved = [VPoint(x: 140, y: 190), VPoint(x: 140, y: 150), VPoint(x: 130, y: 121), VPoint(x: 100, y: 115)]
+        let placed = VPoint(x: 109.03, y: 110.68)
+        let graph = try laidOut(
+            headLabel: LabelData(text: "+", position: placed), tailBox: VRect(x: 110, y: 190, width: 60, height: 30),
+            spline: curved)
 
+        let drawn = try drawnPosition(of: "+", in: edgeSVG(graph))
+
+        #expect(!signGlyphs(at: drawn).intersects(headBox))
+        let fromCurve = curve(curved).map { ($0 - drawn).length }.min() ?? .infinity
+        #expect(fromCurve <= (placed - curved[3]).length)
+    }
+
+    @Test func aLabelOverAnotherNodeMovesClearOfItToo() throws {
+        let aside = VRect(x: 115, y: 135, width: 30, height: 25)
+        let graph = try laidOut(headLabel: LabelData(text: "+", position: VPoint(x: 130, y: 150)), aside: aside)
+
+        let drawn = try drawnPosition(of: "+", in: edgeSVG(graph))
+
+        #expect(![headBox, tailBox, aside].contains { signGlyphs(at: drawn).intersects($0) })
+    }
+
+    /// Two nodes four points apart: no place on the edge clears the head, and
+    /// sliding all the way out of it would put the sign on the tail.
+    @Test func aLabelThatCannotClearItsNodeStopsShortOfTheOtherEnd() throws {
+        let tail = VRect(x: 50, y: 119, width: 100, height: 30)
+        let short = [VPoint(x: 100, y: 119), VPoint(x: 100, y: 117.67), VPoint(x: 100, y: 116.33), VPoint(x: 100, y: 115)]
+        let graph = try laidOut(
+            headLabel: LabelData(text: "+", position: VPoint(x: 110, y: 110)), tailBox: tail, spline: short)
+
+        let drawn = try drawnPosition(of: "+", in: edgeSVG(graph))
+
+        #expect(!signGlyphs(at: drawn).intersects(tail))
+    }
+
+    @Test func noPolaritySignInTheLateProjectCLDIsUnderANode() throws {
+        let example = try #require(exampleGraphs.first { $0.name == "CLD — Why Does the Project Keep Slipping?" })
+        let graph = try VGraphTestApp().layoutGraph(example.vgl)
         let svg = try VSVGRenderer(logger: TestLogger()).render(graph: graph)
+        let nodes: [VRect] = graph.nodes.compactMap { node in
+            guard let center = try? graph.get(node: node, attribute: Attributes.Node.layoutedPos),
+                let size = try? graph.get(node: node, attribute: Attributes.Node.layoutedSize)
+            else { return nil }
+            return VRect(x: center.x - size.width / 2, y: center.y - size.height / 2, width: size.width, height: size.height)
+        }
 
-        let disc = try #require(
-            svg.range(of: #"<circle cx="[-0-9.]+" cy="[-0-9.]+" r="[-0-9.]+" fill="transparent""#, options: .regularExpression))
-        let centre = svg[disc].split(separator: "\"").compactMap { Double($0) }
-        try #require(centre.count >= 2)
-        let marker = VRect(x: centre[0] - 20, y: centre[1] - 20, width: 40, height: 40)
-        #expect(!overlaps(marker, glyphs(at: try drawnPosition(of: "+", in: svg))))
+        let signs = drawnPositions(of: "+", in: svg) + drawnPositions(of: "\u{2212}", in: svg)
+
+        #expect(nodes.count == graph.nodes.count)
+        #expect(signs.count == graph.edges.count)
+        let hidden = signs.filter { sign in nodes.contains { signGlyphs(at: sign).intersects($0) } }
+        #expect(hidden.isEmpty, "signs under a node at \(hidden)")
     }
 }
