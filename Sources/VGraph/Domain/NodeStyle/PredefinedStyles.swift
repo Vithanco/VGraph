@@ -289,7 +289,7 @@ extension NodeStyleLayout {
                 base: .stackedShadow(
                     cornerRadius: NodeStyleConstants.cornerRadius,
                     borderWidth: 1.5,
-                    fill: fill, border: border, dash: "6,4"
+                    fill: fill, border: border, dash: [6, 4]
                 ),
                 overlay: .padded(VEdgeInsets(top: 10, left: 12, bottom: 10, right: 10), content)
             )
@@ -327,7 +327,7 @@ extension NodeStyleLayout {
                 .overlay(
                     base: .dashedFrame(
                         cornerRadius: NodeStyleConstants.cornerRadius, borderWidth: 1.0, borderColor: border,
-                        dashPattern: "5,3"),
+                        dashPattern: [5, 3]),
                     overlay: .padded(
                         NodeStyleConstants.accentStripInsets,
                         .vertical([.typeBadge(icon: icon, typeLabel: typeLabel, color: border), .italicNodeText(color: text)], spacing: 4)

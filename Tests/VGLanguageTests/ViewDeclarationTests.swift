@@ -313,8 +313,8 @@ struct ViewRenderTests {
 
     /// The picture carries the document's text; what is drawn is the rest.
     private func drawing(_ source: String, view: String? = nil) throws -> String {
-        let svg = try app.renderGraph(source, view: view).svg
-        return svg.replacingOccurrences(of: try #require(app.sourceVGL(from: svg)), with: "").lowercased()
+        let svg = try app.renderGraph(source, view: view).rendered
+        return svg.replacingOccurrences(of: try #require(app.recognize(svg).vgl), with: "").lowercased()
     }
 
     @Test("Given a view that colours a node, when rendered, then the colour is in that picture and not in the other")

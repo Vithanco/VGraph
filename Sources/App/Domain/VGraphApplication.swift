@@ -90,11 +90,10 @@ public struct VGraphApplication<Ports: AppPorts> {
         return try renderGraph(graph: graph, sourceVGL: input, view: view, darkMode: darkMode)
     }
 
-    /// The VGL an artefact carries, or `nil` if it carries none. Which is not a
-    /// failure: a picture that is only a picture is a normal thing to be handed,
-    /// unlike being asked to draw with no renderer.
-    public func sourceVGL(from rendered: String) -> String? {
-        ports.renderer.sourceVGL(from: rendered)
+    /// Never a failure: a picture that is only a picture is a normal thing to
+    /// be handed, unlike being asked to draw with no renderer.
+    public func recognize(_ text: String) -> Recognition {
+        ports.renderer.recognize(text)
     }
 
     /// Render an already-parsed graph — the OriginGraph a [[GraphSession]] holds
@@ -108,7 +107,7 @@ public struct VGraphApplication<Ports: AppPorts> {
         let drawing = try ports.renderer.draw(
             graph: layoutedGraph, darkMode: darkMode, interactive: interactive)
         return RenderResult(
-            svg: ports.renderer.serialize(drawing, sourceVGL: sourceVGL), drawing: drawing,
+            rendered: ports.renderer.serialize(drawing, sourceVGL: sourceVGL), drawing: drawing,
             qualityReport: qualityReport)
     }
 
@@ -127,21 +126,6 @@ public struct VGraphApplication<Ports: AppPorts> {
             : ports.highlighter.lexicalHighlightHTML(source: input)
     }
 
-    /// `{"svg": "…", "quality": [{"severity": "warning", "message": "…"}]}` — the shape
-    /// JavaScript callers read.
-    public func renderGraphJSON(_ input: String, view: String? = nil, darkMode: Bool = false) throws(VError)
-        -> String
-    {
-        let result = try renderGraph(input, view: view, darkMode: darkMode)
-
-        // Built by hand to avoid a Codable dependency (Embedded Swift).
-        let qualityEntries = result.qualityReport.messages.map { msg in
-            "{\"severity\":\"\(msg.severity.rawValue)\",\"message\":\"\(escapeJSON(msg.message))\"}"
-        }
-        let qualityArray = "[\(qualityEntries.joined(separator: ","))]"
-        return "{\"svg\":\"\(escapeJSON(result.svg))\",\"quality\":\(qualityArray)}"
-    }
-
     /// `[{"name": "…", "label": "…"}]` in document order; `label` is omitted when the
     /// view has none.
     public func listViewsJSON(_ input: String) throws(VError) -> String {
@@ -152,7 +136,8 @@ public struct VGraphApplication<Ports: AppPorts> {
         return "[\(entries.joined(separator: ","))]"
     }
 
-    private func escapeJSON(_ string: String) -> String {
+    /// Internal, not private: `renderGraphJSON` in `Composition/` builds JSON too.
+    func escapeJSON(_ string: String) -> String {
         string
             .replacingOccurrences(of: "\\", with: "\\\\")
             .replacingOccurrences(of: "\"", with: "\\\"")

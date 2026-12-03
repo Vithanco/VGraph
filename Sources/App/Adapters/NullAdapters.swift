@@ -3,10 +3,9 @@
 import VGraph
 
 public struct NullRenderer: ForRenderAGraph {
-    /// Nothing was ever carried, so there is nothing to recover — `nil` rather
-    /// than `.notImplemented`, because being handed an artefact with no source
-    /// is a normal answer and not a missing capability.
-    public func sourceVGL(from rendered: String) -> String? { nil }
+    /// It writes nothing, so nothing is its output — an answer rather than
+    /// `.notImplemented`, because being handed text is not a missing capability.
+    public func recognize(_ text: String) -> Recognition { .notRendered }
 
     public init() {}
 

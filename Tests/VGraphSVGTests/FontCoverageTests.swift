@@ -110,7 +110,7 @@ struct FontCoverageTests {
         for (name, entry) in NotationRegistry.entries {
             let graph = try VGraph().placing(entry.content, in: .builtin)
             let nodes = graph.nodeTypes.enumerated().map { "node n\($0.offset): \($0.element.description) \"A\";" }
-            let svg = try app.renderGraph("vgraph g: \(name) \"T\" {\n\(nodes.joined(separator: "\n"))\n}").svg
+            let svg = try app.renderGraph("vgraph g: \(name) \"T\" {\n\(nodes.joined(separator: "\n"))\n}").rendered
             let lacking = try DMSans.missing(in: svg)
             if !lacking.isEmpty { missing[name] = lacking }
         }
@@ -137,7 +137,7 @@ struct FontCoverageTests {
                 edge divideOp -> eqDivide: divide_result;
             }
             """
-        ).svg
+        ).rendered
 
         #expect(try DMSans.missing(in: svg).isEmpty)
     }
@@ -152,7 +152,7 @@ struct FontCoverageTests {
                 edge stock -> price: opposite;
             }
             """
-        ).svg
+        ).rendered
 
         #expect(svg.contains(">\u{2212}</text>"), "the opposite link drew no minus sign")
         #expect(try DMSans.missing(in: svg).isEmpty)

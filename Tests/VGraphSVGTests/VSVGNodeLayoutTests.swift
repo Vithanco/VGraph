@@ -64,7 +64,7 @@ struct VSVGNodeLayoutTests {
 
     @Test func dashedFrame() throws {
         try expectSnapshot(
-            .dashedFrame(cornerRadius: 4, borderWidth: 1.5, borderColor: .literal(.gray), dashPattern: "5,3"))
+            .dashedFrame(cornerRadius: 4, borderWidth: 1.5, borderColor: .literal(.gray), dashPattern: [5, 3]))
     }
 
     @Test func italicNodeText() throws {
@@ -82,12 +82,12 @@ struct VSVGNodeLayoutTests {
     @Test func stackedShadow() throws {
         try expectSnapshot(
             .stackedShadow(
-                cornerRadius: 5, borderWidth: 1, fill: .literal(.blue), border: .literal(.black), dash: "5,3"))
+                cornerRadius: 5, borderWidth: 1, fill: .literal(.blue), border: .literal(.black), dash: [5, 3]))
     }
 
     @Test func stackedShadowWithoutDash() throws {
         try expectSnapshot(
-            .stackedShadow(cornerRadius: 5, borderWidth: 1, fill: .literal(.blue), border: .literal(.black), dash: ""))
+            .stackedShadow(cornerRadius: 5, borderWidth: 1, fill: .literal(.blue), border: .literal(.black), dash: .solid))
     }
 
     @Test func circleBorder() throws {

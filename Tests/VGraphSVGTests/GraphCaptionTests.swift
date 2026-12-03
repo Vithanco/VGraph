@@ -53,7 +53,7 @@ struct GraphCaptionTests {
                 edge q -> b;
             }
             """
-        ).svg
+        ).rendered
         let viewBox = try #require(svg.firstMatch(of: #/viewBox="([-0-9.]+) ([-0-9.]+) ([-0-9.]+) ([-0-9.]+)"/#))
         let bottom = try #require(Double(viewBox.output.2)) + #require(Double(viewBox.output.4))
         let margin = 20.0

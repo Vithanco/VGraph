@@ -18,8 +18,8 @@ public indirect enum NodeStyleLayout: VProtocol, AttributeType {
     /// A node type badge: an icon on a coloured circle, then the type name. The icon is a name,
     /// resolved like any other icon, and is drawn in the `badgeIcon` colour.
     case typeBadge(icon: String, typeLabel: String, color: SemanticColor)
-    /// Like `frame` but with a dashed border stroke. dashPattern is an SVG stroke-dasharray value, e.g. "5,3".
-    case dashedFrame(cornerRadius: Double, borderWidth: Double, borderColor: SemanticColor, dashPattern: String)
+    /// Like `frame` but with a dashed border stroke.
+    case dashedFrame(cornerRadius: Double, borderWidth: Double, borderColor: SemanticColor, dashPattern: DashPattern)
     /// Node content text rendered in italic — used for annotation/warning meta-nodes.
     case italicNodeText(color: SemanticColor)
     /// Fixed italic subtitle below the main label — text content is baked in at build time.
@@ -27,7 +27,7 @@ public indirect enum NodeStyleLayout: VProtocol, AttributeType {
     /// A pill-shaped badge (22×16 px) with centred bold white text — used for count indicators.
     case pillBadge(text: String, fill: SemanticColor, textColor: SemanticColor)
     /// Dashed rounded rect with 2 offset shadow copies behind (+5 px, +10 px at reduced opacity).
-    case stackedShadow(cornerRadius: Double, borderWidth: Double, fill: SemanticColor, border: SemanticColor, dash: String)
+    case stackedShadow(cornerRadius: Double, borderWidth: Double, fill: SemanticColor, border: SemanticColor, dash: DashPattern)
     /// An icon or plain text centred in a circle. Unlike `typeLabel`, text is neither uppercased
     /// nor letter-spaced nor faded: here it is the content, not a label describing it.
     case circleContent(CircleContent, font: VFont, color: SemanticColor)
@@ -142,7 +142,7 @@ public indirect enum NodeStyleLayout: VProtocol, AttributeType {
         case .typeBadge(let icon, let typeLabel, let color):
             return "tbdg{\(icon)|\(typeLabel)|\(color.asString)}"
         case .dashedFrame(let cornerRadius, let borderWidth, let borderColor, let dashPattern):
-            return "dfr{\(cornerRadius)|\(borderWidth)|\(borderColor.asString)|\(dashPattern)}"
+            return "dfr{\(cornerRadius)|\(borderWidth)|\(borderColor.asString)|\(dashPattern.asString)}"
         case .italicNodeText(let color):
             return "itxt{\(color.asString)}"
         case .subtitleText(let text, let color):
@@ -150,7 +150,7 @@ public indirect enum NodeStyleLayout: VProtocol, AttributeType {
         case .pillBadge(let text, let fill, let textColor):
             return "pill{\(text)|\(fill.asString)|\(textColor.asString)}"
         case .stackedShadow(let cornerRadius, let borderWidth, let fill, let border, let dash):
-            return "stshdw{\(cornerRadius)|\(borderWidth)|\(fill.asString)|\(border.asString)|\(dash)}"
+            return "stshdw{\(cornerRadius)|\(borderWidth)|\(fill.asString)|\(border.asString)|\(dash.asString)}"
         case .circleContent(let content, let font, let color):
             return "ccont{\(content.asString)|\(font.asString)|\(color.asString)}"
         }
@@ -289,7 +289,7 @@ public indirect enum NodeStyleLayout: VProtocol, AttributeType {
             let field = try fields(4)
             return .dashedFrame(
                 cornerRadius: try number(field[0]), borderWidth: try number(field[1]),
-                borderColor: try SemanticColor.fromString(field[2]), dashPattern: field[3])
+                borderColor: try SemanticColor.fromString(field[2]), dashPattern: try DashPattern.fromString(field[3]))
         }
 
         mutating func parseSubtitleText() throws(VError) -> NodeStyleLayout {
@@ -309,7 +309,7 @@ public indirect enum NodeStyleLayout: VProtocol, AttributeType {
             return .stackedShadow(
                 cornerRadius: try number(field[0]), borderWidth: try number(field[1]),
                 fill: try SemanticColor.fromString(field[2]), border: try SemanticColor.fromString(field[3]),
-                dash: field[4])
+                dash: try DashPattern.fromString(field[4]))
         }
 
         mutating func parseCircleContent() throws(VError) -> NodeStyleLayout {

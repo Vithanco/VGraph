@@ -28,7 +28,7 @@ struct NodeTypeBadgeRenderTests {
         """
 
     private func render(_ vgl: String, darkMode: Bool = false) throws -> String {
-        try VGraphTestApp().renderGraph(vgl, darkMode: darkMode).svg
+        try VGraphTestApp().renderGraph(vgl, darkMode: darkMode).rendered
     }
 
     @Test("Given a node with a node type badge, when rendered, then its icon is drawn from a symbol and no text is written for it")
@@ -79,7 +79,7 @@ struct NodeTypeBadgeRenderTests {
             textColor: .literal(lightHex: "#222222"), icon: "no.such.icon", typeName: "Question")
         graph = try graph.setting(node: Node(rawValue: "q1"), attribute: Attributes.Node.style(badge))
 
-        let svg = try app.renderGraph(graph: graph, sourceVGL: "").svg
+        let svg = try app.renderGraph(graph: graph, sourceVGL: "").rendered
 
         #expect(svg.contains(IconArtwork.missing.path))
         #expect(svg.contains("Why?"))

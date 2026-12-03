@@ -33,12 +33,33 @@ struct VNotationFrameTests {
             }
             """
 
-        let rect = try #require(frame(of: "launch", in: try app.renderGraph(source).svg))
+        let rect = try #require(frame(of: "launch", in: try app.renderGraph(source).rendered))
 
         #expect(rect.contains("stroke-dasharray=\"2,5\""))
         #expect(rect.contains("stroke=\"#123456\""))
         #expect(rect.contains("fill=\"#fafafa\""))
         #expect(rect.contains("rx=\"3"))
+    }
+
+    @Test("Given frame lengths too large for an integer, when drawn, then they are written as exponents")
+    func hugeFrameLengths() throws {
+        let source = """
+            vnotation Teams {
+            	node type: Member [nodeStyle: roundedBox]
+            	group type: Team [frameDash: "1e20,4", frameRadius: "1e20"]
+            }
+
+            vgraph org: Teams "Org" {
+            	group core: Team "Core" {
+            		node ann: Member "Ann"
+            	}
+            }
+            """
+
+        let rect = try #require(frame(of: "core", in: try app.renderGraph(source).rendered))
+
+        #expect(rect.contains("stroke-dasharray=\"1e+20,4\""))
+        #expect(rect.contains("rx=\"1e+20\""))
     }
 
     @Test("Given a group type with a frame, when a group of it is drawn, then it draws that frame")
@@ -56,7 +77,7 @@ struct VNotationFrameTests {
             }
             """
 
-        let rect = try #require(frame(of: "core", in: try app.renderGraph(source).svg))
+        let rect = try #require(frame(of: "core", in: try app.renderGraph(source).rendered))
 
         #expect(!rect.contains("stroke-dasharray"))
         #expect(rect.contains("stroke=\"#aa0000\""))
@@ -76,7 +97,7 @@ struct VNotationFrameTests {
             }
             """
 
-        let rect = try #require(frame(of: "bank", in: try app.renderGraph(source).svg))
+        let rect = try #require(frame(of: "bank", in: try app.renderGraph(source).rendered))
 
         #expect(rect.contains("stroke=\"#00aa00\""))
         #expect(rect.contains("stroke-dasharray=\"8,4\""))
@@ -98,7 +119,7 @@ struct VNotationFrameTests {
             }
             """
 
-        let rect = try #require(frame(of: "launch", in: try app.renderGraph(source).svg))
+        let rect = try #require(frame(of: "launch", in: try app.renderGraph(source).rendered))
 
         #expect(rect.contains("stroke-dasharray=\"6,3\""))
     }

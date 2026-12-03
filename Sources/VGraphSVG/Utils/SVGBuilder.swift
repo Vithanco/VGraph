@@ -4,11 +4,9 @@ public struct SVGBuilder {
 
     // MARK: - Number Formatting
 
+    /// A whole number too large for `Int` keeps its exponent rather than trapping.
     static func format(_ value: Double) -> String {
-        if value.truncatingRemainder(dividingBy: 1) == 0 {
-            return "\(Int(value))"
-        }
-        return "\(value)"
+        Int(exactly: value).map { "\($0)" } ?? "\(value)"
     }
 
     // The two halves of the embedded-VGL envelope, shared by `embedVGL` and

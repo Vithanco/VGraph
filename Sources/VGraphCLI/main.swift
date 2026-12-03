@@ -80,7 +80,7 @@ struct Svg: ParsableCommand {
         let app = VGraphCLIApp()
         do {
             let result = try app.renderGraph(graph, view: view)
-            try io.writeOutput(result.svg)
+            try io.writeOutput(result.rendered)
 
             // Write quality report to stderr (secondary output)
             if let qualityText = result.qualityReport.formatted() {

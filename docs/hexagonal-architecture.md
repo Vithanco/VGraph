@@ -238,3 +238,17 @@ adapter decides how to carry it — `VSVGRenderer` embeds it as `<metadata>`, a
 PNG renderer might use a text chunk, another might drop it. The application layer
 only promises the text is semantically the same graph. It used to post-process
 the returned SVG string itself, which put an SVG detail in the use-case layer.
+Opening a file goes back through the same adapter: `recognize` says whether the
+text is a document it wrote, a picture in its format, or neither.
+
+## A second renderer splits `VGraphSVG`
+
+`VGraphSVG` does two jobs: *placement*, deciding where labels, markers, badges
+and the watermark go so they clear nodes and each other, and *emission*, turning
+that into SVG. With one renderer the port is all the seam needed. A second one
+(Canvas, CoreGraphics, PNG) would want placement and not emission, so that is
+when placement moves into a renderer-neutral target yielding positioned shapes
+and text. The overlay providers and node layout do both jobs in one function
+and would split with it. `serialize` returns a `String`, so a binary renderer
+would also need an associated output type on the port. Split sooner if testing
+placement through SVG snapshots starts to hurt.

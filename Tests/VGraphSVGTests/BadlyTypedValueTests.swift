@@ -52,7 +52,31 @@ struct BadlyTypedValueTests {
         #expect(
             badly.qualityReport.warnings.map { $0.message }
                 == ["Node \"Why?\" has \(key) \"notacolour\", which is not a valid Color"])
-        #expect(drawn(badly.svg) == drawn(try VGraphTestApp().renderGraph(source("")).svg))
+        #expect(drawn(badly.rendered) == drawn(try VGraphTestApp().renderGraph(source("")).rendered))
+    }
+
+    @Test("Given a group border dash that is not lengths, when the document is rendered, then it is warned about")
+    func aBadGroupDashIsAWarning() throws {
+        let source = """
+            vnotation Work {
+            	node type: Task [nodeStyle: simpleRoundedBox]
+            	group type: Team
+            }
+
+            vgraph plan: Work "Plan" {
+            	group core: Team "Core" {
+            		borderDash: "4,x"
+            		node b: Task "B"
+            	}
+            }
+            """
+
+        let messages = try app.renderGraph(source).qualityReport.warnings.map { $0.message }
+
+        #expect(
+            messages.filter { $0.contains("borderDash") } == [
+                #"Group "Core" has borderDash "4,x", which is not a valid DashPattern"#
+            ])
     }
 
     @Test("Given a diagram direction that is none, when the document is rendered, then the warning names layoutDirection as the guide spells it")
@@ -89,6 +113,6 @@ struct BadlyTypedValueTests {
         #expect(
             badly.qualityReport.warnings.map { $0.message }
                 == [#"Group "Grp" has isFolded "maybe" in view "v", which is not a valid Bool"#])
-        #expect(drawn(badly.svg) == drawn(plain.svg))
+        #expect(drawn(badly.rendered) == drawn(plain.rendered))
     }
 }

@@ -12,7 +12,7 @@ struct AuthoredColorReachesSVGTests {
 
     private func svg(_ vgl: String) throws -> String {
         let app = VGraphTestApp()
-        return try app.renderGraph(graph: try app.parseGraph(vgl), sourceVGL: vgl).svg
+        return try app.renderGraph(graph: try app.parseGraph(vgl), sourceVGL: vgl).rendered
     }
 
     @Test func namedFontColorOnTheGraphLabel() throws {

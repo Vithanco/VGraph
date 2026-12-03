@@ -38,14 +38,14 @@ struct FoldedDetailedNodeLookTests {
         "Given a folded SoftwareSystem or Container detailed node, when rendered, then it is drawn exactly as a node of its type",
         arguments: ["SoftwareSystem", "Container"])
     func drawnAsItsType(type: String) throws {
-        let svg = try app.renderGraph(banking(type)).svg
+        let svg = try app.renderGraph(banking(type)).rendered
 
         #expect(try drawing(of: "group-ibs", in: svg) == drawing(of: "node-twin", in: svg))
     }
 
     @Test("Given a folded Database detailed node, when rendered, then it is drawn as a Database cylinder")
     func databaseIsACylinder() throws {
-        let svg = try app.renderGraph(banking("Database")).svg
+        let svg = try app.renderGraph(banking("Database")).rendered
         let drawn = try drawing(of: "group-ibs", in: svg)
 
         #expect(drawn == (try drawing(of: "node-twin", in: svg)))
@@ -63,7 +63,7 @@ struct FoldedDetailedNodeLookTests {
 
             """ + banking("SoftwareSystem").replacingOccurrences(of: ": C4 ", with: ": Bank ")
 
-        let svg = try app.renderGraph(source).svg
+        let svg = try app.renderGraph(source).rendered
         let drawn = try drawing(of: "group-ibs", in: svg)
 
         #expect(drawn.contains("fill=\"#aa0000\""))
@@ -76,7 +76,7 @@ struct FoldedDetailedNodeLookTests {
         let source = banking("SoftwareSystem")
             .replacingOccurrences(of: "node web:", with: "backgroundcolor: \"#00aa00\";\n node web:")
 
-        let drawn = try drawing(of: "group-ibs", in: app.renderGraph(source).svg)
+        let drawn = try drawing(of: "group-ibs", in: app.renderGraph(source).rendered)
 
         #expect(drawn.contains("fill=\"#00aa00\""))
     }
@@ -85,14 +85,14 @@ struct FoldedDetailedNodeLookTests {
     func viewValuesReachTheFoldedNode() throws {
         let source = banking("SoftwareSystem") + "\nvview context {\n group ibs [backgroundcolor: \"#0000aa\"];\n}\n"
 
-        let drawn = try drawing(of: "group-ibs", in: app.renderGraph(source, view: "context").svg)
+        let drawn = try drawing(of: "group-ibs", in: app.renderGraph(source, view: "context").rendered)
 
         #expect(drawn.contains("fill=\"#0000aa\""))
     }
 
     @Test("Given a folded detailed node, when rendered, then its box is stamped and hovered as a folded group")
     func identifiedAsAFoldedGroup() throws {
-        let svg = try app.renderGraph(banking("SoftwareSystem")).svg
+        let svg = try app.renderGraph(banking("SoftwareSystem")).rendered
 
         #expect(svg.contains("id=\"group-ibs\" class=\"vgraph-node vgraph-folded-group\""))
         #expect(!svg.contains("node-ibs"))
@@ -106,7 +106,7 @@ struct FoldedDetailedNodeLookTests {
             .replacingOccurrences(of: "node web:", with: "node api: Container \"Gateway\";\n node web:")
             .replacingOccurrences(of: "edge customer -> web;", with: "edge customer -> web;\n edge customer -> api;")
 
-        let svg = try app.renderGraph(source).svg
+        let svg = try app.renderGraph(source).rendered
 
         #expect(svg.contains("class=\"vgraph-edge vgraph-edge-bundle\" data-unfolds=\"ibs\""))
         #expect(svg.contains(">×2<"))
@@ -118,7 +118,7 @@ struct FoldedDetailedNodeLookTests {
         let source = banking("SoftwareSystem")
         let graph = try app.parseGraph(source)
 
-        let svg = try app.renderGraph(graph: graph, sourceVGL: source, interactive: true).svg
+        let svg = try app.renderGraph(graph: graph, sourceVGL: source, interactive: true).rendered
 
         #expect(svg.contains("data-end=\"from\""))
         #expect(!svg.contains("data-end=\"to\""))
@@ -131,7 +131,7 @@ struct FoldedDetailedNodeLookTests {
         let source = banking("SoftwareSystem")
         let graph = try app.parseGraph(source)
 
-        let svg = try app.renderGraph(graph: graph, sourceVGL: source, interactive: true).svg
+        let svg = try app.renderGraph(graph: graph, sourceVGL: source, interactive: true).rendered
 
         #expect(!svg.contains("vg-details-marker"))
         #expect(try drawing(of: "group-ibs", in: svg) == drawing(of: "node-twin", in: svg))

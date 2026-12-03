@@ -48,7 +48,7 @@ func performRender() {
             show(result.drawing)
         }
         previewPatchPending = true
-        lastRenderedSVG = result.svg
+        lastRenderedSVG = result.rendered
         // For `groupable`. What it paints lands on the elements that stay; the
         // ones this render adds are painted in `previewPatched`.
         selectionChanged()

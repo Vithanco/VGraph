@@ -24,7 +24,7 @@ struct UnknownQualityCheckTests {
 
         let result = try app.renderGraph(source)
 
-        #expect(result.svg.contains("Write"))
+        #expect(result.rendered.contains("Write"))
         #expect(
             result.qualityReport.warnings.map { $0.message }.contains(
                 "Unknown quality check 'treeStucture'. Available: treeStructure, disconnectedNodes, noParallelEdges, "

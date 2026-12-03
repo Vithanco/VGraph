@@ -24,10 +24,10 @@ struct ViewRenderSessionTests {
     @Test("Given containers folds bank, when it is shown, then bank is drawn as a folded box; in the default view it is open")
     func rendersTheShownView() throws {
         let session = try app.makeSession(vgl: vgl)
-        let open = try session.render().svg
+        let open = try session.render().rendered
         #expect(open.contains("id=\"node-inner\""))
         try session.selectView("containers")
-        let folded = try session.render().svg
+        let folded = try session.render().rendered
         #expect(folded.contains("vgraph-folded-group"))
         #expect(!folded.contains("id=\"node-inner\""))
     }

@@ -10,7 +10,7 @@ struct DetailedNodeFoldAndFrameTests {
 
     let ibs = Group(rawValue: "ibs")
     let softwareSystem = NodeType("SoftwareSystem")
-    let dotted = GroupFrame(cornerRadius: 2, borderDash: "2,2")
+    let dotted = GroupFrame(cornerRadius: 2, borderDash: [2, 2])
 
     private func detailed() throws(VError) -> VGraph {
         try VGraph().adding(nodeType: softwareSystem).adding(group: ibs)

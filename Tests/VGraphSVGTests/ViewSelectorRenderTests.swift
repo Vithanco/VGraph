@@ -34,7 +34,7 @@ private let concepts = """
 
 /// The elements the picture draws, by the id the renderer stamps on each.
 private func drawn(_ view: String?, _ source: String, _ app: VGraphTestApp) throws -> Set<String> {
-    let svg = try app.renderGraph(source, view: view).svg
+    let svg = try app.renderGraph(source, view: view).rendered
     return Set(["customer", "mainframe", "web", "api", "db"].filter { svg.contains("id=\"node-\($0)\"") })
 }
 

@@ -64,7 +64,7 @@ public enum VSVGNodeLayout {
                 rx: cornerRadius,
                 style: VShapeStyle(
                     stroke: resolved(borderColorSem, darkMode: darkMode), strokeWidth: borderWidth,
-                    strokeDashArray: dashPattern
+                    strokeDashArray: dashPattern.strokeDashArray
                 ))
 
         case .italicNodeText(let colorSem):
@@ -128,7 +128,7 @@ public enum VSVGNodeLayout {
                 rx: cornerRadius,
                 style: VShapeStyle(
                     fill: fill, stroke: border, strokeWidth: borderWidth,
-                    strokeDashArray: dash.isEmpty ? nil : dash
+                    strokeDashArray: dash.strokeDashArray
                 ))
             return .fragment(shadows + [front])
 

@@ -17,7 +17,7 @@ struct GroupStyleTests {
         // now carries semantic colours, which the attribute store re-serialises to
         // literals (id dropped, dark hex recomputed), so compare it canonically.
         let folded = NodeStyleLayout.empty
-        let frame = GroupFrame(cornerRadius: 12, borderDash: "4,2")
+        let frame = GroupFrame(cornerRadius: 12, borderDash: [4, 2])
         let style = GroupStyle(folded: folded, unfolded: frame)
 
         var graph = try baseGraph().adding(group: group1)

@@ -20,7 +20,7 @@ struct RenderRoundTripTests {
         """
 
     @Test func renderedSVGCarriesItsSource() throws {
-        let svg = try VGraphTestApp().renderGraph(vgl).svg
+        let svg = try VGraphTestApp().renderGraph(vgl).rendered
 
         #expect(svg.contains(vglEnvelopeOpen))
         #expect(svg.contains("node a: Concept \"A\";"))
@@ -31,7 +31,7 @@ struct RenderRoundTripTests {
     /// there, and must still reparse.
     @Test func sessionRenderCarriesReExportedSource() throws {
         let session = try VGraphTestApp().makeSession(vgl: vgl)
-        let svg = try session.render().svg
+        let svg = try session.render().rendered
 
         #expect(svg.contains(vglEnvelopeOpen))
         #expect(svg.contains("Concept"))

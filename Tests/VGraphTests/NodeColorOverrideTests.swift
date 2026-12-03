@@ -149,8 +149,8 @@ struct SVGColorKeywordTests {
 
     @Test("every keyword resolves")
     func allKeywordsResolve() {
-        #expect(VColor.svgColorKeywords.count == 147)
-        for (name, hex) in VColor.svgColorKeywords {
+        #expect(VColor.namedColors.count == 147)
+        for (name, hex) in VColor.namedColors {
             #expect(VColor(named: name) != nil, "\(name) should resolve")
             #expect(VColor(named: name) == VColor(hexString: hex), "\(name) should equal \(hex)")
         }

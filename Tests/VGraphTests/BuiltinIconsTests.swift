@@ -17,7 +17,8 @@ struct BuiltinIconsTests {
 
         for name in names {
             let artwork = try #require(BuiltinIcons.artwork(for: name), "\(name) resolves to nothing")
-            let remade = IconArtwork.make(viewBox: artwork.viewBox, path: artwork.path)
+            let remade = IconArtwork.make(
+                minX: artwork.minX, minY: artwork.minY, width: artwork.width, height: artwork.height, path: artwork.path)
             #expect(remade != nil, "\(name) would be refused by the parser")
             #expect(remade?.path == artwork.path, "\(name) does not survive a round trip through make")
         }

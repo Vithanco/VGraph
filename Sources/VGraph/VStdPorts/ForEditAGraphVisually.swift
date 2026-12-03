@@ -26,7 +26,7 @@ public protocol VForEditAGraphVisually {
     /// mount, and still neither `AppPorts` nor a version store.
     associatedtype Drawing
 
-    /// Render the current OriginGraph to SVG, embedding its VGL for round-trip.
+    /// Render the current OriginGraph, carrying its VGL for round-trip.
     func render(darkMode: Bool) throws(VError) -> RenderResult<Drawing>
 
     // MARK: - Queries for building a menu

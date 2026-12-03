@@ -1,5 +1,11 @@
 import VGraph
 
+extension IconArtwork {
+    fileprivate var viewBox: String {
+        [minX, minY, width, height].map { SVGBuilder.format($0) }.joined(separator: " ")
+    }
+}
+
 public struct IconRenderer {
 
     /// Shared so the `<symbol>` and the `<use href="#…">` cannot drift apart.

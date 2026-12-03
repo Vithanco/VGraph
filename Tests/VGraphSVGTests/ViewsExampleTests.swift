@@ -50,8 +50,8 @@ struct ViewsExampleTests {
         let result = try app.renderGraph(try Self.docsExample("c4-internet-banking.vgl"))
         #expect(result.qualityReport.isClean, "\(result.qualityReport.messages.map { $0.message })")
         for id in ["customer", "staticContent", "ui", "backend", "statementStore", "database", "cbs", "ses"] {
-            #expect(result.svg.contains("id=\"node-\(id)\""), "\(id)")
+            #expect(result.rendered.contains("id=\"node-\(id)\""), "\(id)")
         }
-        #expect(result.svg.contains("id=\"group-ibs\""))
+        #expect(result.rendered.contains("id=\"group-ibs\""))
     }
 }
