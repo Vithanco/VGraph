@@ -179,7 +179,7 @@ public final class GraphSession<
         return (old, new)
     }
 
-    /// Render the current OriginGraph to SVG, embedding its VGL for round-trip.
+    /// Render the current OriginGraph, carrying its VGL for round-trip.
     ///
     /// `interactive: true` because this is the diagram *pane*'s render — every
     /// other caller reaches the renderer through the string form
@@ -190,15 +190,10 @@ public final class GraphSession<
             graph: origin, sourceVGL: vgl, view: shownView, darkMode: darkMode, interactive: true)
     }
 
-    /// The VGL a rendered artefact carries. Relayed to the renderer, which is
-    /// the only thing that knows how it was carried — the same shape as
-    /// `render`, in the other direction.
-    public func sourceVGL(from rendered: String) -> String? {
-        app.sourceVGL(from: rendered)
-    }
-
-    public func isArtifact(_ text: String) -> Bool {
-        app.isArtifact(text)
+    /// Relayed to the renderer, which is the only thing that knows how VGL was
+    /// carried — the same shape as `render`, in the other direction.
+    public func recognize(_ text: String) -> Recognition {
+        app.recognize(text)
     }
 
     /// The text an [[Inline edit]] starts from — the element's own label, `nil`

@@ -36,12 +36,11 @@ struct SentinelExporter: ForExportAGraph {
     func export(graph: VGraph) throws(VError) -> String { Self.text }
 }
 
-/// Recovers a fixed string, so a session that answers `sourceVGL` any way but
+/// Recovers a fixed string, so a session that answers `recognize` any way but
 /// through the injected renderer cannot produce it.
 struct SentinelRenderer: ForRenderAGraph {
     static let source = "recovered by the injected renderer"
-    func sourceVGL(from rendered: String) -> String? { Self.source }
-    func isArtifact(_ text: String) -> Bool { true }
+    func recognize(_ text: String) -> Recognition { .document(vgl: Self.source) }
     func draw(graph: VGraph, darkMode: Bool, interactive: Bool) throws(VError) -> Never {
         throw VError.notImplemented("sentinel draws nothing")
     }
@@ -118,10 +117,8 @@ struct SessionPortsTest {
 
     @Test func sessionRecoversSourceThroughTheInjectedRenderer() throws {
         let session = try VGraphApplication(ports: SentinelRendererPorts()).makeSession(vgl: base)
-        #expect(session.sourceVGL(from: "x") == SentinelRenderer.source)
-        #expect(try makeTestSession(vgl: base).sourceVGL(from: "x") == nil)
-        #expect(session.isArtifact("x"))
-        #expect(try !makeTestSession(vgl: base).isArtifact("x"))
+        #expect(session.recognize("x") == .document(vgl: SentinelRenderer.source))
+        #expect(try makeTestSession(vgl: base).recognize("x") == .notRendered)
     }
 
     @Test func renderingWithoutARendererThrowsInsteadOfTrapping() throws {

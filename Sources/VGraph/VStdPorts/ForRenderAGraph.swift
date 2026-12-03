@@ -28,21 +28,15 @@ public protocol VForRenderAGraph {
     ///     the same graph. `nil` serialises without it.
     func serialize(_ drawing: Drawing, sourceVGL: String?) -> String
 
-    /// The `sourceVGL` an earlier `serialize` carried, recovered from the artefact
-    /// alone — what opening a saved diagram as a document depends on.
+    /// What `text` is to this renderer: a document carrying the `sourceVGL` an
+    /// earlier `serialize` put in it, a picture in its format carrying none, or
+    /// neither — what opening a saved diagram depends on.
     ///
     /// The inverse of the promise above, and the same actor's business: only the
-    /// renderer that chose how to carry the text knows where to look for it.
-    /// `nil` where the artefact carries none, which includes every artefact this
-    /// renderer did not write, and every renderer that declines to carry it —
-    /// not an error, because a picture that is only a picture is a normal thing
-    /// to be handed.
-    func sourceVGL(from rendered: String) -> String?
-
-    /// Whether `text` is in the format this renderer writes, whoever wrote it —
-    /// so that one carrying no VGL can be refused rather than read as VGL. The
-    /// renderer's to say for the reason `sourceVGL` is.
-    func isArtifact(_ text: String) -> Bool
+    /// renderer that chose how to carry the text knows where to look for it, and
+    /// what its own format looks like. A picture is not an error, because a
+    /// picture that is only a picture is a normal thing to be handed.
+    func recognize(_ text: String) -> Recognition
 }
 
 extension VForRenderAGraph {

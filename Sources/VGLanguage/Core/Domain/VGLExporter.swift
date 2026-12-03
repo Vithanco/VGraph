@@ -344,7 +344,8 @@ public struct VGLExporter: ForExportAGraph {
             output += "\n"
             for name in declaredIcons.keys.sorted() {
                 let artwork = declaredIcons[name]!
-                output += "\ticon \(name) [viewBox: \"\(artwork.viewBox)\", path: \"\(artwork.path)\"]\n"
+                let box = [artwork.minX, artwork.minY, artwork.width, artwork.height].map { $0.vglSpelling }
+                output += "\ticon \(name) [viewBox: \"\(box.joined(separator: " "))\", path: \"\(artwork.path)\"]\n"
             }
         }
 

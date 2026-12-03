@@ -63,7 +63,7 @@ on them is a named method with typed arguments.**
 |---|---|---|
 | `ForEditVGL` | text pane | `textEdited(vgl:)`, `textEditingEnded()`, highlighting |
 | `ForEditAGraphVisually` | diagram pane | `label(of:)`, `render(darkMode:)`, the named commands, and the candidate queries a menu is built from |
-| `ForManageADocument` | toolbar | `replaceDocument(vgl:)`, `exportVGL()`, `undo()`, `redo()`, `canUndo`, `canRedo` |
+| `ForManageADocument` | toolbar | `replaceDocument(vgl:)`, `exportVGL()`, `recognize(_:)`, `undo()`, `redo()`, `canUndo`, `canRedo` |
 
 One port per actor is the whole rule. The toolbar is an actor and not plumbing:
 the file menu and the undo buttons are neither pane, and giving them a port is

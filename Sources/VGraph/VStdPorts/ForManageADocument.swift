@@ -20,18 +20,15 @@ public protocol VForManageADocument {
     /// The OriginGraph serialised back to VGL — what "Save VGL" writes.
     func exportVGL() throws(VError) -> String
 
-    /// The VGL a rendered artefact carries, or `nil` if it carries none — what
-    /// opening a [[Diagram as document]] reads before `replaceDocument(vgl:)`.
+    /// What `text` is: a [[Diagram as document]] and the VGL it carries, a
+    /// picture, or neither — what opening a file reads before
+    /// `replaceDocument(vgl:)`.
     ///
     /// Here and not on the diagram pane's port: the pane draws, and the toolbar
     /// is what opens things. The renderer that chose how to carry the text is
     /// the only thing that knows where to look, so this relays the question
     /// rather than answering it.
-    func sourceVGL(from rendered: String) -> String?
-
-    /// Whether `text` is a rendered artifact at all, carrying VGL or not.
-    /// Relayed to the renderer like `sourceVGL(from:)`, and for the same reason.
-    func isArtifact(_ text: String) -> Bool
+    func recognize(_ text: String) -> Recognition
 
     /// True when there is an earlier state to return to.
     var canUndo: Bool { get }

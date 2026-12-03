@@ -59,16 +59,16 @@ struct DocumentNameTest {
         let vgl = "vgraph d: IBIS \"D\" { node q: Question \"Q\"; }"
 
         #expect(
-            EditorCore.opened("<svg>…</svg>", named: "d.vithanco.svg", embeddedVGL: vgl, isArtifact: true)
+            EditorCore.opened("<svg>…</svg>", named: "d.vithanco.svg", recognized: .document(vgl: vgl))
                 == .vgl(vgl))
     }
 
-    /// Anything that is not a rendered artifact is taken as VGL and handed to
-    /// the parser, which is the one that gets to complain.
+    /// Anything the renderer did not write is taken as VGL and handed to the
+    /// parser, which is the one that gets to complain.
     @Test("A plain file is taken as VGL")
     func aPlainFileIsVGL() {
         #expect(
-            EditorCore.opened("vgraph d: IBIS \"D\" { }", named: "d.vgl", embeddedVGL: nil, isArtifact: false)
+            EditorCore.opened("vgraph d: IBIS \"D\" { }", named: "d.vgl", recognized: .notRendered)
                 == .vgl("vgraph d: IBIS \"D\" { }"))
     }
 
@@ -76,10 +76,10 @@ struct DocumentNameTest {
     /// and leaving the parser to complain about it. The message names the file,
     /// because the user picked it and needs to know which one was wrong. What
     /// counts as SVG is the renderer's to say (`VSVGRendererPortTests`).
-    @Test("An artifact carrying no VGL is refused by name")
+    @Test("A picture carrying no VGL is refused by name")
     func aForeignSVGIsRefused() {
         #expect(
-            EditorCore.opened("<svg/>", named: "x.svg", embeddedVGL: nil, isArtifact: true)
+            EditorCore.opened("<svg/>", named: "x.svg", recognized: .picture)
                 == .refused("x.svg carries no VGL — only diagrams saved by VGraph do"))
     }
 

@@ -47,6 +47,12 @@ struct AttributeTests {
         #expect(Double("0-5") == nil)
     }
 
+    @Test("A number too large for an integer is written with its exponent and reads back as itself")
+    func aHugeNumberIsWrittenWithItsExponent() throws {
+        #expect(1e20.asString == "1e+20")
+        #expect(try Double.fromString(1e20.asString) == 1e20)
+    }
+
     @Test("Defining an attribute again is a no-op where it matches, and an error where it differs")
     func aDefinitionMayRepeatButNotContradict() throws(VError) {
         let store = try AttributeStore().defining(nodeLabel)

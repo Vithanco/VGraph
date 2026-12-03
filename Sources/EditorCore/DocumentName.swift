@@ -8,6 +8,8 @@
 //  rebuild their filename from it.
 //
 
+import VGraph
+
 public let defaultDocumentName = "vgraph-diagram"
 
 public func documentName(fromFile fileName: String) -> String {
@@ -51,13 +53,13 @@ public enum OpenedFile: Sendable, Equatable {
     case refused(String)
 }
 
-/// Decide what an opened file is. `embeddedVGL` and `isArtifact` are the
-/// renderer's answers about the text, which the caller asks — the format is the
-/// render adapter's, not something this target knows.
-public func opened(_ text: String, named name: String, embeddedVGL: String?, isArtifact: Bool) -> OpenedFile {
-    if let embeddedVGL { return .vgl(embeddedVGL) }
-    guard !isArtifact else {
-        return .refused("\(name) carries no VGL — only diagrams saved by VGraph do")
+/// Decide what an opened file is. `recognized` is the renderer's answer about
+/// the text, which the caller asks — the format is the render adapter's, not
+/// something this target knows.
+public func opened(_ text: String, named name: String, recognized: Recognition) -> OpenedFile {
+    switch recognized {
+    case .document(let vgl): return .vgl(vgl)
+    case .picture: return .refused("\(name) carries no VGL — only diagrams saved by VGraph do")
+    case .notRendered: return .vgl(text)
     }
-    return .vgl(text)
 }

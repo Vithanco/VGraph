@@ -112,10 +112,30 @@ struct VNotationFrameVGLTest {
     }
 
     @Test(
+        "Given a frame dash spelt with spaces or decimals, when exported, then it is written as VGL spells lengths",
+        arguments: ["8 4", "8, 4", "8.0,4"])
+    func aFrameDashIsWrittenInOneSpelling(written: String) throws {
+        let source = """
+            vnotation Teams {
+            	node type: Member [nodeStyle: roundedBox]
+            	group type: Team [frameDash: "\(written)"]
+            }
+
+            vgraph org: Teams "Org" {
+            	node ann: Member "Ann"
+            }
+            """
+        let exported = try VGLExporter().export(graph: parse(source))
+
+        #expect(lines(containing: "group type: Team", in: exported) == ["\tgroup type: Team [frameDash: \"8,4\"]"])
+        #expect(try VGLExporter().export(graph: parse(exported)) == exported)
+    }
+
+    @Test(
         "Given an invalid frame value, when parsed, then the error names the key",
         arguments: [
-            ("frameDash", "\"foo\""), ("frameDash", "\"4,-2\""), ("frameRadius", "-5"),
-            ("frameRadius", "wide"), ("frameColor", "\"zzz\""), ("frameFill", "\"#12\""),
+            ("frameDash", "\"foo\""), ("frameDash", "\"4,-2\""), ("frameDash", "\"inf\""), ("frameRadius", "-5"),
+            ("frameRadius", "wide"), ("frameRadius", "\"inf\""), ("frameColor", "\"zzz\""), ("frameFill", "\"#12\""),
         ])
     func invalidValuesAreRefused(key: String, value: String) {
         let source = """

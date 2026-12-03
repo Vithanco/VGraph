@@ -41,8 +41,8 @@ extension GroupFrame {
     }
 
     private static func radius(_ raw: String) throws(VError) -> Double {
-        guard let value = Double(raw), value >= 0 else {
-            throw VError.parsingError("Invalid \(radiusKey) '\(raw)': expected a number of at least 0")
+        guard let value = Double(raw), value >= 0, value.isFinite else {
+            throw VError.parsingError("Invalid \(radiusKey) '\(raw)': expected a finite number of at least 0")
         }
         return value
     }

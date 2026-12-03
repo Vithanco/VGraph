@@ -31,7 +31,7 @@ public enum VCommandTarget: Sendable, Equatable {
 }
 
 extension VGraph {
-    /// `id` is a rendered element's SVG id minus its `node-`/`edge-`/`group-`
+    /// `id` is a rendered element's id minus its `node-`/`edge-`/`group-`
     /// prefix. Nodes, edges and groups share one keyspace, so at most one kind
     /// matches; a folded group renders as a node with the group's id and
     /// resolves to `.group`.

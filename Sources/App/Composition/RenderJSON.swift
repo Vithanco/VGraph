@@ -1,11 +1,10 @@
-// Outside Domain/ because the `svg` key promises an SVG renderer, which only the
-// wiring knows it has. The key itself is a wire contract: the plugins, the
-// website and the MCP host read it.
+// Outside Domain/ because the `svg` key promises the SVG renderer, which only
+// the wiring may name.
 
 import VGraph
 import VGraphSVG
 
-extension VGraphApplication where Ports.Renderer.Drawing == VSVGNode {
+extension VGraphApplication where Ports.Renderer == VSVGRenderer<Ports.Logger> {
     /// `{"svg": "…", "quality": [{"severity": "warning", "message": "…"}]}` — the shape
     /// JavaScript callers read.
     public func renderGraphJSON(_ input: String, view: String? = nil, darkMode: Bool = false) throws(VError)

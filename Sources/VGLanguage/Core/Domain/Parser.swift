@@ -445,7 +445,11 @@ class Parser {
         guard let path else {
             throw VParserError.unexpectedToken("Icon '\(name)' needs a path:")
         }
-        guard let artwork = IconArtwork.make(viewBox: viewBox, path: path) else {
+        let fields = viewBox.split(whereSeparator: { $0 == " " || $0 == "," || $0 == "\t" || $0 == "\n" })
+        let box = fields.compactMap { Double(String($0)) }
+        guard fields.count == 4, box.count == 4,
+            let artwork = IconArtwork.make(minX: box[0], minY: box[1], width: box[2], height: box[3], path: path)
+        else {
             throw VParserError.unexpectedToken(
                 "Icon '\(name)' is not drawable: viewBox: must be four numbers with a positive width and height, "
                     + "and path: must be SVG path data of at most \(IconArtwork.maxPathLength) characters")

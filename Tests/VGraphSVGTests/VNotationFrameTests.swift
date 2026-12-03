@@ -41,6 +41,27 @@ struct VNotationFrameTests {
         #expect(rect.contains("rx=\"3"))
     }
 
+    @Test("Given frame lengths too large for an integer, when drawn, then they are written as exponents")
+    func hugeFrameLengths() throws {
+        let source = """
+            vnotation Teams {
+            	node type: Member [nodeStyle: roundedBox]
+            	group type: Team [frameDash: "1e20,4", frameRadius: "1e20"]
+            }
+
+            vgraph org: Teams "Org" {
+            	group core: Team "Core" {
+            		node ann: Member "Ann"
+            	}
+            }
+            """
+
+        let rect = try #require(frame(of: "core", in: try app.renderGraph(source).rendered))
+
+        #expect(rect.contains("stroke-dasharray=\"1e+20,4\""))
+        #expect(rect.contains("rx=\"1e+20\""))
+    }
+
     @Test("Given a group type with a frame, when a group of it is drawn, then it draws that frame")
     func aGroupTypesFrame() throws {
         let source = """

@@ -15,11 +15,6 @@ public struct IconArtwork: VProtocol {
         self.path = path
     }
 
-    /// The exporter writes this straight back into the `vnotation` block.
-    public var viewBox: String {
-        "\(minX.vglSpelling) \(minY.vglSpelling) \(width.vglSpelling) \(height.vglSpelling)"
-    }
-
     /// `"`, `<` and `&` are absent, so a document cannot express them at all —
     /// a lock at the boundary rather than one every output path has to remember.
     private static let pathCharacters: Set<Character> = Set(
@@ -30,20 +25,14 @@ public struct IconArtwork: VProtocol {
 
     /// The one place the rules live, so anything else producing artwork is held
     /// to what a document is held to.
-    public static func make(viewBox: String, path: String) -> IconArtwork? {
-        let numbers =
-            viewBox
-            .split(whereSeparator: { $0 == " " || $0 == "," || $0 == "\t" || $0 == "\n" })
-            .map(String.init)
-        let values = numbers.compactMap { Double($0) }
-        guard numbers.count == 4, values.count == 4, values[2] > 0, values[3] > 0 else { return nil }
+    public static func make(minX: Double, minY: Double, width: Double, height: Double, path: String) -> IconArtwork? {
+        guard [minX, minY, width, height].allSatisfy({ $0.isFinite }), width > 0, height > 0 else { return nil }
 
         let trimmed = path.trimmingCharacters(in: " \t\n\r")
         guard !trimmed.isEmpty, trimmed.count <= maxPathLength, trimmed.allSatisfy({ pathCharacters.contains($0) })
         else { return nil }
 
-        return IconArtwork(
-            minX: values[0], minY: values[1], width: values[2], height: values[3], path: trimmed)
+        return IconArtwork(minX: minX, minY: minY, width: width, height: height, path: trimmed)
     }
 
     /// A dashed square drawn as filled bars, because artwork is filled and never

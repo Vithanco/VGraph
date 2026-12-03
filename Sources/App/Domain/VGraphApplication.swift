@@ -90,15 +90,10 @@ public struct VGraphApplication<Ports: AppPorts> {
         return try renderGraph(graph: graph, sourceVGL: input, view: view, darkMode: darkMode)
     }
 
-    /// The VGL an artefact carries, or `nil` if it carries none. Which is not a
-    /// failure: a picture that is only a picture is a normal thing to be handed,
-    /// unlike being asked to draw with no renderer.
-    public func sourceVGL(from rendered: String) -> String? {
-        ports.renderer.sourceVGL(from: rendered)
-    }
-
-    public func isArtifact(_ text: String) -> Bool {
-        ports.renderer.isArtifact(text)
+    /// Never a failure: a picture that is only a picture is a normal thing to
+    /// be handed, unlike being asked to draw with no renderer.
+    public func recognize(_ text: String) -> Recognition {
+        ports.renderer.recognize(text)
     }
 
     /// Render an already-parsed graph — the OriginGraph a [[GraphSession]] holds

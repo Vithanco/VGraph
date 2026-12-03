@@ -20,7 +20,9 @@ struct DashPatternTests {
         #expect(DashPattern.solid.asString == "")
     }
 
-    @Test("Given something that is not non-negative lengths, when read, then it is refused", arguments: ["foo", "4,-2", "4,x"])
+    @Test(
+        "Given something that is not non-negative finite lengths, when read, then it is refused",
+        arguments: ["foo", "4,-2", "4,x", "inf", "4,infinity", "1e400"])
     func refusesNonLengths(_ text: String) {
         #expect(throws: VError.self) { try DashPattern.fromString(text) }
     }

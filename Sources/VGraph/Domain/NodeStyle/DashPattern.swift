@@ -22,7 +22,7 @@ public struct DashPattern: VProtocol, AttributeType, ExpressibleByArrayLiteral {
         let parts = string.split(whereSeparator: { $0 == "," || $0 == " " })
         var lengths: [Double] = []
         for part in parts {
-            guard let length = Double(String(part)), length >= 0 else {
+            guard let length = Double(String(part)), length >= 0, length.isFinite else {
                 throw VError.conversionError(from: string, to: typeName)
             }
             lengths.append(length)

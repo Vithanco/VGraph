@@ -139,10 +139,8 @@ public func openEditorDocument(text: String, named name: String) -> Bool {
         editorModel.status = "Cannot open \(name) — the editor has no document loaded"
         return false
     }
-    // Asked of the port rather than of `SVGBuilder` — see `sourceVGL(from:)`.
-    switch EditorCore.opened(
-        text, named: name, embeddedVGL: session.sourceVGL(from: text), isArtifact: session.isArtifact(text))
-    {
+    // Asked of the port rather than of `SVGBuilder` — see `recognize(_:)`.
+    switch EditorCore.opened(text, named: name, recognized: session.recognize(text)) {
     case .refused(let why):
         editorModel.status = why
         return false

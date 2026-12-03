@@ -46,7 +46,7 @@ struct VSVGRendererPortTests {
     }
 
     /// The two halves of the port have to agree: whatever `render` carried into
-    /// the artefact is what `sourceVGL` gets back out. *How* it is carried is
+    /// the artefact is what `recognize` gets back out. *How* it is carried is
     /// the adapter's business — `<metadata>` here, a text chunk in a PNG
     /// renderer, nothing at all in one that declines — so this is the only
     /// promise the application makes about it.
@@ -57,15 +57,15 @@ struct VSVGRendererPortTests {
         let rendered = try renderer.render(
             graph: graph, sourceVGL: fixture, darkMode: false, interactive: false)
 
-        #expect(renderer.sourceVGL(from: rendered) == fixture)
+        #expect(renderer.recognize(rendered) == .document(vgl: fixture))
     }
 
-    /// An artefact the renderer did not write carries nothing, and says so
-    /// rather than guessing.
-    @Test func aForeignArtifactCarriesNoSource() throws {
+    /// An SVG the renderer did not write carries nothing, and says so rather
+    /// than guessing.
+    @Test func aForeignSVGIsAPicture() throws {
         let renderer: any ForRenderAGraph = VSVGRenderer(logger: TestLogger())
 
-        #expect(renderer.sourceVGL(from: "<svg><rect/></svg>") == nil)
+        #expect(renderer.recognize("<svg><rect/></svg>") == .picture)
     }
 
     /// Whoever wrote it: another tool's file is still this format, and leads with
@@ -74,12 +74,12 @@ struct VSVGRendererPortTests {
         "<svg xmlns=\"http://www.w3.org/2000/svg\"><rect/></svg>", "  \n<svg/>", "<?xml version=\"1.0\"?><svg/>",
         "\t<?xml ?>",
     ])
-    func recognisesItsOwnFormat(_ text: String) {
-        #expect(VSVGRenderer(logger: TestLogger()).isArtifact(text))
+    func recognizesItsOwnFormat(_ text: String) {
+        #expect(VSVGRenderer(logger: TestLogger()).recognize(text) == .picture)
     }
 
-    @Test func vglIsNotAnArtifact() {
-        #expect(!VSVGRenderer(logger: TestLogger()).isArtifact("vgraph d: IBIS \"D\" { }"))
+    @Test func vglIsNotRendered() {
+        #expect(VSVGRenderer(logger: TestLogger()).recognize("vgraph d: IBIS \"D\" { }") == .notRendered)
     }
 
     /// Through the port rather than through `VSVGGraph`, so it covers the embedded

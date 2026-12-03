@@ -58,7 +58,7 @@ struct GroupFrameStepTests {
 
         // These come from the Team's GroupFrame, not the generic group defaults.
         #expect(dash == [8, 4])
-        #expect(dash != Attributes.Group.borderDash.defaultValue)  // generic default is "6,3"
+        #expect(dash != Attributes.Group.borderDash.defaultValue)
         #expect(corner == 8)
     }
 

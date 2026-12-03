@@ -2,7 +2,9 @@ extension Double {
     public var squared: Double {
         return self * self
     }
+    /// Past 1e15 a `Double` has no decimals left to round, and `Int` cannot hold it.
     public func asString(decimals: Int = 2) -> String {
+        guard Swift.abs(self) < 1e15 else { return "\(self)" }
         var decimalFactor = 1.0
         for _ in 0..<decimals {
             decimalFactor *= 10.0

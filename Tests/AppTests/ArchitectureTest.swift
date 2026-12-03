@@ -25,6 +25,54 @@ private func requiredSwiftFiles(under path: String) throws -> [URL] {
     return files
 }
 
+/// "SVG" as a word of an identifier, in any of the cases camelCase writes it in.
+/// Not just any "svg": `isVGLIdentifier`, lowercased, has one.
+private let svgWord = #"SVG|Svg|(?<![A-Za-z])svg|[vV]iew[bB]ox"#
+
+/// `source` without its comments and string literals, so what is left is code.
+private func codeOnly(_ source: String) -> String {
+    var code = ""
+    var rest = Substring(source)
+    while let first = rest.first {
+        let hashes = rest.prefix(while: { $0 == "#" })
+        let afterHashes = rest.dropFirst(hashes.count)
+        if rest.hasPrefix("//") {
+            rest = rest.drop(while: { $0 != "\n" })
+        } else if rest.hasPrefix("/*") {
+            rest = rest.range(of: "*/").map { rest[$0.upperBound...] } ?? ""
+        } else if afterHashes.hasPrefix("\"") {
+            let quote = afterHashes.hasPrefix("\"\"\"") ? "\"\"\"" : "\""
+            rest = afterString(afterHashes.dropFirst(quote.count), closing: quote + hashes, escapes: hashes.isEmpty)
+        } else {
+            code.append(first)
+            rest = rest.dropFirst()
+        }
+    }
+    return code
+}
+
+/// What follows the string literal whose body starts `body`. An interpolation's
+/// parentheses are skipped whole, so a quote inside one does not end the string.
+private func afterString(_ body: Substring, closing: String, escapes: Bool) -> Substring {
+    var rest = body
+    while !rest.isEmpty {
+        if rest.hasPrefix(closing) { return rest.dropFirst(closing.count) }
+        if escapes && rest.hasPrefix("\\(") {
+            var depth = 0
+            rest = rest.dropFirst()
+            while let next = rest.first {
+                rest = rest.dropFirst()
+                if next == "(" { depth += 1 }
+                if next == ")" { depth -= 1 }
+                if depth == 0 { break }
+            }
+        } else {
+            rest = rest.dropFirst(escapes && rest.hasPrefix("\\") ? 2 : 1)
+        }
+    }
+    return rest
+}
+
 /// The module each `import` line names, whatever precedes it (`@testable`,
 /// `@preconcurrency`, `public`, ...) or follows it (`import struct M.T`).
 private func importedModules(in source: String) -> [String] {
@@ -80,16 +128,43 @@ struct ArchitectureTest {
     }
 
     /// The core says a renderer produces *some* drawing; which one is the
-    /// rendering hexagon's to say (ADR-0015). Naming the SVG tree here would put
-    /// a tag list in the domain every notation is written against.
-    @Test func theCoreNamesNoSVGTreeType() throws {
+    /// rendering hexagon's to say (ADR-0015). An SVG name here would put one
+    /// renderer's vocabulary in the domain every notation is written against.
+    /// Comments and strings may still mention SVG; code may not name it.
+    @Test func theCoreNamesNoSVGVocabulary() throws {
         var violations: [String] = []
         for file in try requiredSwiftFiles(under: "Sources/VGraph") {
-            let source = try String(contentsOf: file, encoding: .utf8)
-            if source.contains("VSVG") { violations.append(file.lastPathComponent) }
+            let code = codeOnly(try String(contentsOf: file, encoding: .utf8))
+            if let found = code.range(of: svgWord, options: .regularExpression) {
+                violations.append("\(file.lastPathComponent): \(code[found])")
+            }
         }
 
-        #expect(violations.isEmpty, "SVG tree types named in the core: \(violations)")
+        #expect(violations.isEmpty, "SVG vocabulary in the core: \(violations)")
+    }
+
+    @Test func codeOnlyDropsCommentsAndStrings() {
+        let source = #"""
+            let a = "svg" // svg
+            /* svg */ let b = #"svg"#
+            let c = """
+                svg
+                """
+            let d = "a \"svg\" \(x ? "svg" : "")"
+            let svgName = 1
+            """#
+
+        #expect(codeOnly(source).components(separatedBy: "svg").count == 2)
+    }
+
+    @Test(arguments: ["VSVGNode", "svgName", "toSVG", "SvgPath", "viewBox"])
+    func anSVGWordIsFoundInAnIdentifier(_ identifier: String) {
+        #expect(identifier.range(of: svgWord, options: .regularExpression) != nil)
+    }
+
+    @Test(arguments: ["isVGLIdentifier", "isVGLKeyword"])
+    func vglIsNotAnSVGWord(_ identifier: String) {
+        #expect(identifier.range(of: svgWord, options: .regularExpression) == nil)
     }
 
     /// A driver reaches its adapters through `App`'s composition and never names
@@ -271,10 +346,11 @@ struct ArchitectureTest {
             ],
             "ForManageADocument": [
                 "replaceDocument", "exportVGL", "canUndo", "canRedo", "undo", "redo",
-                // Opening a [[Diagram as document]]: the VGL an artefact carries,
-                // relayed to the renderer that chose how to carry it. On the
-                // toolbar's port because the pane draws and the toolbar opens.
-                "sourceVGL", "isArtifact",
+                // Opening a [[Diagram as document]]: what the renderer makes of
+                // the text, relayed to the renderer that chose how to carry VGL in
+                // it. On the toolbar's port because the pane draws and the toolbar
+                // opens.
+                "recognize",
             ],
         ]
 
