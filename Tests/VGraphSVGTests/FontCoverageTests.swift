@@ -10,14 +10,22 @@ import VGraphSVG
 /// The PNG path draws only what the bundled DM Sans can: a missing character is an empty space.
 private enum DMSans {
 
-    static func weights() -> [Int: Set<UInt32>] {
-        Dictionary(uniqueKeysWithValues: [400, 500, 600, 700].map { ($0, characters(weight: $0)) })
+    struct Face: Hashable {
+        let weight: Int
+        let italic: Bool
+
+        var file: String { "DMSans-\(weight)\(italic ? "-italic" : "").ttf" }
     }
 
-    private static func characters(weight: Int) -> Set<UInt32> {
+    /// Every file in `fonts/`, read once.
+    static let bundled: [Face: Set<UInt32>] = Dictionary(
+        uniqueKeysWithValues: ([400, 500, 600, 700].map { Face(weight: $0, italic: false) } + [Face(weight: 400, italic: true)])
+            .map { ($0, characters(in: $0.file)) })
+
+    private static func characters(in file: String) -> Set<UInt32> {
         let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent()
-        guard let data = try? Data(contentsOf: repo.appendingPathComponent("fonts/DMSans-\(weight).ttf")) else {
+        guard let data = try? Data(contentsOf: repo.appendingPathComponent("fonts/\(file)")) else {
             return []
         }
         func u16(_ at: Int) -> Int { Int(data[at]) << 8 | Int(data[at + 1]) }
@@ -65,14 +73,20 @@ private enum DMSans {
         return found
     }
 
-    /// Characters in `text` the face of `weight` has no glyph for.
-    static func missing(in text: String, weight: Int, faces: [Int: Set<UInt32>]) -> Set<Character> {
-        let face = faces[weight] ?? []
-        return Set(text.filter { !$0.isWhitespace && !($0.unicodeScalars.allSatisfy { face.contains($0.value) }) })
+    /// Characters in `text` that `face` has no glyph for.
+    static func missing(in text: String, face: Face) -> Set<Character> {
+        let characters = bundled[face] ?? []
+        return Set(text.filter { !$0.isWhitespace && !($0.unicodeScalars.allSatisfy { characters.contains($0.value) }) })
+    }
+
+    /// Characters drawn in `svg` that the face drawing them lacks.
+    static func missing(in svg: String) throws -> Set<Character> {
+        try #require(bundled.values.allSatisfy { !$0.isEmpty }, "a DM Sans character table could not be read")
+        return writtenText(in: svg).reduce(into: []) { $0.formUnion(missing(in: $1.text, face: $1.face)) }
     }
 }
 
-private func writtenText(in svg: String) -> [(text: String, weight: Int)] {
+private func writtenText(in svg: String) -> [(text: String, face: DMSans.Face)] {
     let regex = try! NSRegularExpression(pattern: #"<text([^>]*)>([^<]*)</text>"#)
     return regex.matches(in: svg, range: NSRange(svg.startIndex..., in: svg)).map { match in
         let attributes = String(svg[Range(match.range(at: 1), in: svg)!])
@@ -82,14 +96,12 @@ private func writtenText(in svg: String) -> [(text: String, weight: Int)] {
         let weight =
             attributes.range(of: #"font-weight="(\d+)""#, options: .regularExpression)
             .flatMap { Int(attributes[$0].filter(\.isNumber)) } ?? 400
-        return (text, weight)
+        return (text, DMSans.Face(weight: weight, italic: attributes.contains(#"font-style="italic""#)))
     }
 }
 
 @Suite("Text the PNG path can draw")
 struct FontCoverageTests {
-
-    private let faces = DMSans.weights()
 
     @Test("Given every built-in notation rendered, when the text in its node type badges is collected, then every character exists in DM Sans")
     func nodeTypeBadgesNeedNoMissingCharacters() throws {
@@ -99,12 +111,9 @@ struct FontCoverageTests {
             let graph = try VGraph().placing(entry.content, in: .builtin)
             let nodes = graph.nodeTypes.enumerated().map { "node n\($0.offset): \($0.element.description) \"A\";" }
             let svg = try app.renderGraph("vgraph g: \(name) \"T\" {\n\(nodes.joined(separator: "\n"))\n}").svg
-            for (text, weight) in writtenText(in: svg) {
-                let lacking = DMSans.missing(in: text, weight: weight, faces: faces)
-                if !lacking.isEmpty { missing[name, default: []].formUnion(lacking) }
-            }
+            let lacking = try DMSans.missing(in: svg)
+            if !lacking.isEmpty { missing[name] = lacking }
         }
-        #expect(!faces[700]!.isEmpty, "the DM Sans character table could not be read")
         #expect(missing.isEmpty, "characters DM Sans lacks: \(missing)")
     }
 
@@ -130,17 +139,34 @@ struct FontCoverageTests {
             """
         ).svg
 
-        var missing = Set<Character>()
-        for (text, weight) in writtenText(in: svg) {
-            missing.formUnion(DMSans.missing(in: text, weight: weight, faces: faces))
-        }
-        #expect(!faces[700]!.isEmpty, "the DM Sans character table could not be read")
-        #expect(missing.isEmpty, "characters DM Sans lacks: \(missing.sorted())")
+        #expect(try DMSans.missing(in: svg).isEmpty)
+    }
+
+    @Test("Given a CLD with a same and an opposite link rendered, then every character it draws exists in DM Sans")
+    func aCLDNeedsNoMissingCharacters() throws {
+        let svg = try VGraphTestApp().renderGraph(
+            """
+            vgraph c: CLD "Polarity" {
+                node demand: Stock "Demand"; node stock: Stock "Stock"; node price: Stock "Price";
+                edge demand -> stock: same;
+                edge stock -> price: opposite;
+            }
+            """
+        ).svg
+
+        #expect(svg.contains(">\u{2212}</text>"), "the opposite link drew no minus sign")
+        #expect(try DMSans.missing(in: svg).isEmpty)
+    }
+
+    @Test("Given every bundled DM Sans face, then each has the minus sign a CLD opposite link is labelled with")
+    func everyFaceHasTheMinusSign() {
+        let lacking = DMSans.bundled.filter { !$0.value.contains(0x2212) }.keys.map { $0.file }
+        #expect(lacking.isEmpty, "no U+2212 in \(lacking.sorted())")
     }
 
     @Test("Given text containing ≠, when checked against DM Sans, then the check reports ≠ as missing")
-    func theCheckSeesAMissingCharacter() {
-        #expect(!faces[700]!.isEmpty, "the DM Sans character table could not be read")
-        #expect(DMSans.missing(in: "2 ≠ 3", weight: 700, faces: faces) == ["≠"])
+    func theCheckSeesAMissingCharacter() throws {
+        try #require(!(DMSans.bundled[DMSans.Face(weight: 700, italic: false)] ?? []).isEmpty)
+        #expect(DMSans.missing(in: "2 ≠ 3", face: DMSans.Face(weight: 700, italic: false)) == ["≠"])
     }
 }
