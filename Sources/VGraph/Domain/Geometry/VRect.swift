@@ -27,6 +27,17 @@ extension VRect {
     }
 
     public static let zero = VRect(origin: .zero, size: .zero)
+
+    /// Rectangles that only touch share no area, so they do not intersect.
+    public func intersects(_ other: VRect) -> Bool {
+        overlapArea(with: other) > 0
+    }
+
+    public func overlapArea(with other: VRect) -> Double {
+        let width = min(maxX, other.maxX) - max(minX, other.minX)
+        let height = min(maxY, other.maxY) - max(minY, other.minY)
+        return width > 0 && height > 0 ? width * height : 0
+    }
 }
 
 extension VRect: AttributeType {

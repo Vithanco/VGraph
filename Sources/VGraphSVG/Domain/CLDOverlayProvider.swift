@@ -213,10 +213,7 @@ public struct CLDOverlayProvider: NotationOverlayProvider {
 
     private static func polaritySignRects(graph: VGraph) -> [VRect] {
         graph.edges.compactMap { edge in
-            guard let sign = (try? graph.get(edge: edge.id, attribute: Attributes.Edge.layoutData))?.headLabel
-            else { return nil }
-            let side = sign.fontSize ?? 13
-            return VRect(x: sign.position.x - side / 2, y: sign.position.y - side / 2, width: side, height: side)
+            SVGRenderQueries.endLabel(at: .to, of: edge, in: graph).map(SVGRenderQueries.endLabelRect)
         }
     }
 
@@ -239,10 +236,7 @@ public struct CLDOverlayProvider: NotationOverlayProvider {
         }
         return candidates.first { candidate in
             let marker = box(around: candidate)
-            return !obstacles.contains { obstacle in
-                min(marker.maxX, obstacle.maxX) > max(marker.minX, obstacle.minX)
-                    && min(marker.maxY, obstacle.maxY) > max(marker.minY, obstacle.minY)
-            }
+            return !obstacles.contains { marker.intersects($0) }
         } ?? preferred
     }
 }

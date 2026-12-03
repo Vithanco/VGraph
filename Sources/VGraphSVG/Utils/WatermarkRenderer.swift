@@ -115,15 +115,7 @@ struct WatermarkRenderer {
     }
 
     private static func totalOverlapArea(_ rect: VRect, avoidRects: [VRect]) -> Double {
-        var total = 0.0
-        for avoidRect in avoidRects {
-            let overlapWidth = min(rect.maxX, avoidRect.maxX) - max(rect.minX, avoidRect.minX)
-            let overlapHeight = min(rect.maxY, avoidRect.maxY) - max(rect.minY, avoidRect.minY)
-            if overlapWidth > 0 && overlapHeight > 0 {
-                total += overlapWidth * overlapHeight
-            }
-        }
-        return total
+        avoidRects.reduce(0) { $0 + rect.overlapArea(with: $1) }
     }
 
     /// Raw interpolation, not `SVGBuilder.format`: the trailing `.0` is pinned.

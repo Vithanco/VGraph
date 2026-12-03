@@ -67,17 +67,13 @@ enum SVGRenderQueries {
     }
 
     static func collectNodeRects(graph: VGraph) -> [VRect] {
-        var rects: [VRect] = []
-        for node in graph.nodes {
-            if let pos = try? graph.get(node: node, attribute: Attributes.Node.layoutedPos) {
-                let size: VSize = (try? graph.get(node: node, attribute: Attributes.Node.layoutedSize)) ?? .zero
-                rects.append(
-                    VRect(
-                        x: pos.x - size.width / 2, y: pos.y - size.height / 2,
-                        width: size.width, height: size.height))
-            }
-        }
-        return rects
+        graph.nodes.compactMap { nodeRect($0, in: graph) }
+    }
+
+    static func nodeRect(_ node: Node, in graph: VGraph) -> VRect? {
+        guard let pos = try? graph.get(node: node, attribute: Attributes.Node.layoutedPos) else { return nil }
+        let size: VSize = (try? graph.get(node: node, attribute: Attributes.Node.layoutedSize)) ?? .zero
+        return VRect(x: pos.x - size.width / 2, y: pos.y - size.height / 2, width: size.width, height: size.height)
     }
 
     /// Each group's border as four strips, one per side, so the watermark may sit

@@ -62,9 +62,8 @@ public enum VSVGEdge {
 
     static func renderEdgeEndLabel(_ label: LabelData?, darkMode: Bool) -> VSVGNode {
         guard let label else { return .empty }
-        let font = VFont(family: .dmSans, size: 15)
         return VSVGBuilder.text(
-            at: label.position, content: label.text, font: font,
+            at: label.position, content: label.text, font: SVGRenderQueries.endLabelFont,
             color: SemanticColor.edgeBold.resolve(darkMode: darkMode), anchor: "middle",
             fontWeight: 700)
     }
@@ -170,8 +169,8 @@ public enum VSVGEdge {
                 }
 
                 children.append(renderEdgeLabel(layout.label, darkMode: darkMode))
-                children.append(renderEdgeEndLabel(layout.headLabel, darkMode: darkMode))
-                children.append(renderEdgeEndLabel(layout.tailLabel, darkMode: darkMode))
+                children.append(renderEdgeEndLabel(SVGRenderQueries.endLabel(at: .to, of: edge, in: graph), darkMode: darkMode))
+                children.append(renderEdgeEndLabel(SVGRenderQueries.endLabel(at: .from, of: edge, in: graph), darkMode: darkMode))
 
                 // Last, so a handle sits above the line and the mark it overlaps.
                 if interactive, let first = layout.splinePoints.first,
