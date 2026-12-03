@@ -17,8 +17,9 @@
 #    one variable file renders 400, 500, 600 and 700 identically, so the
 #    weights VSVGNode asks for would silently come out regular.
 #  - Subset, not the whole face. We ship ASCII plus Latin-1 and the punctuation
-#    labels realistically carry. A label outside that range falls back rather
-#    than rendering — widen CHARSET below if that shows up.
+#    labels realistically carry. resvg draws nothing for a character outside
+#    that range (fontconfig-based tools fall back to another face) — widen
+#    CHARSET below if that shows up.
 #
 # Requires Python 3. Everything else is fetched or built into a throwaway venv.
 set -euo pipefail
@@ -42,14 +43,16 @@ WEIGHTS=(400 500 600 700)
 CHARSET=$(python3 - <<'PY'
 ascii_ = ''.join(chr(c) for c in range(0x20, 0x7F))
 accents = 'äöüÄÖÜßéèêëáàâãíìîïóòôõúùûñçÉÈÊËÁÀÂÍÌÎÓÒÔÚÙÛÑÇåÅøØæÆœŒšŠžŽ'
-punct = '–—…“”‘’‚„•·°±×÷≤≥≠→←↑↓€£¥§¶©®™«»‹›'
+punct = '−–—…“”‘’‚„•·°±×÷≤≥≠→←↑↓€£¥§¶©®™«»‹›'
 print(ascii_ + accents + punct, end='')
 PY
 )
 
 echo "Setting up fonttools..."
 python3 -m venv "$WORK/venv" >/dev/null
-"$WORK/venv/bin/pip" install -q fonttools brotli
+# Pinned: the subsetter's defaults change between releases, and these are what
+# built the checked-in files.
+"$WORK/venv/bin/pip" install -q 'fonttools==4.69.1' 'brotli==1.2.1'
 PY_BIN="$WORK/venv/bin/python"
 
 # Google serves DM Sans as one variable file per style, which is why the CSS
@@ -86,18 +89,19 @@ if TTFont(src).get('fvar') is None:
 VARCHECK
 
 mkdir -p "$OUT"
+# --flavor=none: the subsetter otherwise keeps its input's flavor, woff2.
 for w in "${WEIGHTS[@]}"; do
     "$PY_BIN" -m fontTools.varLib.instancer "$WORK/src-normal.woff2" "wght=$w" \
         -o "$WORK/inst-$w.ttf" >/dev/null
     "$PY_BIN" -m fontTools.subset "$WORK/inst-$w.ttf" \
-        --text="$CHARSET" --output-file="$OUT/DMSans-$w.ttf" \
+        --text="$CHARSET" --output-file="$OUT/DMSans-$w.ttf" --flavor=none \
         --layout-features=kern,liga --no-hinting --desubroutinize
     echo "  $OUT/DMSans-$w.ttf"
 done
 
 # The italic face is already static upstream — no instancing step.
 "$PY_BIN" -m fontTools.subset "$WORK/src-italic.woff2" \
-    --text="$CHARSET" --output-file="$OUT/DMSans-400-italic.ttf" \
+    --text="$CHARSET" --output-file="$OUT/DMSans-400-italic.ttf" --flavor=none \
     --layout-features=kern,liga --no-hinting --desubroutinize
 echo "  $OUT/DMSans-400-italic.ttf"
 
