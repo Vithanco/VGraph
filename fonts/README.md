@@ -52,8 +52,9 @@ this directory — the Docker image installs `fonts-liberation` for them.
 ## Coverage
 
 ASCII, Latin-1 accented letters, and the punctuation labels realistically carry.
-A character outside that set falls back to another face rather than rendering in
-DM Sans — widen `CHARSET` in the build script if that shows up in practice.
+resvg draws nothing for a character outside that set, and fontconfig-based tools
+draw it in another face — widen `CHARSET` in the build script if that shows up
+in practice.
 
 ## Licence
 

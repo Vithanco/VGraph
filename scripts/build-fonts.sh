@@ -17,8 +17,9 @@
 #    one variable file renders 400, 500, 600 and 700 identically, so the
 #    weights VSVGNode asks for would silently come out regular.
 #  - Subset, not the whole face. We ship ASCII plus Latin-1 and the punctuation
-#    labels realistically carry. A label outside that range falls back rather
-#    than rendering — widen CHARSET below if that shows up.
+#    labels realistically carry. resvg draws nothing for a character outside
+#    that range (fontconfig-based tools fall back to another face) — widen
+#    CHARSET below if that shows up.
 #
 # Requires Python 3. Everything else is fetched or built into a throwaway venv.
 set -euo pipefail
@@ -49,7 +50,9 @@ PY
 
 echo "Setting up fonttools..."
 python3 -m venv "$WORK/venv" >/dev/null
-"$WORK/venv/bin/pip" install -q fonttools brotli
+# Pinned: the subsetter's defaults change between releases, and these are what
+# built the checked-in files.
+"$WORK/venv/bin/pip" install -q 'fonttools==4.69.1' 'brotli==1.2.1'
 PY_BIN="$WORK/venv/bin/python"
 
 # Google serves DM Sans as one variable file per style, which is why the CSS
@@ -86,8 +89,7 @@ if TTFont(src).get('fvar') is None:
 VARCHECK
 
 mkdir -p "$OUT"
-# --flavor=none: since fontTools 4.69 the subsetter keeps its input's flavor,
-# so without it these .ttf files hold Google's woff2 — which resvg-wasm panics on.
+# --flavor=none: the subsetter otherwise keeps its input's flavor, woff2.
 for w in "${WEIGHTS[@]}"; do
     "$PY_BIN" -m fontTools.varLib.instancer "$WORK/src-normal.woff2" "wght=$w" \
         -o "$WORK/inst-$w.ttf" >/dev/null
