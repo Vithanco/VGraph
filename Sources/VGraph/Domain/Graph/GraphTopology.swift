@@ -41,6 +41,18 @@ public struct GraphTopology {
         incidentEdges(of: node).filter { $0.from == node }
     }
 
+    /// Every node a walk along the edges arrives at; `start` itself only if a loop
+    /// leads back to it.
+    func reachable(from start: Node) -> Set<Node> {
+        var reached: Set<Node> = []
+        var pending = Array(outgoingTargets[start] ?? [])
+        while let node = pending.popLast() {
+            guard reached.insert(node).inserted else { continue }
+            pending.append(contentsOf: outgoingTargets[node] ?? [])
+        }
+        return reached
+    }
+
     /// Treats edges as undirected (A→B means A and B are in the same component).
     /// Only considers nodes in the provided collection; a node without edges
     /// forms its own singleton component.

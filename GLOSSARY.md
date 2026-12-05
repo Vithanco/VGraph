@@ -820,6 +820,19 @@ not a junctor: it relates two concepts, and each of its pairs is its own
 *Avoid*: "junctor" for a node merely drawn as its icon alone, or for any node
 that is not a thing.
 
+### Core problem
+In a Current Reality Tree, the root cause that accounts for most of the
+undesirable effects: what the tree is drawn to find. A **root cause** has no
+cause drawn beneath it and is neither a [[Junctor]] nor a Given, which the
+organisation cannot change and so is no problem to solve. It **accounts for**
+every undesirable effect it leads to and the one it is, since a core problem is
+often itself undesirable. The report names the root causes accounting for the
+most as candidates (a [[Metric]]), and a [[Quality check]] warns when none
+reaches Dettmer's 70%, which more often means a missing link than several
+independent problems.
+*Avoid*: "root cause" for the core problem; every node without a cause beneath
+it is one.
+
 ### Notation break
 A deliberate deviation from the notation's rules. The user must reach for it
 explicitly — it is never among the offered [[Candidate]]s — because the
