@@ -356,9 +356,85 @@ extension Notations {
 
 }
 
+// MARK: - Core problem
+
+extension Notations.CurrentRealityTree {
+
+    public static var qualityChecks: [QualityCheck] {
+        [
+            QualityCheck(
+                "coreProblem", rule: "A single root cause accounts for at least 70% of the undesirable effects.",
+                findings: noCoreProblem)
+        ]
+    }
+
+    public static var metrics: [GraphAnalysis<[MessageWithSeverity]>] { [coreProblemCandidates] }
+
+    /// Dettmer's threshold: below it, the tree more likely misses a link than has
+    /// several independent problems.
+    static func noCoreProblem(_ graph: VGraph) -> [MessageWithSeverity] {
+        let tally = RootCauseTally(graph)
+        guard tally.undesirableEffects > 0, tally.most * 10 < tally.undesirableEffects * 7 else { return [] }
+        return [
+            MessageWithSeverity(
+                message:
+                    "No root cause accounts for 70% of the \(tally.undesirableEffects) undesirable effects — a link or a deeper cause may be missing",
+                severity: .warning)
+        ]
+    }
+
+    static func coreProblemCandidates(_ graph: VGraph) -> [MessageWithSeverity] {
+        let tally = RootCauseTally(graph)
+        guard tally.most > 0 else { return [] }
+        return tally.rootCauses.filter { $0.effects == tally.most }.map { root in
+            MessageWithSeverity(
+                message:
+                    "Core problem candidate \"\(graph.name(of: root.cause))\" accounts for \(root.effects) of \(tally.undesirableEffects) undesirable effects",
+                severity: .info, target: .node(root.cause.description))
+        }
+    }
+}
+
+/// How many undesirable effects each root cause is or leads to; see [[Core problem]].
+private struct RootCauseTally {
+    let undesirableEffects: Int
+    /// In the order the graph lists its nodes.
+    let rootCauses: [(cause: Node, effects: Int)]
+
+    var most: Int { rootCauses.map { $0.effects }.max() ?? 0 }
+
+    init(_ graph: VGraph) {
+        typealias Types = Notations.CurrentRealityTree.NodeTypes
+        let topology = GraphTopology(edges: graph.edges)
+        let undesirable = Set(graph.nodes(ofType: Types.undesirableEffect))
+
+        func isRootCause(_ node: Node) -> Bool {
+            guard topology.incomingSources[node] == nil, let type = try? graph.nodeType(for: node) else { return false }
+            return type != Types.given && type != Types.andJunctor
+        }
+
+        undesirableEffects = undesirable.count
+        rootCauses = graph.nodes.filter(isRootCause).map { cause in
+            (cause, undesirable.intersection(topology.reachable(from: cause).union([cause])).count)
+        }
+    }
+}
+
 extension Notations.CurrentRealityTree {
     public static var counterexamples: [Counterexample] {
         [
+            Counterexample(
+                "coreProblem",
+                """
+                vgraph rework: CRT "Rework" {
+                    node vague: Changeable "Requirements are vague";
+                    node rushed: Changeable "Testing is rushed";
+                    node rework: UndesirableEffect "Features are reworked";
+                    node escapes: UndesirableEffect "Bugs reach customers";
+                    edge vague -> rework: changeable_causes_undesirable;
+                    edge rushed -> escapes: changeable_causes_undesirable;
+                }
+                """),
             Counterexample(
                 "noParallelEdges",
                 """
@@ -370,7 +446,7 @@ extension Notations.CurrentRealityTree {
                     edge backlog -> waiting: intermediate_causes_undesirable;
                     edge backlog -> waiting: intermediate_causes_undesirable;
                 }
-                """)
+                """),
         ]
     }
 }
