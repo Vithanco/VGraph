@@ -106,6 +106,7 @@ test filter='': build
     ./scripts/record-engine-build.test.sh
     ./scripts/engine-version.test.sh
     ./scripts/stage-npm-package.test.sh
+    ./scripts/publish-engine.test.sh
     ./scripts/check-engine-build.test.sh
     ./scripts/codeowners.test.sh
     ./scripts/licence.test.sh
@@ -608,22 +609,7 @@ publish-engine: _require-maintainer _require-vgraph-main
     ./build-wasm.sh --release
     ./scripts/stage-npm-package.sh .build/npm-package
     TGZ=$(cd .build/npm-package && npm pack --silent --pack-destination ..)
-    if git ls-remote --exit-code --tags origin "refs/tags/$V" >/dev/null; then
-        echo "· tag $V is on origin"
-    else
-        git tag -a "$V" -m "Engine $V"
-        git push -q origin "refs/tags/$V"
-    fi
-    if gh release view "$V" >/dev/null 2>&1; then
-        echo "· GitHub release $V exists"
-    else
-        gh release create "$V" --verify-tag --title "$V" --generate-notes ".build/$TGZ"
-    fi
-    if [ "$(npm view "@vithanco/vgraph@$V" version 2>/dev/null)" = "$V" ]; then
-        echo "· @vithanco/vgraph@$V is on npm"
-    else
-        ( cd .build/npm-package && npm publish --access public )
-    fi
+    ./scripts/publish-engine.sh "$V" ".build/$TGZ"
     just begin-dev
     echo "✓ engine $V published: tag, GitHub release, npm."
 
