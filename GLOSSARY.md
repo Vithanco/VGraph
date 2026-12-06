@@ -122,8 +122,32 @@ The core: the pure VGL→SVG transformation exposed by `VGraphWasm` as string-in
 functions (`renderGraph`, `renderGraphDark`, …). Graphviz layout is compiled
 *into* the module (in-process, Embedded Swift) — there is no separate JS layout
 step and rendering is a single synchronous call. The engine has no knowledge of
-the DOM, UI, or user interaction. All consumers — website, Obsidian plugin,
-VSCode plugin — depend on this same engine.
+the DOM, UI, or user interaction. Every [[Engine consumer]] depends on this same
+engine.
+
+### Engine consumer
+Anything that puts the [[Engine]] in front of people: the plugins, the MCP
+servers, the agent plugin and the website. A consumer depends on the engine the
+way it depends on any other package: by naming a released [[Engine version]]. It
+has a version of its own and releases when it has something to release, not when
+the engine does. It can always say which engine version it carries.
+
+A consumer never ships an unreleased engine, not even to get a fix out sooner:
+that is what an engine patch release is for.
+
+### Engine version
+The engine's version number. It names the [[Engine]] as of one commit, whichever
+platform it was compiled for, and it is the number every [[Engine consumer]]
+quotes when it says which engine it carries. A consumer's own version is a
+different number and says nothing about the engine.
+
+A released engine has a plain number, `1.3.1`. Every engine between two releases
+carries the next patch number marked `-dev`, `1.3.2-dev`, whatever the next
+release turns out to be. So a plain number always means a release, and `-dev`
+always means "not one".
+
+*Avoid*: "JS library version": the JS library is the engine, and carries the
+engine version.
 
 ### Editor
 The interactive UI for a VGL document. It lives *inside* WASM (built with

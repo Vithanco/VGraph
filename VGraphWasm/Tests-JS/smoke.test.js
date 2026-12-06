@@ -36,6 +36,11 @@ test('WASM exports the expected layout-free @JS functions', () => {
   }
 });
 
+// A host names the engine it loaded by this, so a support question can be answered.
+test('engineVersion is a release number or the next patch marked -dev', () => {
+  expect(api.engineVersion()).toMatch(/^\d+\.\d+\.\d+(-dev)?$/);
+});
+
 // Each notation × each layout-free function → non-empty, non-Error output.
 for (const [notation, vgl] of Object.entries(fixtures)) {
   describe(notation, () => {

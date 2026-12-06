@@ -5,9 +5,9 @@ Three deliverables go onto the Vithanco website:
 1. **The editor** — `website/index.html`, which mounts the ElementaryUI editor
    from `Package/VGraphWasm.wasm` and renders VGL → SVG live. This is what end
    users interact with.
-2. **The library** — `website/dist/vgraph-v<version>.js` (+ `.d.ts`), a
-   versioned JS wrapper over the same engine, for callers who want to render or
-   convert VGL programmatically rather than mount the UI.
+2. **The library** — `website/dist/vgraph.js` (+ `.d.ts`), a JS wrapper over
+   the same engine, for callers who want to render or convert VGL
+   programmatically rather than mount the UI.
 3. **The embed** — `Package/embed.js`, one script tag that turns the VGL blocks
    on any page into diagrams. Also in the npm package, for jsDelivr and unpkg.
 
@@ -27,9 +27,9 @@ the two Markdown docs. Then preview and deploy from the website repo:
 cd "$VITHANCO_WEBSITE_DIR" && swift run
 ```
 
-To update: change the Swift sources, run `just release`, bump the library
-version with `just bump-js <version>` **only if its JS API changed**, then
-`just stage-website`.
+To update: change the Swift sources, run `just release`, then
+`just stage-website`. The `v<version>/` directory is named after the engine
+version (GLOSSARY.md); the library has no version of its own.
 
 A release of the plugins, npm host, website and Cloud Run together is in
 [releasing.md](./releasing.md).

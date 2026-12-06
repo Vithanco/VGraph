@@ -223,7 +223,10 @@ let package = Package(
         ),
         .testTarget(
             name: "VGraphCLITests",
-            dependencies: ["VGraph", "vgraph-cli", "TestSupport"],
+            dependencies: [
+                "VGraph", "vgraph-cli", "TestSupport",
+                .product(name: "ArgumentParser", package: "swift-argument-parser"),
+            ],
             swiftSettings: [
                 .enableExperimentalFeature("Extern")
             ]

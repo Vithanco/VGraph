@@ -8,7 +8,7 @@ set -e
 # path pointed at a checkout that no longer exists, so every run failed on a
 # missing package.json. Same approach as setup-plugins.sh.
 VGRAPH_DIR="${VGRAPH_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)}"
-VERSION="v$(node -p "require('$VGRAPH_DIR/website/dist/package.json').version")"
+VERSION="v$("$VGRAPH_DIR/scripts/engine-version.sh" current)"
 
 # Parse arguments
 if [ $# -lt 1 ]; then
@@ -81,8 +81,8 @@ mkdir -p "$TARGET_DIR/Package"
 
 # Copy library files
 echo "Copying library files..."
-cp "$VGRAPH_DIR/website/dist/vgraph-${VERSION}.js" "$TARGET_DIR/$VERSION/"
-cp "$VGRAPH_DIR/website/dist/vgraph-${VERSION}.d.ts" "$TARGET_DIR/$VERSION/"
+cp "$VGRAPH_DIR/website/dist/vgraph.js" "$TARGET_DIR/$VERSION/vgraph-${VERSION}.js"
+cp "$VGRAPH_DIR/website/dist/vgraph.d.ts" "$TARGET_DIR/$VERSION/vgraph-${VERSION}.d.ts"
 echo "  ✓ vgraph-${VERSION}.js"
 echo "  ✓ vgraph-${VERSION}.d.ts"
 

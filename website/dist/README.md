@@ -1,7 +1,5 @@
 # VGraph JavaScript Library
 
-**Version:** 1.2.0
-
 A small JavaScript library for rendering and converting Vithanco Graph Language
 (VGL) in the browser. It wraps the VGraph WebAssembly engine and exposes a simple
 programmatic API. Graphviz layout is compiled **into** the WASM module (in-process),
@@ -17,7 +15,7 @@ so there is no separate Graphviz/CDN dependency to load.
 No code: one script tag renders every `<pre class="vgl">` on the page.
 
 ```html
-<script type="module" src="https://cdn.jsdelivr.net/npm/@vithanco/vgraph@1/embed.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/@vithanco/vgraph@1/Package/embed.js"></script>
 <pre class="vgl">vgraph demo: IBIS "My Graph" {
   node q1: Question "What should we do?";
 }</pre>
@@ -30,10 +28,10 @@ a diagram's theme, and `embed.js?fonts=none` skips the Google Fonts request.
 
 ```html
 <script type="module">
-  import VGraphLib from '/vgraph/v1.2.0/vgraph-v1.2.0.js';
+  import VGraphLib from 'https://cdn.jsdelivr.net/npm/@vithanco/vgraph@1/vgraph.js';
 
   const vgraph = new VGraphLib();
-  await vgraph.init({ wasmPath: '/vgraph/Package' });
+  await vgraph.init();
 
   const svg = vgraph.render(`vgraph demo: IBIS "My Graph" {
     node q1: Question "What should we do?";
@@ -58,8 +56,8 @@ The page needs an import map for the WASI shim the WASM glue depends on:
 Create an instance.
 
 ### `async init({ wasmPath }): Promise<VGraphLib>`
-Initialize the engine. `wasmPath` (default `'./Package'`) points at the deployed
-`Package/` directory. Must be called before any other method.
+Initialize the engine. `wasmPath` (default: the `Package/` directory beside
+`vgraph.js`) points at the engine. Must be called before any other method.
 
 ### `render(vglText): string`
 VGL → styled SVG. Throws on parse/render failure.
@@ -73,20 +71,20 @@ Parse and re-export VGL (normalized round-trip).
 ### `debug(vglText): string`
 Human-readable graph stats for debugging.
 
-### `static getVersion(): object`
-`{ version, wasm, features }`.
+### `engineVersion(): string`
+The engine version this library loaded: `1.3.0` for a release, `1.3.1-dev`
+between releases.
 
-## Deployment
+## What the package holds
 
-Files are staged into a website by `just stage-website` (see
-`docs/DEPLOYMENT_GUIDE.md`): the versioned library (`v<version>/vgraph-v<version>.js`
-+ `.d.ts`), the `Package/` WASM directory, this README, and `VGL_GUIDE.md`. Old
-library versions stay accessible at `/vgraph/v<old>/` so existing embeds don't break.
+`vgraph.js` and `vgraph.d.ts` (this library), `Package/` (the engine and the
+drop-in `embed.js`), `index.html` (the editor page, which loads `./Package/`),
+this README and `VGL_GUIDE.md`. The package version is the engine version.
 
 ## Serving notes
 
 - `.wasm` must be served as `application/wasm`; `.js` as ES modules.
-- Cache `Package/` and the versioned library dir aggressively (`immutable`).
+- Serve each version from its own path (as the npm CDNs do) and cache it as `immutable`.
 - CORS headers are only needed if the assets are on a different origin than the page.
 - All rendering happens in the WASM sandbox in the browser; nothing is sent to a server.
 

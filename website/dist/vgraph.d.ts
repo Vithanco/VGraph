@@ -1,6 +1,5 @@
 /**
  * VGraph JavaScript Library Type Definitions
- * Version: 1.0.0
  */
 
 /**
@@ -9,7 +8,7 @@
 export interface VGraphInitOptions {
   /**
    * Path to the WASM package directory
-   * @default './Package'
+   * @default the Package/ directory beside vgraph.js
    */
   wasmPath?: string;
 
@@ -20,19 +19,6 @@ export interface VGraphInitOptions {
   loadGraphviz?: boolean;
 }
 
-/**
- * Version information
- */
-export interface VGraphVersion {
-  /** Semantic version string */
-  version: string;
-
-  /** Whether WASM is enabled */
-  wasm: boolean;
-
-  /** Available features */
-  features: string[];
-}
 
 /**
  * VGraph library class for rendering and converting Vithanco Graph Language (VGL)
@@ -92,10 +78,10 @@ export default class VGraphLib {
   testLayout(vglText: string): string;
 
   /**
-   * Get version information
-   * @returns Version info object
+   * The engine version this library loaded: `1.3.0` for a release, `1.3.1-dev` between releases.
+   * @throws {Error} If library not initialized
    */
-  static getVersion(): VGraphVersion;
+  engineVersion(): string;
 }
 
 /**
