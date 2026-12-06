@@ -104,6 +104,8 @@ test filter='': build
     ./scripts/doctor-sdk.test.sh
     ./scripts/embedded-unicode.test.sh
     ./scripts/record-engine-build.test.sh
+    ./scripts/engine-version.test.sh
+    ./scripts/stage-npm-package.test.sh
     ./scripts/check-engine-build.test.sh
     ./scripts/codeowners.test.sh
     ./scripts/licence.test.sh
@@ -225,37 +227,6 @@ release full='': _release-preflight
         echo "  just publish-plugins             # tag + push + GitHub releases at v$V"
     fi
     echo "    just mcp publish / just publish-skills / just stage-website"
-
-# Bump the JS library version: set it in website/dist/package.json and sync all filenames/refs.
-[group('build')]
-bump-js version:
-    #!/usr/bin/env bash
-    # Lifted out of the old build.sh — run this consciously per JS-lib bump,
-    # not on every build. Source of truth: website/dist/package.json "version".
-    set -euo pipefail
-    NEW="{{version}}"
-    if ! [[ "$NEW" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-        echo "Error: version must be semver (e.g. 1.2.0), got '$NEW'" >&2
-        exit 1
-    fi
-    OLD=$(node -p "require('./website/dist/package.json').version")
-    # The library embeds the Apache-2.0 engine: LICENSE and NOTICE ship with it.
-    cp LICENSE NOTICE website/dist/
-    # Write the new version into dist/package.json.
-    node -e "const fs=require('fs');const p=require('./website/dist/package.json');p.version='$NEW';fs.writeFileSync('./website/dist/package.json',JSON.stringify(p,null,2)+'\n');"
-    if [ "$OLD" = "$NEW" ]; then
-        echo "JS library already at v$NEW — nothing to rename."
-        exit 0
-    fi
-    echo "JS version bump: $OLD → $NEW"
-    mv "website/dist/vgraph-v${OLD}.js" "website/dist/vgraph-v${NEW}.js"
-    sed -i '' "s/Version: ${OLD}/Version: ${NEW}/g" "website/dist/vgraph-v${NEW}.js"
-    sed -i '' "s/version: '${OLD}'/version: '${NEW}'/g" "website/dist/vgraph-v${NEW}.js"
-    sed -i '' "s/\"vgraph-v${OLD}/\"vgraph-v${NEW}/g" website/dist/package.json
-    if [ -f "website/dist/vgraph-v${OLD}.d.ts" ]; then
-        mv "website/dist/vgraph-v${OLD}.d.ts" "website/dist/vgraph-v${NEW}.d.ts"
-    fi
-    echo "  Updated: vgraph-v${NEW}.js/.d.ts, package.json"
 
 # Clean Swift build artifacts (root + VGraphWasm).
 clean:
@@ -597,6 +568,80 @@ publish-vscode-marketplace: _require-maintainer (_require-plugin "vscode-vithanc
     set -euo pipefail
     V=$(node -p "require('./vscode-vithanco/package.json').version")
     cd vscode-vithanco && npx vsce publish --packagePath "vithanco-${V}.vsix" --no-dependencies
+
+# Release the engine: put the release number on main and push it, so CI checks the release commit. VERSION: X.Y.Z, default the current version without -dev.
+[group('publish')]
+release-engine version='': _require-maintainer _require-vgraph-main
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if [ "$(git branch --show-current)" != main ] || [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]; then
+        echo "Error: VGraph must be on main at origin/main — 'git switch main && git pull' first." >&2
+        exit 1
+    fi
+    V=$(./scripts/engine-version.sh release {{version}})
+    if [ "$(./scripts/engine-version.sh current)" = "$V" ]; then
+        echo "· main already carries $V"
+    else
+        ./scripts/engine-version.sh set "$V"
+        git add Sources/VGraph/Domain/Identity/EngineVersion.swift
+        git commit -q -m "chore: release engine $V"
+        git push -q origin main
+        echo "✓ main carries $V."
+    fi
+    echo "Next, once CI has passed on it:  just publish-engine"
+
+# Publish the release on main: tag it, GitHub release with the npm package, npm publish, then main moves to the next -dev. Each step is skipped once done.
+[group('publish')]
+publish-engine: _require-maintainer _require-vgraph-main
+    #!/usr/bin/env bash
+    set -euo pipefail
+    V=$(./scripts/engine-version.sh current)
+    case "$V" in *-dev)
+        echo "Error: main carries $V, which is not a release — run 'just release-engine' first." >&2
+        exit 1 ;;
+    esac
+    if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]; then
+        echo "Error: publish from origin/main's tip, where the release commit is." >&2
+        exit 1
+    fi
+    ./scripts/ci-status.sh || { echo "Error: wait until CI has passed on the release commit." >&2; exit 1; }
+    ./build-wasm.sh --release
+    ./scripts/stage-npm-package.sh .build/npm-package
+    TGZ=$(cd .build/npm-package && npm pack --silent --pack-destination ..)
+    if git ls-remote --exit-code --tags origin "refs/tags/$V" >/dev/null; then
+        echo "· tag $V is on origin"
+    else
+        git tag -a "$V" -m "Engine $V"
+        git push -q origin "refs/tags/$V"
+    fi
+    if gh release view "$V" >/dev/null 2>&1; then
+        echo "· GitHub release $V exists"
+    else
+        gh release create "$V" --verify-tag --title "$V" --generate-notes ".build/$TGZ"
+    fi
+    if [ "$(npm view "@vithanco/vgraph@$V" version 2>/dev/null)" = "$V" ]; then
+        echo "· @vithanco/vgraph@$V is on npm"
+    else
+        ( cd .build/npm-package && npm publish --access public )
+    fi
+    just begin-dev
+    echo "✓ engine $V published: tag, GitHub release, npm."
+
+# After a release, move main to the next patch marked -dev. Does nothing when main has moved already.
+[group('publish')]
+begin-dev: _require-maintainer _require-vgraph-main
+    #!/usr/bin/env bash
+    set -euo pipefail
+    V=$(./scripts/engine-version.sh current)
+    case "$V" in *-dev) echo "· main already carries $V"; exit 0 ;; esac
+    git ls-remote --exit-code --tags origin "refs/tags/$V" >/dev/null \
+        || { echo "Error: $V has no tag on origin — publish it before moving on." >&2; exit 1; }
+    N=$(./scripts/engine-version.sh next-dev "$V")
+    ./scripts/engine-version.sh set "$N"
+    git add Sources/VGraph/Domain/Identity/EngineVersion.swift
+    git commit -q -m "chore: begin $N"
+    git push -q origin main
+    echo "✓ main carries $N."
 
 # Stage the JS dist into the VithancoWebsite repo, then print the manual finish steps.
 [group('publish')]

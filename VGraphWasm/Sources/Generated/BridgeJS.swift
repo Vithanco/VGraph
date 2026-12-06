@@ -170,6 +170,17 @@ public func _bjs_describeNotation(_ notationBytes: Int32, _ notationLength: Int3
     #endif
 }
 
+@_expose(wasm, "bjs_engineVersion")
+@_cdecl("bjs_engineVersion")
+public func _bjs_engineVersion() -> Void {
+    #if arch(wasm32)
+    let ret = engineVersion()
+    return ret.bridgeJSLowerReturn()
+    #else
+    fatalError("Only available on WebAssembly")
+    #endif
+}
+
 @_expose(wasm, "bjs_debugGraph")
 @_cdecl("bjs_debugGraph")
 public func _bjs_debugGraph(_ graphBytes: Int32, _ graphLength: Int32) -> Void {

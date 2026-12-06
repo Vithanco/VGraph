@@ -372,6 +372,23 @@
         }
       },
       {
+        "abiName" : "bjs_engineVersion",
+        "effects" : {
+          "isAsync" : false,
+          "isStatic" : false,
+          "isThrows" : false
+        },
+        "name" : "engineVersion",
+        "parameters" : [
+
+        ],
+        "returnType" : {
+          "string" : {
+
+          }
+        }
+      },
+      {
         "abiName" : "bjs_debugGraph",
         "effects" : {
           "isAsync" : false,

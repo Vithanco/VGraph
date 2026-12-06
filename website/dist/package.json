@@ -1,24 +1,20 @@
 {
   "name": "@vithanco/vgraph",
-  "version": "1.2.0",
   "description": "VGraph JavaScript library for rendering Vithanco Graph Language (VGL) diagrams",
-  "main": "vgraph-v1.2.0.js",
-  "module": "vgraph-v1.2.0.js",
-  "types": "vgraph-v1.2.0.d.ts",
   "type": "module",
+  "main": "vgraph.js",
+  "module": "vgraph.js",
+  "types": "vgraph.d.ts",
   "files": [
-    "vgraph-v1.2.0.js",
-    "vgraph-v1.2.0.d.ts",
-    "embed.js",
-    "VGraphWasm.wasm",
+    "vgraph.js",
+    "vgraph.d.ts",
+    "index.html",
+    "Package/",
     "README.md",
+    "VGL_GUIDE.md",
     "LICENSE",
     "NOTICE"
   ],
-  "scripts": {
-    "prepack": "cp ../Package/embed.js ../Package/VGraphWasm.wasm . && ../../scripts/check-wasm-optimized.sh VGraphWasm.wasm",
-    "test": "echo \"No tests yet\""
-  },
   "keywords": [
     "graph",
     "visualization",

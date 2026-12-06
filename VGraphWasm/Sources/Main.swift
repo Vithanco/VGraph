@@ -179,6 +179,10 @@ public func _vgraph_bjs_release_swift_closure(_ pointer: UnsafeMutableRawPointer
         ?? "Error: notation '\(notation)' has no self-description content yet."
 }
 
+@JS public func engineVersion() -> String {
+    EngineVersion.current
+}
+
 @JS public func debugGraph(graph: String) -> String {
     let app = VGraphWasmApp()
     do {

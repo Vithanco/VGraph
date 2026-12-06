@@ -1,13 +1,12 @@
 /**
  * VGraph JavaScript Library
- * Version: 1.2.0
  *
  * A JavaScript wrapper for VGraph WASM module that provides graph rendering
  * and conversion capabilities for Vithanco Graph Language (VGL).
  *
  * Uses BridgeJS-generated bindings for automatic Swift <-> JavaScript type marshalling.
  *
- * @license MIT
+ * @license Apache-2.0
  * @author Vithanco
  */
 
@@ -20,7 +19,7 @@ class VGraphLib {
   /**
    * Initialize the VGraph library
    * @param {Object} options - Initialization options
-   * @param {string} options.wasmPath - Path to the WASM package directory (default: './Package')
+   * @param {string} options.wasmPath - Path to the WASM package directory (default: the Package/ directory beside this file)
    * @param {boolean} options.loadGraphviz - Whether to load Graphviz (default: true)
    * @returns {Promise<VGraphLib>} Initialized library instance
    */
@@ -29,7 +28,7 @@ class VGraphLib {
       return this;
     }
 
-    const { wasmPath = './Package' } = options;
+    const { wasmPath = new URL('./Package', import.meta.url).href } = options;
 
     try {
       // Graphviz is compiled into the VGraph WASM module now (in-process
@@ -260,16 +259,12 @@ class VGraphLib {
   }
 
   /**
-   * Get version information
-   * @returns {Object} Version info
+   * The engine version this library loaded: `1.3.0` for a release, `1.3.1-dev` between releases.
+   * @returns {string}
    */
-  static getVersion() {
-    return {
-      version: '1.2.0',
-      wasm: true,
-      bridgejs: true,
-      features: ['render', 'renderBasic', 'toDot', 'exportVGL', 'debug', 'layout']
-    };
+  engineVersion() {
+    this._ensureInitialized();
+    return this.exports.engineVersion();
   }
 }
 

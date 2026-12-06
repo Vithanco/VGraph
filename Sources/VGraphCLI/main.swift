@@ -10,6 +10,7 @@ struct VGraphCLI: ParsableCommand {
         commandName: "vgraph",
         abstract: "Convert a VGL model to DOT, SVG, or VGL.",
         discussion: "Reads a VGL model from --input <file> or stdin. Writes result to --output <file> or stdout.",
+        version: EngineVersion.current,
         subcommands: [Dot.self, Svg.self, Vgl.self, Debug.self, Describe.self]
     )
 }
