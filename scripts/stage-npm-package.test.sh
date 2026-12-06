@@ -17,6 +17,8 @@ given_build() { # $1: the constant, $2: what the built engine reports, $3: extra
     cp "$REPO_ROOT/docs/VGL_GUIDE.md" "$SRC/docs/VGL_GUIDE.md"
     cp -R "$REPO_ROOT/website/dist" "$SRC/website/dist"
     cp "$REPO_ROOT/website/index.html" "$SRC/website/index.html"
+    cp "$REPO_ROOT/package.json" "$SRC/package.json"
+    cp -R "$REPO_ROOT/fonts" "$SRC/fonts"
     sed "s/\"[0-9][^\"]*\"/\"$1\"/" "$REPO_ROOT/Sources/VGraph/Domain/Identity/EngineVersion.swift" \
         > "$SRC/Sources/VGraph/Domain/Identity/EngineVersion.swift"
     echo 'export async function init() { return { exports: {} }; }' > "$SRC/website/Package/index.js"
@@ -37,9 +39,15 @@ PACKED=$(cd "$OUT" && npm pack --dry-run --json 2>/dev/null | node -e "
     let s = ''; process.stdin.on('data', d => s += d).on('end', () =>
         console.log(JSON.parse(s)[0].files.map(f => f.path).sort().join(' ')))")
 for f in index.html vgraph.js vgraph.d.ts Package/index.js Package/instantiate.js Package/platforms/node.js \
-         Package/VGraphWasm.wasm Package/embed.js README.md VGL_GUIDE.md LICENSE NOTICE; do
+         Package/VGraphWasm.wasm Package/embed.js README.md VGL_GUIDE.md LICENSE NOTICE \
+         fonts/DMSans-400.ttf fonts/DMSans-400-italic.ttf fonts/DMSans-700.ttf fonts/OFL.txt; do
     case " $PACKED " in *" $f "*) ;; *) fail "the package lacks $f (it has: $PACKED)" ;; esac
 done
+
+# The shim the package asks for is the one VGraph's own tests run the engine with.
+TESTED=$(node -p "require('$REPO_ROOT/package.json').dependencies['@bjorn3/browser_wasi_shim']")
+PEER=$(node -p "require('$OUT/package.json').peerDependencies['@bjorn3/browser_wasi_shim']" 2>/dev/null)
+[ "$PEER" = "$TESTED" ] || fail "the package asks for shim $PEER, the engine is tested with $TESTED"
 
 # Given an engine built before the version moved, when staged, then it is refused.
 given_build 1.3.0 1.3.0-dev

@@ -10,6 +10,7 @@
     "vgraph.d.ts",
     "index.html",
     "Package/",
+    "fonts/",
     "README.md",
     "VGL_GUIDE.md",
     "LICENSE",
@@ -31,8 +32,5 @@
     "type": "git",
     "url": "https://github.com/Vithanco/VGraph.git"
   },
-  "homepage": "https://vithanco.com",
-  "peerDependencies": {
-    "@bjorn3/browser_wasi_shim": "^0.3.0"
-  }
+  "homepage": "https://vithanco.com"
 }
