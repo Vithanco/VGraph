@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Stage @vithanco/vgraph into <out-dir>, ready for `npm pack` or `npm publish`:
-# the library, the engine, the editor page and their docs. The package version
+# the library, the engine, the editor page, the fonts and their docs. The package version
 # is the engine version, and the built engine must report that same version, so
 # a wasm left over from before the version moved cannot be published under it.
 #
@@ -32,5 +32,9 @@ cp "$VGRAPH_DIR"/website/dist/{package.json,vgraph.js,vgraph.d.ts,README.md,LICE
 cp "$VGRAPH_DIR/website/index.html" "$VGRAPH_DIR/docs/VGL_GUIDE.md" "$OUT/"
 cp -R "$PKG" "$OUT/Package"
 rm -f "$OUT/Package/VGRAPH_BUILD"
-( cd "$OUT" && npm pkg set version="$VERSION" )
+# Rasterisers cannot fetch the DM Sans the SVGs ask for (fonts/README.md).
+mkdir "$OUT/fonts"
+cp "$VGRAPH_DIR"/fonts/{*.ttf,OFL.txt} "$OUT/fonts/"
+SHIM=$(node -p "require('$VGRAPH_DIR/package.json').dependencies['@bjorn3/browser_wasi_shim']")
+( cd "$OUT" && npm pkg set version="$VERSION" "peerDependencies.@bjorn3/browser_wasi_shim=$SHIM" )
 echo "✓ @vithanco/vgraph $VERSION staged in $OUT"

@@ -46,7 +46,7 @@ The page needs an import map for the WASI shim the WASM glue depends on:
 
 ```html
 <script type="importmap">
-{ "imports": { "@bjorn3/browser_wasi_shim": "https://cdn.jsdelivr.net/npm/@bjorn3/browser_wasi_shim@0.3.0/dist/index.js" } }
+{ "imports": { "@bjorn3/browser_wasi_shim": "https://cdn.jsdelivr.net/npm/@bjorn3/browser_wasi_shim@0.4.2/dist/index.js" } }
 </script>
 ```
 
