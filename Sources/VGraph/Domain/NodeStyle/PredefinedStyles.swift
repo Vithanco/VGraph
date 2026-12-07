@@ -141,9 +141,8 @@ extension NodeStyleLayout {
         )
     }
 
-    /// Accent strip + icon badge node (Diagram Style Guide §01–02):
     /// 4px left colored bar, node type badge (icon on a circle, then the uppercase type name),
-    /// and content text. The shared treatment for every content node across all notations.
+    /// and content text. The content node's look before the type chip (Style Guide §01).
     public static func iconAccentStrip(
         backgroundColor: SemanticColor,
         borderColor: SemanticColor,
@@ -166,6 +165,32 @@ extension NodeStyleLayout {
                     )
                 )
             ))
+    }
+
+    /// The node type badge on a tinted chip straddling the top border, clear of the
+    /// top-left corner, over a card whose text is ink: colour says the type, ink says
+    /// the content (Style Guide §01).
+    public static func iconTypeChip(
+        fill: SemanticColor, border: SemanticColor, icon: String, typeName: String
+    ) -> NodeStyleLayout {
+        let half = NodeStyleConstants.typeLabelRowHeight / 2
+        let chip = NodeStyleLayout.background(
+            .pill(color: fill),
+            .overlay(
+                base: .frame(cornerRadius: half, borderWidth: 1, borderColor: border),
+                overlay: .padded(
+                    NodeStyleConstants.typeChipBadgeInsets, .typeBadge(icon: icon, typeLabel: typeName, color: border))))
+        let body = framedBox(
+            fill: .card, border: border,
+            content: .padded(VEdgeInsets(top: half + 4, left: 12, bottom: 8, right: 12), .nodeText(color: .ink)))
+        return .overlay(
+            base: .padded(VEdgeInsets(top: half, left: 0, bottom: 0, right: 0), body),
+            overlay: .vertical(
+                [
+                    .horizontal(
+                        [.padded(VEdgeInsets(top: 0, left: NodeStyleConstants.typeChipInset, bottom: 0, right: 0), chip)],
+                        spacing: 0)
+                ], spacing: 0))
     }
 
     /// `iconAccentStrip` without the badge, for a notation with a single node type:

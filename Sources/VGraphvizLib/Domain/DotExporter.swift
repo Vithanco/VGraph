@@ -229,7 +229,7 @@ public struct DotExporter: ForExportAGraph {
         let base = formatAttributeContainer(attributes, definitions: graph.attributeDefinitions)
         // Derived so it cannot drift from the fill it describes. Safe to compute
         // here because Graphviz uses `color` for the pen, never for placement.
-        guard let fill = graph.effectiveNodeLayout(for: node)?.backgroundFill else { return base }
+        guard let fill = graph.effectiveNodeLayout(for: node)?.distinguishingFill else { return base }
         let color = formatDotAttribute(name: "color", value: fill.hexString)
         return base.isEmpty ? color : base + ", " + color
     }

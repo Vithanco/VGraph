@@ -41,7 +41,7 @@ public enum DisplayPipeline {
     }
 
     public static func fullSteps(layout: @escaping GraphTransform) -> [TransformStep] {
-        preLayoutSteps + [layoutStep(layout)]
+        preLayoutSteps + [layoutStep(layout), fitEdgeEnds]
     }
 
     /// `layout` is typically an injected `ForLayoutAGraph` engine's `layout(graph:)`.

@@ -86,6 +86,7 @@ extension SemanticColor {
     public static let edgeEndFill = SemanticColor(id: "edge.end.fill", lightHex: page.lightHex, darkHex: page.darkHex)
 
     // Text inside SVGs
+    public static let ink = SemanticColor(id: "ink", lightHex: "#18160f", darkHex: "#ecebe5")
     public static let ink2 = SemanticColor(id: "ink.2", lightHex: "#5a564e", darkHex: "#a8a49a")
 
     public static let groupFill = SemanticColor(id: "group.fill", lightHex: "#f4f3f0", darkHex: "#1c1a16")

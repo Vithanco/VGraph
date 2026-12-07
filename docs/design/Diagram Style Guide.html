@@ -436,57 +436,74 @@ function ThemeToggle({ theme, setTheme }) {
 const NODE_W = 172, NODE_H = 60, NR = 9;
 const CONTENT = 'There is a pressure\nto reduce prices.';
 
-function NodeAccent({ type, x = 0, y = 0 }) {
-  const lines = CONTENT.split('\n');
+// The chip is a pill this high, laid with its centre line on the card's top
+// border, and this far from the card's left edge: clear of the corner's radius.
+const CHIP_H = 22, CHIP_X = NR + 1;
+
+// Chrome a chip node draws in, per theme: a frame that forces a theme (§11) sits
+// inside a page that may be in the other one, so CSS variables would be wrong.
+const CHIP_CHROME = {
+  light: { card: '#ffffff', ink: '#18160f', icon: '#ffffff' },
+  dark:  { card: '#181612', ink: '#ecebe5', icon: '#14120f' },
+};
+
+// A content node of a notation with several types: a card in the type's border
+// colour, its node type badge on a chip across the card's top border.
+function TypeChipNode({ type, lines, label, x = 0, y = 0, w = NODE_W, h = NODE_H, fontSize = 12.5, forceTheme }) {
+  const ctxTheme = useTheme();
+  const theme = forceTheme || ctxTheme;
+  const c = useTypeColors(type, theme);
+  const k = CHIP_CHROME[theme];
+  const name = (label || type.abbr || type.name).toUpperCase();
+  // 2px, the 18px icon background, 5px, the type name, 10px.
+  const chipW = 2 + 18 + 5 + name.length * 6.4 + 10;
+  const half = CHIP_H / 2;
+  const lineH = fontSize * 1.25;
+  const firstBaseline = half + (h - half) / 2 - (lines.length - 1) * lineH / 2 + fontSize * 0.35 + 2;
   return (
     <g transform={`translate(${x},${y})`}>
-      {/* Shadow */}
-      <rect x={1} y={2} width={NODE_W} height={NODE_H} rx={NR} fill="rgba(0,0,0,0.05)" style={{filter:'blur(4px)'}} />
-      {/* Body */}
-      <rect x={0} y={0} width={NODE_W} height={NODE_H} rx={NR} fill={type.fill} stroke={type.border} strokeWidth={1} />
-      {/* Left accent bar */}
-      <rect x={0} y={0} width={4} height={NODE_H} rx={NR} fill={type.border} />
-      <rect x={0} y={NR} width={4} height={NODE_H - NR} fill={type.border} />
-      {/* Icon circle */}
-      <circle cx={22} cy={17} r={8} fill={type.border} />
-      <Icon name={ARTWORK_OF[type.icon]} x={22-6.25} y={17-6.25} size={12.5} fill="var(--badge-icon)"/>
-      {/* Type label */}
-      <text x={34} y={20} fontFamily="'DM Sans',sans-serif" fontSize={9} fontWeight="600"
-        fill={type.border} opacity={0.85}
-        style={{textTransform:'uppercase',letterSpacing:'0.07em'}}>
-        {type.abbr || type.name}
-      </text>
-      {/* Content */}
+      <rect x={1} y={half + 2} width={w} height={h - half} rx={NR} fill="rgba(0,0,0,0.05)" style={{filter:'blur(4px)'}}/>
+      <rect x={0.75} y={half + 0.75} width={w - 1.5} height={h - half - 1.5} rx={NR} strokeWidth={1.5}
+        style={{fill: k.card, stroke: c.border}}/>
       {lines.map((l, i) => (
-        <text key={i} x={16} y={36 + i * 16}
-          fontFamily="'DM Sans',sans-serif" fontSize={12.5} fontWeight={500} fill={type.text}>
+        <text key={i} x={w / 2} y={firstBaseline + i * lineH} textAnchor="middle"
+          fontFamily="'DM Sans',sans-serif" fontSize={fontSize} fontWeight={500} style={{fill: k.ink}}>
           {l}
         </text>
       ))}
+      <rect x={CHIP_X} y={0} width={chipW} height={CHIP_H} rx={half} strokeWidth={1}
+        style={{fill: c.fill, stroke: c.border}}/>
+      <circle cx={CHIP_X + 2 + 9} cy={half} r={9} style={{fill: c.border}}/>
+      <Icon name={ARTWORK_OF[type.icon]} x={CHIP_X + 4} y={half - 7} size={14} fill={k.icon}/>
+      <text x={CHIP_X + 25} y={half + 3.4} fontFamily="'DM Sans',sans-serif" fontSize={9} fontWeight={600}
+        style={{fill: c.border, letterSpacing:'0.06em'}}>
+        {name}
+      </text>
     </g>
   );
 }
 
 // ─── Multi-node preview ───────────────────────────────────────────────────────
 
+// Drawn bottom-up, as a CRT is: causes below, arrows up into the effect.
 function MiniCRT() {
-  const NodeComp = NodeAccent;
-  const nodeH = NODE_H;
+  const nodeH = NODE_H, half = CHIP_H / 2;
   const svgW = 580, svgH = 320;
   const markerId = 'arr-crt-accent';
-  // Node positions (cx,cy used for edges, x,y for rendering)
+  const lines = CONTENT.split('\n');
   const nodes = [
     { id: 'a', type: CRT_TYPES[0], x: 200, y: 20 },
     { id: 'b', type: CRT_TYPES[1], x: 20,  y: 140 },
     { id: 'c', type: CRT_TYPES[2], x: 200, y: 140 },
     { id: 'd', type: CRT_TYPES[0], x: 380, y: 140 },
-    { id: 'e', type: CRT_TYPES[1], x: 200, y: 260 },
+    { id: 'e', type: CRT_TYPES[3], x: 200, y: 260 },
   ];
+  // A line leaves a cause from its card, beside the chip, not from the chip's top.
   const edges = [
-    { fx: 286, fy: 20+nodeH, tx: 286, ty: 140 },
-    { fx: 92,  fy: 140+nodeH/2, tx: 200, ty: 200+nodeH/2 },
-    { fx: 372, fy: 140+nodeH/2, tx: 372, ty: 260 },
-    { fx: 286, fy: 140+nodeH, tx: 286, ty: 260 },
+    { fx: 286, fy: 140+half, tx: 286, ty: 20+nodeH },
+    { fx: 120, fy: 140+half, tx: 240, ty: 20+nodeH },
+    { fx: 452, fy: 140+half, tx: 332, ty: 20+nodeH },
+    { fx: 286, fy: 260+half, tx: 286, ty: 140+nodeH },
   ];
 
   return (
@@ -501,7 +518,7 @@ function MiniCRT() {
           stroke="#b0a898" strokeWidth={1.5} markerEnd={`url(#${markerId})`} />
       ))}
       {nodes.map(n => (
-        <NodeComp key={n.id} type={n.type} x={n.x} y={n.y} />
+        <TypeChipNode key={n.id} type={n.type} lines={lines} x={n.x} y={n.y} />
       ))}
     </svg>
   );
@@ -514,31 +531,10 @@ function MiniCRT() {
 // ─── IBIS icon treatments ─────────────────────────────────────────────────────
 
 const IBIS_CONTENT = 'Core issue to resolve.';
-const IW = 175, IH = 58;
+const IW = 175, IH = 62;
 
-// T2 — Icon circle + label (chosen treatment)
 function IBISIconNode({ type, x = 0, y = 0 }) {
-  return (
-    <g transform={`translate(${x},${y})`}>
-      <rect x={1} y={2} width={IW} height={IH} rx={8} fill="rgba(0,0,0,0.05)" style={{filter:'blur(3px)'}}/>
-      <rect x={0} y={0} width={IW} height={IH} rx={8} fill={type.fill} stroke={type.border} strokeWidth={1}/>
-      {/* Accent strip */}
-      <rect x={0} y={0} width={4} height={IH} rx={8} fill={type.border}/>
-      <rect x={0} y={8} width={4} height={IH-8} fill={type.border}/>
-      {/* Icon circle */}
-      <circle cx={22} cy={17} r={8} fill={type.border}/>
-      <Icon name={ARTWORK_OF[type.icon]} x={22-6.25} y={17-6.25} size={12.5} fill="var(--badge-icon)"/>
-      {/* Type label */}
-      <text x={34} y={21} fontFamily="'DM Sans',sans-serif" fontSize={9} fontWeight={600} fill={type.border}
-        style={{textTransform:'uppercase',letterSpacing:'0.06em'}}>
-        {type.name}
-      </text>
-      {/* Content */}
-      <text x={14} y={42} fontFamily="'DM Sans',sans-serif" fontSize={12.5} fontWeight={500} fill={type.text}>
-        {IBIS_CONTENT}
-      </text>
-    </g>
-  );
+  return <TypeChipNode type={type} lines={[IBIS_CONTENT]} label={type.name} x={x} y={y} w={IW} h={IH}/>;
 }
 
 function IBISRow({ NodeComp, label, desc, margin = 0 }) {
@@ -708,31 +704,12 @@ function GhostNodeSpec() {
   );
 }
 
-// ─── Icon-node pattern (DT, IM) ──────────────────────────────────────────────
+// ─── Icon-node rows (§02) ──────────────────────────────────────────────
 
-const INW = 185, INH = 58, IR = 12;
+const INW = 185, INH = 62;
 
 function IconNode({ type, content = 'Node content', x = 0, y = 0 }) {
-  return (
-    <g transform={`translate(${x},${y})`}>
-      <rect x={1} y={2} width={INW} height={INH} rx={8} fill="rgba(0,0,0,0.05)" style={{filter:'blur(3px)'}}/>
-      <rect x={0} y={0} width={INW} height={INH} rx={8} fill={type.fill} stroke={type.border} strokeWidth={1}/>
-      {/* Accent strip — same as Option A */}
-      <rect x={0} y={0} width={4} height={INH} rx={8} fill={type.border}/>
-      <rect x={0} y={8} width={4} height={INH-8} fill={type.border}/>
-      {/* Icon circle — T2 pattern, top-left */}
-      <circle cx={22} cy={17} r={9} fill={type.border}/>
-      <Icon name={ARTWORK_OF[type.icon]} x={22-7.0} y={17-7.0} size={14.0} fill="var(--badge-icon)"/>
-      {/* Type label */}
-      <text x={36} y={21} fontFamily="'DM Sans',sans-serif" fontSize={9} fontWeight={600}
-        fill={type.border} style={{textTransform:'uppercase',letterSpacing:'0.06em'}}>
-        {type.name}
-      </text>
-      {/* Content */}
-      <text x={14} y={42} fontFamily="'DM Sans',sans-serif" fontSize={12.5} fontWeight={500}
-        fill={type.text}>{content}</text>
-    </g>
-  );
+  return <TypeChipNode type={type} lines={[content]} label={type.name} x={x} y={y} w={INW} h={INH}/>;
 }
 
 // A plain box: no strip, no badge. For a type nothing else needs telling apart from.
@@ -1817,7 +1794,7 @@ function NodeComparisonCard() {
         Identical JSX produces both renderings. Dark variants are computed from
         the light hue family.
       </div>
-      <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:20}}>
+      <div style={{display:'grid',gridTemplateColumns:'1fr',gap:20}}>
         {['light','dark'].map(t => (
           <div key={t}>
             <div style={{fontSize:10,fontWeight:600,letterSpacing:'0.08em',
@@ -1863,42 +1840,18 @@ function ForcedThemeFrame({ theme, children }) {
 }
 
 function NodeStrip({ types, forceTheme }) {
-  const W = 110, H = 44;
-  const gap = 8;
-  const totalW = types.length * (W + gap) - gap;
+  const W = 150, H = 58, scale = 0.72;
+  const gap = 10;
+  const totalW = (types.length * (W + gap) - gap) * scale;
   return (
-    <svg width={totalW} height={H + 4} style={{display:'block',overflow:'visible'}}>
-      {types.map((t, i) => (
-        <MiniThemedNode key={t.name} type={t} x={i*(W+gap)} y={2} w={W} h={H} forceTheme={forceTheme}/>
-      ))}
+    <svg width={totalW} height={(H + 4) * scale} style={{display:'block',overflow:'visible'}}>
+      <g transform={`scale(${scale})`}>
+        {types.map((t, i) => (
+          <TypeChipNode key={t.name} type={t} lines={['Sample text']} label={(t.abbr || t.name).slice(0, 14)}
+            x={i*(W+gap)} y={2} w={W} h={H} fontSize={13} forceTheme={forceTheme}/>
+        ))}
+      </g>
     </svg>
-  );
-}
-
-function MiniThemedNode({ type, x, y, w, h, forceTheme }) {
-  const c = useTypeColors(type, forceTheme);
-  // Use style instead of fill/stroke attributes so attribute-selector
-  // overrides (scoped to ancestor data-theme) don't double-remap.
-  const fillS   = { fill:   c.fill };
-  const borderS = { fill:   c.border };
-  const strokeS = { stroke: c.border, fill: c.fill };
-  const textS   = { fill:   c.text };
-  return (
-    <g transform={`translate(${x},${y})`}>
-      <rect width={w} height={h} rx={7} strokeWidth={1} style={strokeS}/>
-      <rect width={3} height={h} rx={7} style={borderS}/>
-      <rect y={7} width={3} height={h-7} style={borderS}/>
-      <circle cx={18} cy={14} r={7} style={borderS}/>
-      <Icon name={ARTWORK_OF[type.icon]} x={18-5.45} y={14-5.45} size={10.9} fill="var(--badge-icon)"/>
-      <text x={30} y={17.5} fontFamily="'DM Sans',sans-serif" fontSize={7.5}
-        fontWeight={600} style={{fill: c.border, textTransform:'uppercase', letterSpacing:'0.06em'}}>
-        {(type.abbr || type.name).slice(0, 14)}
-      </text>
-      <text x={10} y={34} fontFamily="'DM Sans',sans-serif" fontSize={10}
-        fontWeight={500} style={textS}>
-        Sample text
-      </text>
-    </g>
   );
 }
 
@@ -2034,14 +1987,15 @@ function App() {
         <div className="section-label">01</div>
         <h2 className="section-title">Node Type Indicator</h2>
         <p className="section-body">
-          Each node carries a 4px colored left accent strip that declares the node type through color.
-          A small uppercase type label sits inside the top-left, clearly secondary to the content.
-          This replaces the Flying Logic header-band pattern — type is signalled by color and position,
-          not by splitting the node into a colored header area.
+          A content node is a card outlined in its type's colour. Its node type badge — icon and
+          uppercase type name — sits on a chip laid across the card's top border, so the type stands
+          apart from the content without taking any of the card. This is not the Flying Logic header
+          band: the chip is a label on the card, only as wide as its badge, and both top corners of
+          the card still show. The content reads in ink; the type's colour is kept for the type.
         </p>
 
         <div className="card card-pad">
-          <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:32,alignItems:'start'}}>
+          <div style={{display:'grid',gridTemplateColumns:'1fr',gap:32,alignItems:'start'}}>
             <div>
               <div style={{fontSize:12,fontWeight:600,color:'var(--ink)',marginBottom:16}}>Specimen — CRT excerpt</div>
               <div className="diagram-preview">
@@ -2052,14 +2006,16 @@ function App() {
               <div style={{fontSize:12,fontWeight:600,color:'var(--ink)',marginBottom:12}}>Specification</div>
               <table className="spec-table">
                 <tbody>
-                  <tr><td>Accent strip width</td><td>4px</td></tr>
-                  <tr><td>Border radius</td><td>8px</td></tr>
-                  <tr><td>Border width</td><td>1px solid, semantic color</td></tr>
-                  <tr><td>Node padding</td><td>8px 12px 8px 16px</td></tr>
-                  <tr><td>Min node width</td><td>120px</td></tr>
+                  <tr><td>Card</td><td><code>--card</code> fill · 1.5px border in the type's border colour · radius 9px</td></tr>
+                  <tr><td>Type chip</td><td>22px pill (radius 11) · type fill · 1px border in the type's border colour</td></tr>
+                  <tr><td>Chip position</td><td>Centred on the card's top border · 10px from the card's left edge, clear of its corner</td></tr>
+                  <tr><td>Chip width</td><td>Its badge's: 2px · 18px icon background · 5px · type name · 10px</td></tr>
+                  <tr><td>Type name</td><td>9px / 600 / uppercase / 0.06em / type border colour</td></tr>
+                  <tr><td>Card padding</td><td>4px below the chip · 12px each side · 8px bottom</td></tr>
+                  <tr><td>Min node width</td><td>The chip plus 10px either side, so both top corners show</td></tr>
                   <tr><td>Min node height</td><td>48px</td></tr>
-                  <tr><td>Type label</td><td>9.5px / 600 / uppercase / semantic border color / 85% opacity</td></tr>
-                  <tr><td>Content font</td><td>13px / 500 / semantic text color</td></tr>
+                  <tr><td>Content font</td><td>13px / 500 / <code>--ink</code> · centred</td></tr>
+                  <tr><td>Edge ends</td><td>On the card beside the chip; on the chip where they meet it</td></tr>
                   <tr><td>Drop shadow</td><td>0 1px 4px rgba(0,0,0,0.07)</td></tr>
                 </tbody>
               </table>
@@ -2070,9 +2026,9 @@ function App() {
                 its content (CLD: Stock). A second node type brings the badge back for all of them.
               </div>
               <div className="note" style={{marginTop:16}}>
-                The accent strip uses the semantic border color. The node fill and text colors
-                are defined per notation type in section 02. The strip replaces the Flying Logic
-                header-band pattern — type is indicated by color position, not color area.
+                <strong>Edges end on what is drawn.</strong> Graphviz ends an edge at the node's box,
+                whose top is the chip's top. Beside the chip that is empty canvas, so the renderer
+                moves the end down onto the card. An edge that meets the chip stays on it.
               </div>
             </div>
           </div>
@@ -2087,8 +2043,8 @@ function App() {
         <div className="section-label">02</div>
         <h2 className="section-title">Notations</h2>
         <p className="section-body">
-          Every node type uses the same base pattern: a 4px semantic accent strip, a small filled icon
-          circle with an icon, and an uppercase type label. The icon encodes the
+          Every node type uses the same pattern (§01): a card in the type's colour, and a chip on its
+          top border with the icon and uppercase type name. The icon encodes the
           node type at a glance — readable even when text is too small to parse.
         </p>
 
@@ -2211,7 +2167,7 @@ function App() {
         />
         <div className="note">
           FRT and TRT use all five CRT types (Given, Changeable, Intermediate Effect, Undesirable Effect, AND junctor)
-          plus Desirable Effect. Render with accent strip + type label, same as CRT.
+          plus Desirable Effect. Render with the type chip, same as CRT.
           TRT differs from FRT only in diagram semantics, not visual style.
         </div>
       </section>
@@ -2270,7 +2226,9 @@ function App() {
         </div>
         <div className="note" style={{marginTop:16}}>
           <strong>Implementation:</strong> For concept maps and causal loop diagrams, all nodes share one semantic color.
-          For CRT and IBIS, each node type gets its own entry. The <code>border</code> color is used for the accent strip.
+          For CRT and IBIS, each node type gets its own entry. <code>fill</code> fills the type chip; <code>border</code>
+          outlines the chip and the card and colours the icon background and type name. A node with a chip writes its
+          content in <code>--ink</code>; <code>text</code> is for a node without one, as in a single-type notation.
         </div>
       </section>
 
@@ -2404,9 +2362,9 @@ function App() {
                 <td>Draw rounded rect at Graphviz-supplied position. Ignore Graphviz's own <code>fillcolor</code>.</td>
               </tr>
               <tr>
-                <td>Type indicator (A/B/C)</td>
+                <td>Type chip</td>
                 <td>Custom renderer</td>
-                <td>Draw after main rect; use node's <code>type</code> attribute to look up color entry.</td>
+                <td>Draw after the card, across its top border; use node's <code>type</code> attribute to look up color entry. Move edge ends beside the chip onto the card (§01).</td>
               </tr>
               <tr>
                 <td>Arrowheads</td>

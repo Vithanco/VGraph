@@ -7,9 +7,17 @@ public enum VSVGNodeLayout {
         nodeTextSize: VSize? = nil, darkMode: Bool
     ) throws(VError) -> VSVGNode {
         let relativeBounds = VRect(origin: .zero, size: bounds.size)
-        let content = try renderLayout(
-            style, wrappedText: wrappedText, bounds: relativeBounds, font: font, nodeTextSize: nodeTextSize,
-            darkMode: darkMode)
+        let content = VSVGNode.fragment(
+            style.parts(in: relativeBounds, textSize: nodeTextSize).map { placed in
+                switch placed.part {
+                case .background(let background):
+                    return renderBackground(background, bounds: placed.bounds, darkMode: darkMode)
+                case .drawing(let drawing):
+                    return renderDrawing(
+                        drawing, wrappedText: wrappedText, bounds: placed.bounds, font: font,
+                        nodeTextSize: nodeTextSize, darkMode: darkMode)
+                }
+            })
         return VSVGBuilder.group(transform: VSVGBuilder.translate(x: bounds.origin.x, y: bounds.origin.y), children: [content])
     }
 
@@ -17,10 +25,10 @@ public enum VSVGNodeLayout {
         color.resolve(darkMode: darkMode)
     }
 
-    private static func renderLayout(
+    private static func renderDrawing(
         _ layout: NodeStyleLayout, wrappedText: [String], bounds: VRect, font: VFont, nodeTextSize: VSize?,
         darkMode: Bool
-    ) throws(VError) -> VSVGNode {
+    ) -> VSVGNode {
         switch layout {
 
         case .categoryHeader(let headerText, let categoryFont, let bgColorSem, let textColorSem):
@@ -163,50 +171,9 @@ public enum VSVGNodeLayout {
         case .empty:
             return .empty
 
-        case .padded(let insets, let innerLayout):
-            let paddedBounds = VRect(
-                origin: VPoint(x: bounds.origin.x + insets.left, y: bounds.origin.y + insets.top),
-                size: VSize(
-                    width: bounds.size.width - insets.left - insets.right,
-                    height: bounds.size.height - insets.top - insets.bottom)
-            )
-            return try renderLayout(
-                innerLayout, wrappedText: wrappedText, bounds: paddedBounds, font: font, nodeTextSize: nodeTextSize,
-                darkMode: darkMode)
-
-        case .background(let bg, let innerLayout):
-            let bgNode = renderBackground(bg, bounds: bounds, darkMode: darkMode)
-            let contentNode = try renderLayout(
-                innerLayout, wrappedText: wrappedText, bounds: bounds, font: font, nodeTextSize: nodeTextSize,
-                darkMode: darkMode)
-            return .fragment([bgNode, contentNode])
-
-        case .sized(let multiplier, let innerLayout):
-            let scaledBounds = VRect(
-                origin: bounds.origin,
-                size: VSize(width: bounds.size.width * multiplier, height: bounds.size.height * multiplier))
-            return try renderLayout(
-                innerLayout, wrappedText: wrappedText, bounds: scaledBounds, font: font, nodeTextSize: nodeTextSize,
-                darkMode: darkMode)
-
-        case .vertical(let layouts, let spacing):
-            return try renderVertical(
-                layouts, wrappedText: wrappedText, bounds: bounds, spacing: spacing, font: font,
-                nodeTextSize: nodeTextSize, darkMode: darkMode)
-
-        case .horizontal(let layouts, let spacing):
-            return try renderHorizontal(
-                layouts, wrappedText: wrappedText, bounds: bounds, spacing: spacing, font: font,
-                nodeTextSize: nodeTextSize, darkMode: darkMode)
-
-        case .overlay(let base, let overlay):
-            let baseNode = try renderLayout(
-                base, wrappedText: wrappedText, bounds: bounds, font: font, nodeTextSize: nodeTextSize,
-                darkMode: darkMode)
-            let overlayNode = try renderLayout(
-                overlay, wrappedText: wrappedText, bounds: bounds, font: font, nodeTextSize: nodeTextSize,
-                darkMode: darkMode)
-            return .fragment([baseNode, overlayNode])
+        case .padded, .background, .sized, .vertical, .horizontal, .overlay:
+            // `parts(in:textSize:)` has already placed what these arrange.
+            return .empty
 
         case .accentBar(let width, let colorSem):
             let color = resolved(colorSem, darkMode: darkMode)
@@ -325,56 +292,6 @@ public enum VSVGNodeLayout {
             let head = VSVGBuilder.circle(cx: cx, cy: headCy, r: headRadius, style: VShapeStyle(fill: color))
             return .fragment([body, head])
         }
-    }
-
-    // MARK: - Layout containers
-
-    private static func renderVertical(
-        _ layouts: [NodeStyleLayout], wrappedText: [String], bounds: VRect, spacing: Double, font: VFont,
-        nodeTextSize: VSize?, darkMode: Bool
-    ) throws(VError) -> VSVGNode {
-        guard !layouts.isEmpty else { return .empty }
-        let textSize =
-            nodeTextSize ?? NodeStyleLayout.vertical(layouts, spacing: spacing).fallbackTextSize()
-        let heights = layouts.map { $0.size(aroundText: textSize).height }
-
-        var children: [VSVGNode] = []
-        var currentY = bounds.origin.y
-        for (index, layout) in layouts.enumerated() {
-            let itemBounds = VRect(
-                origin: VPoint(x: bounds.origin.x, y: currentY),
-                size: VSize(width: bounds.size.width, height: heights[index]))
-            children.append(
-                try renderLayout(
-                    layout, wrappedText: wrappedText, bounds: itemBounds, font: font, nodeTextSize: nodeTextSize,
-                    darkMode: darkMode))
-            currentY += heights[index] + spacing
-        }
-        return .fragment(children)
-    }
-
-    private static func renderHorizontal(
-        _ layouts: [NodeStyleLayout], wrappedText: [String], bounds: VRect, spacing: Double, font: VFont,
-        nodeTextSize: VSize?, darkMode: Bool
-    ) throws(VError) -> VSVGNode {
-        guard !layouts.isEmpty else { return .empty }
-        let textSize =
-            nodeTextSize ?? NodeStyleLayout.horizontal(layouts, spacing: spacing).fallbackTextSize()
-        let widths = layouts.map { $0.size(aroundText: textSize).width }
-
-        var children: [VSVGNode] = []
-        var currentX = bounds.origin.x
-        for (index, layout) in layouts.enumerated() {
-            let itemBounds = VRect(
-                origin: VPoint(x: currentX, y: bounds.origin.y),
-                size: VSize(width: widths[index], height: bounds.size.height))
-            children.append(
-                try renderLayout(
-                    layout, wrappedText: wrappedText, bounds: itemBounds, font: font, nodeTextSize: nodeTextSize,
-                    darkMode: darkMode))
-            currentX += widths[index] + spacing
-        }
-        return .fragment(children)
     }
 
     // MARK: - Icon

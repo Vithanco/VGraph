@@ -1046,8 +1046,16 @@ an icon the author has yet to choose.
 element), SF Symbol.
 
 ### Node type badge
-The group at the top-left of a content node: an icon on a coloured icon background,
-followed by the type name. The background takes the type's border colour; the icon
-says what the type is.
+An icon on a coloured icon background, followed by the type name, carried on a
+content node's [[Type chip]]. The background takes the type's border colour; the
+icon says what the type is.
 *Avoid*: badge on its own (the link badge and the count pill are different things);
 type icon.
+
+### Type chip
+The pill laid across the top border of a content node's card, holding its
+[[Node type badge]] in the type's colours. The card itself is the same for every
+type, so the chip is where a node shows its type. A notation with a single node
+type has none.
+*Avoid*: header, band (Flying Logic's split of the node, which the chip is not);
+type strip.

@@ -107,8 +107,7 @@ extension TypeValues {
         )
     }
 
-    /// The accent strip with a node type badge most notations draw their types as,
-    /// never narrower than its type name.
+    /// The type chip most notations draw their types with, on a card wide enough for it.
     public static func badge(
         _ type: NodeType, _ typeName: String, icon: String, fill: SemanticColor, border: SemanticColor,
         text: SemanticColor
@@ -117,11 +116,10 @@ extension TypeValues {
             type,
             [
                 Attributes.Node.nodeStyle(.presetLayout),
-                Attributes.Node.style(
-                    .iconAccentStrip(backgroundColor: fill, borderColor: border, textColor: text, icon: icon, typeName: typeName)),
+                Attributes.Node.style(.iconTypeChip(fill: fill, border: border, icon: icon, typeName: typeName)),
                 Attributes.Node.fontsize(13),
                 Attributes.Node.fontname(.dmSans),
-                Attributes.Node.minWidth(NodeStyleConstants.iconBadgeMinWidth(typeLabel: typeName)),
+                Attributes.Node.minWidth(NodeStyleConstants.typeChipMinWidth(typeLabel: typeName)),
             ])
     }
 

@@ -252,6 +252,11 @@ public struct GraphvizLibLayoutEngine<Logger: ForLogMessages>: ForLayoutAGraph {
         let shapeAttrName = isHead ? "arrowhead" : "arrowtail"
         let shapeName = (getEdgeAttribute(edge, name: shapeAttrName) ?? "normal").lowercased()
         if shapeName == "none" { return nil }
+        // Graphviz fills in both arrow points whether or not it drew an arrow there;
+        // these flags say which ends it did.
+        guard let bezier = edge.spline?.pointee.list?.pointee,
+            (isHead ? bezier.eflag : bezier.sflag) != 0
+        else { return nil }
 
         let tipGV: GVPoint?
         if isHead {
