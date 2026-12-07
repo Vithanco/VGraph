@@ -7,11 +7,6 @@
       "repo": "https://github.com/Vithanco/obsidian-vithanco.git"
     },
     {
-      "path": "vscode-vithanco",
-      "version": "1.0.17",
-      "repo": "https://github.com/Vithanco/vscode-vithanco.git"
-    },
-    {
       "path": "vgraph-mcp",
       "version": "1.0.17",
       "repo": "https://github.com/Vithanco/vgraph-mcp.git"
