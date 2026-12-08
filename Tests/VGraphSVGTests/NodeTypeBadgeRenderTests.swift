@@ -71,7 +71,7 @@ struct NodeTypeBadgeRenderTests {
         #expect(occurrences(of: path(of: "need"), in: svg) == 1)
     }
 
-    @Test("Given a node with a node type badge and long text, when rendered, then its type sits in a chip straddling the top border, 10px in from the left and ending well short of the right corner")
+    @Test("Given a badged node with long text, when rendered, then its type chip straddles the top border, 10px in, short of the right corner")
     func theTypeChipStraddlesTheTopBorder() throws {
         let svg = try render(
             """

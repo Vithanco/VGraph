@@ -23,7 +23,7 @@ struct ArrowsMeetTypeChipTests {
         #expect(layout.arrowTail == nil)
     }
 
-    @Test("Given a top-down CRT whose effect is wider than its short type chip, when laid out, then the arrow into it reaches its body rather than stopping level with the chip's top")
+    @Test("Given a top-down CRT effect wider than its short type chip, when laid out, then the arrow into it reaches its body, not the chip's top")
     func theArrowReachesTheBodyBesideTheChip() throws {
         let graph = try VGraphTestApp().layoutGraph(
             """
