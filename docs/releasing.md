@@ -1,86 +1,51 @@
 # Releasing
 
-An **engine consumer** bundles the VGraph engine and carries the shared version
-number: everything listed in `plugins.json`, today the Obsidian plugin, the VS
-Code extension, the MCP servers (`vgraph-mcp`: the npm host, and the hosted
-server on Cloud Run) and the agent plugin (`mapping-skills`, which agents install
-from git). A **release** ships
-every engine consumer at one version, so a version number names one engine build
-wherever it is quoted. The website and Cloud Run run the engine too but have no
-version; updating only them is a deploy, not a release.
+The engine and each of its consumers release on their own, each from its own
+repository and at its own version. Why: [ADR 0036](./adr/0036-each-package-releases-on-its-own.md).
 
-Releases run on the maintainer's machine with the maintainer's own logins;
-GitHub only checks. Why: [ADR 0036](./adr/0036-releases-stay-on-the-maintainers-machine.md).
+| Repository | `just publish` ships |
+| --- | --- |
+| VGraph | tag, GitHub release, `@vithanco/vgraph` on npm |
+| vscode-vithanco | tag, GitHub release with the `.vsix`, VS Code Marketplace |
+| obsidian-vithanco | tag, GitHub release, which Obsidian reads |
+| vgraph-mcp | tag, `@vithanco/vgraph-mcp` on npm, MCP Registry, Cloud Run |
+| mapping-skills | tag, which agents install from |
 
 ## Before the first release
 
 - `export VITHANCO_MAINTAINER=1` in the shell that publishes.
-- `just plugins-setup`, and the `obsidian-vithanco`, `vscode-vithanco`,
-  `vgraph-mcp` and `mapping-skills` checkouts on `main`.
-- Logged in: `gh`, `npm` (2FA), `gcloud` (`gcloud auth login && gcloud auth configure-docker`).
-- `mcp-publisher` with the signing key in `~/.config/mcp-publisher/` for the MCP Registry.
-- The Publish CLI on `PATH` and the website checkout at `$VITHANCO_WEBSITE_DIR`
-  (default `../VithancoWebsite`).
-- Optional: a VS Code Marketplace token (`VSCE_PAT` or the `vscode-vsce`
-  keychain entry). Without it, upload the `.vsix` by hand at the end.
+- Logged in: `gh`, and `npm` (2FA) for the engine and vgraph-mcp. vgraph-mcp also
+  needs `gcloud` and `mcp-publisher`; its `just doctor` lists them.
 
 ## A release
 
-```bash
-git switch main && git pull
-just plugins-release patch     # or minor, major, or an explicit version
-```
-
-This bumps every engine consumer and builds nothing. VGraph's half of the bump
-(`plugins.json`) is committed and pushed straight to `main`: it holds only
-version fields, and CI checks `main` after the push (`main`'s ruleset asks for a
-PR, which the maintainer bypasses). Each consumer's half stays uncommitted in its
-checkout until it is published.
-
-It refuses to bump while a Dependabot PR is open in VGraph or any consumer, and
-lists them: merge or close them first, or release anyway with
-`IGNORE_DEPENDABOT=1 just plugins-release patch`. Then:
+In the repository being released, on a clean `main` at `origin/main`:
 
 ```bash
-just publish-all
+just release minor     # patch, minor, major or X.Y.Z; VGraph takes X.Y.Z only
 ```
 
-`publish-all` runs `just release` (the optimized engine, both plugins, the
-`.vsix`, the MCP servers and the npm host, and the engine copied into the agent
-plugin), asks you to type `publish`, then tags VGraph and ships the plugins (tag,
-push and GitHub release each), then `just mcp publish` (tag and push
-`vgraph-mcp`, npm, the MCP Registry, Cloud Run), `just publish-skills` (commit the
-agent plugin's engine and bump, tag and push it), the website, and the
-Marketplace when a token is found.
+This commits the version and pushes it to `main`, so CI checks the release
+commit. Once CI has passed:
 
-`just release` runs the tests itself only when CI has not passed on the commit
-(`just release full` runs them anyway); why: ADR 0036.
+```bash
+just publish
+```
 
-VGraph's tag goes on the commit that built the engine, not on `main`'s tip, so
-a Swift package that depends on a version gets the engine the plugins ship.
+If it stops halfway, run it again: every step it already did is skipped.
 
-The consumers' bump commits go straight to their `main`, not through a PR: they
-hold only version fields and the engine just tested, and each consumer's CI
-checks `main` after the push.
+VGraph's `main` carries a `-dev` version between releases. Its `just release`
+defaults to dropping the `-dev`, and its `just publish` refuses a commit on which
+the checks `main`'s ruleset requires have not passed, then moves `main` to the
+next `-dev`.
 
-## When a release stops halfway
+## A new engine in a consumer
 
-Run `just publish-all` again. It skips `just release` while nothing that ships
-has changed since it passed, the plugins when they carry the version, and
-`vgraph-mcp`'s tag, npm and the MCP Registry when each does, the agent plugin
-when its tag is on origin, and Cloud Build
-when an image was already built from the same sources (its tag is their hash).
-It redeploys the website and Cloud Run, which is harmless.
+Dependabot opens a pull request in each consumer for a new `@vithanco/vgraph`.
+vgraph-mcp also pins VGraph in `Package.swift`: bump it on the same pull request,
+or `test/engine.test.mjs` fails. mapping-skills copies the engine in with
+`just update-engine`.
 
-Nothing compiles twice. Every consumer ships the engine `just release` built:
-the plugins, the npm host and the agent plugin refuse any other (`scripts/check-engine-build.sh`). The registry publish retries on its own, because the registry stalls
-now and then.
-To finish one place by hand, run its recipe: `publish-plugins`,
-`publish-skills`, `publish-website`, `publish-vscode-marketplace`, or in `vgraph-mcp`
-`just mcp publish-node` and `just mcp publish-cloud-run`.
-
-Every recipe that ships the engine refuses a VGraph checkout with uncommitted
-changes or a commit not on `origin/main`, so what ships is always on `main`.
-`vgraph-mcp`'s generated `tools.json` cannot be what makes a release stop:
-its CI fails a pull request that leaves it stale, and `just mcp regen`
-refreshes it.
+To try an unreleased engine in a consumer, stage the package in VGraph
+(`./build-wasm.sh --release && scripts/stage-npm-package.sh .build/npm-package`)
+and `npm install` that folder in the consumer. Don't commit that.

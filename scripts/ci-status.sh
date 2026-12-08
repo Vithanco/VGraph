@@ -3,7 +3,7 @@
 #
 #   scripts/ci-status.sh [commit]   # default HEAD
 #
-# `just release` trusts these instead of running the same tests again. The list
+# `just publish` waits for these before it ships a release commit. The list
 # comes from the ruleset rather than from here, so a check made required later
 # is trusted only once it has passed too.
 set -uo pipefail

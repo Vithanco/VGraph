@@ -4,7 +4,9 @@ Date: 2026-11-22
 
 ## Status
 
-Accepted. Amends [0036](./0036-releases-stay-on-the-maintainers-machine.md).
+Accepted. Amended on 2026-12-08, when [0036](./0036-each-package-releases-on-its-own.md)
+gave every package its own release: vgraph-mcp now depends on VGraph by URL and
+builds on its own.
 
 ## Context
 
@@ -16,40 +18,26 @@ living inside VGraph.
 
 ## Decision
 
-They move to `Vithanco/vgraph-mcp`, which `just plugins-setup` clones into
-`vgraph-mcp/`, as it does the plugins. The Swift servers and the npm host move
+They move to `Vithanco/vgraph-mcp`. The Swift servers and the npm host move
 together, because the host's `tools.json` is generated from the Swift server.
 
-Its `Package.swift` depends on VGraph as `.package(path: "..")`, not by URL. A
-release ships every consumer from one engine build, and VGraph is tagged only
-when it publishes, after that build; a URL dependency could not name the engine
-being released. VGraph exports its `TestSupport` target as `VGraphTestSupport`,
-so the servers' tests use the same wiring as VGraph's.
+Its `Package.swift` depends on VGraph by URL at one released engine version, the
+same one its `package.json` pins as `@vithanco/vgraph`. VGraph exports its
+`TestSupport` target as `VGraphTestSupport`, so the servers' tests use the same
+wiring as VGraph's.
 
 ## Consequences
 
-`vgraph-mcp` does not build on its own, and the folder around it must be called
-`VGraph`, because SwiftPM names a path dependency after its folder. Its CI checks
-out VGraph and puts the repository inside it.
+VGraph's CI no longer sees a change that breaks the servers. They meet a new
+engine when they move their pins, in their own tests.
 
-VGraph's justfile stays the one front door. `just mcp <recipe>` runs a recipe of
-`vgraph-mcp/justfile`. `just release` builds the servers and the npm host, and
-`just publish-all` runs `just mcp publish`, which commits and tags its version
-bump as `publish-plugins` does the plugins'. Its recipes that ship the engine run
-VGraph's `_require-vgraph-main` first.
-
-VGraph's CI no longer sees a change that breaks the servers. `just test` runs
-their tests when the checkout is there, and their own CI builds against VGraph's
-`main`, as the plugins' does.
-
-The Cloud Run image is built from a staged context that holds the tracked
-sources of both repositories, laid out as in a checkout.
-
-Dependabot cannot update `vgraph-mcp`'s Swift pins: it has no VGraph around it.
+The Cloud Run image is built from this repository's tracked sources; it fetches
+the VGraph release that `Package.resolved` pins.
 
 ## Alternatives considered
 
-- **A URL dependency pinned to a VGraph tag.** The repository would build alone,
-  but `publish-all` would have to tag VGraph before building what it releases.
+- **A path dependency on a VGraph checkout around it**, as at first. Every
+  consumer then shipped one engine build, but the repository could not build
+  alone; it went with the lockstep (0036).
 - **Moving only the npm host.** `tools.json` would then be generated across
   repositories.

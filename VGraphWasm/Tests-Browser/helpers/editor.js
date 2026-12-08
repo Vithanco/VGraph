@@ -341,8 +341,8 @@ export async function editVGL(page, vgl, renderedText) {
 }
 
 // A `?src=` fixture, served by route interception rather than by a file in
-// `website/` — that directory is what `deploy.sh` stages onto the live site, so
-// test fixtures have no business in it. The CORS header is what a real
+// `website/` — the npm package ships from that directory, so test fixtures have
+// no business in it. The CORS header is what a real
 // third-party host would have to send for a cross-origin fetch to be readable.
 export async function serveSrc(page, pattern, body, opts = {}) {
   const { status = 200, contentType = 'text/plain' } = opts;

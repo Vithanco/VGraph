@@ -30,6 +30,6 @@ for f in "$@"; do
 done
 
 if [ "$FAIL" -ne 0 ]; then
-    echo "  Build with 'just release' (or build-wasm.sh --release), then rebuild the plugins." >&2
+    echo "  Build with 'just wasm --release'." >&2
 fi
 exit "$FAIL"

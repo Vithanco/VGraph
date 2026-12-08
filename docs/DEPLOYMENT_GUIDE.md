@@ -1,38 +1,25 @@
 # VGraph — Deployment Guide
 
-Three deliverables go onto the Vithanco website:
+The engine ships as one npm package, `@vithanco/vgraph`, and everything
+else takes it from there: the Vithanco website, the plugins, the MCP servers and
+anyone's page through a CDN. It holds three deliverables:
 
-1. **The editor** — `website/index.html`, which mounts the ElementaryUI editor
-   from `Package/VGraphWasm.wasm` and renders VGL → SVG live. This is what end
-   users interact with.
-2. **The library** — `website/dist/vgraph.js` (+ `.d.ts`), a JS wrapper over
-   the same engine, for callers who want to render or convert VGL
-   programmatically rather than mount the UI.
+1. **The editor** — `index.html`, which mounts the ElementaryUI editor from
+   `Package/VGraphWasm.wasm` and renders VGL → SVG live. This is what end users
+   interact with.
+2. **The library** — `vgraph.js` (+ `.d.ts`), a JS wrapper over the same engine,
+   for callers who want to render or convert VGL programmatically rather than
+   mount the UI.
 3. **The embed** — `Package/embed.js`, one script tag that turns the VGL blocks
-   on any page into diagrams. Also in the npm package, for jsDelivr and unpkg.
+   on any page into diagrams.
 
 ## Deploying
 
-```bash
-just release        # optimized WASM into website/Package/ (+ full test gate)
-just stage-website  # copy editor + Package + library + docs into the website repo
-```
-
-`stage-website` runs `deploy.sh`, which populates
-`$VITHANCO_WEBSITE_DIR/Resources/vgraph/` with `index.html`, `Package/` (~3 MB
-of WASM and JS glue), `v<version>/` (the library and its type definitions), and
-the two Markdown docs. Then preview and deploy from the website repo:
-
-```bash
-cd "$VITHANCO_WEBSITE_DIR" && swift run
-```
-
-To update: change the Swift sources, run `just release`, then
-`just stage-website`. The `v<version>/` directory is named after the engine
-version (GLOSSARY.md); the library has no version of its own.
-
-A release of the plugins, npm host, website and Cloud Run together is in
-[releasing.md](./releasing.md).
+`just release` and `just publish` put a new version on npm
+([releasing.md](./releasing.md)). The website pins that version in its own
+`package.json` and stages the editor from `node_modules/@vithanco/vgraph`, so a
+new engine reaches the site when the website moves its pin. The version is the
+engine version (GLOSSARY.md); the library has no version of its own.
 
 ## Embedding the editor
 
@@ -100,7 +87,7 @@ yours.
 ## Embedding diagrams with a script tag
 
 ```html
-<script type="module" src="https://cdn.jsdelivr.net/npm/@vithanco/vgraph@1/embed.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/@vithanco/vgraph@1/Package/embed.js"></script>
 <pre class="vgl">vgraph demo: IBIS "My Graph" { … }</pre>
 ```
 
@@ -127,33 +114,29 @@ only once. Diagrams follow `prefers-color-scheme`; `data-theme="light"` or
   request to Google; the diagrams fall back to Helvetica. It is on the URL
   because a font is loaded for the whole page, not for one diagram.
 
-The site serves it at `/vgraph/Package/embed.js` (`deploy.sh` copies `Package/`
-whole). The npm package's `prepack` copies `embed.js` and `VGraphWasm.wasm` in
-from `website/Package/` and refuses an unoptimized wasm, so pack after
-`just release`.
+`scripts/stage-npm-package.sh` copies `Package/` whole and refuses an
+unoptimized wasm.
 
 ## Using the library
 
 ```javascript
-import VGraphLib from '/vgraph/v1.2.0/vgraph-v1.2.0.js';
+import VGraphLib from '@vithanco/vgraph';
 
 const vgraph = new VGraphLib();
-await vgraph.init({ wasmPath: '/vgraph/Package' });
+await vgraph.init();
 
 vgraph.render(vglText)     // VGL → SVG
 vgraph.toDot(vglText)      // VGL → DOT
 vgraph.exportVGL(vglText)  // VGL → normalized VGL
 ```
 
-Old versions stay accessible at `/vgraph/v<old>/`, so existing embeds don't
-break when a new one ships.
+The package README has the whole API, including `init`'s options.
 
 ## Serving notes
 
 - `.wasm` must be served as `application/wasm`.
 - The WASM and library are large and rarely change:
-  `Cache-Control: public, max-age=31536000, immutable` for `Package/` and each
-  versioned library directory.
+  `Cache-Control: public, max-age=31536000, immutable` for a versioned `Package/`.
 - CORS only matters if the assets are on a different origin than the page.
 - Rendering runs entirely in the browser's WASM sandbox — no server-side
   processing, and no data leaves the page.

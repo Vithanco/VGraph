@@ -21,7 +21,6 @@ AGENTS.md
 CLAUDE.md
 .coderabbit.yaml
 justfile
-plugins.json
 Package.swift
 Package.resolved
 package.json
@@ -30,10 +29,6 @@ VGraphWasm/Package.swift
 VGraphWasm/Package.resolved
 website/dist/package.json
 build-wasm.sh
-deploy.sh
-release-plugins.sh
-setup-plugins.sh
-scripts/check-plugin-api.sh
 scripts/anything-new.txt
 .githooks/pre-commit
 .github/CODEOWNERS

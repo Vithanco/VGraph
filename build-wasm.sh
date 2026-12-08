@@ -2,7 +2,7 @@
 # Build the Embedded-Swift WASM package and deploy it to website/Package.
 #
 # Single source of truth for the WASM build + deploy step. `just wasm` wraps this,
-# and `just build`/`just release` call it; run it directly for a fast dev loop when
+# and `just build`/`just publish` call it; run it directly for a fast dev loop when
 # you only need to rebuild the WASM and refresh what the website serves.
 #
 # It does NOT run the host `swift test` suite — that gating lives in `just test`.
@@ -209,8 +209,6 @@ node_modules/.bin/esbuild VGraphWasm/Embed/embed.js --bundle --minify --format=e
     --log-level=warning --log-override:duplicate-object-key=silent \
     --outfile=website/Package/embed.js
 
-# This build replaced website/Package, so it also writes the record of its source.
-"$SCRIPT_DIR/scripts/record-engine-build.sh" website/Package
 echo "WASM build completed in $(( SECONDS - STEP_START ))s"
 
 # Show final size
