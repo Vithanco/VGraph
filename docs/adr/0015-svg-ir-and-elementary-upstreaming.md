@@ -25,13 +25,20 @@ and hit four blockers:
    generic protocol requirement, the one protocol feature Embedded cannot
    witness; under Embedded the protocol degrades to `Any` and rendering is
    compiled out. The token pipeline below it is already Embedded-clean.
+   *Not so on the 6.4 SDK, which witnesses the generic requirements, sync and
+   async: what compiles rendering out is Elementary's own `#if` (PR 2).*
 2. **No way to unify a switch over element kinds.** Elementary carries the tag
    *in the type*. A graph is a tree of unknown shape, so rendering switches over
    kinds with differently-typed branches. There is no `AnyView`, the Embedded
    SDK of the time forbade `any`, and the runtime-tag initialiser is internal.
+   *ElementaryUI has had an `AnyView` since elementary-ui#177 (2026-12-07), but
+   it erases `View`s only, and the elements inside an `<svg>` are `SVGView`s.
+   Erasing a view would not choose its tag at run time anyway, so the switch
+   over tags stays until PR 3.*
 3. **No per-element SVG events or animation modifiers.** The whole modifier
    surface is `extension View`, and only `SVGTag.svg` conforms to `View`. The
    machinery underneath is namespace-agnostic — the constraint is type-level.
+   *Partly lifted by PR 1.*
 4. **Minor gaps.** No typed `dx`/`dy` factories; `SVGRaw` is deliberately not
    mountable, so there is no raw-string escape hatch on the mounted path.
 
@@ -112,11 +119,14 @@ design discussion started early but landed last.
    about the `.attributes(…)` wrapper, not `SVGView`), so it goes as its own PR.
    *Unlocks:* per-node event handlers (pointer-capture drag) and FLIP
    enter/exit/reorder animations.
-2. **elementary: Embedded string rendering.** An `#if hasFeature(Embedded)`
-   variant of `_render` taking a *concrete* token-sink type; async stays
-   non-Embedded. Open an issue first — this touches the protocol every content
-   type witnesses, and the open question is how to avoid writing every `_render`
-   twice. *Unlocks:* `render()` in wasm; our emitter becomes optional.
+2. **elementary: Embedded string rendering.** *Open as elementary#128, with
+   elementary-ui#172 for ElementaryUI's views; both wait for a 1.0 branch.* On
+   the 6.4 SDK no Embedded variant of `_render` is needed: with Elementary's
+   `#if` lifted, sync and async both render. It waits because released ElementaryUI accepts
+   any Elementary 0.x and would stop building under Embedded. Its shape may
+   still move: 1.0 may make the renderer functions non-generic, which is what
+   `AnyView` would need to render under Embedded. *Unlocks:* `render()` in
+   wasm; our emitter becomes optional.
 3. **elementary + elementary-ui: dynamic-tag element.** A public
    `DynamicElement` (tag as value) rendering through the existing token path and
    mounting through the internal `_ElementNode(tag:namespaceURI:)`. *Unlocks:*
@@ -131,9 +141,16 @@ design discussion started early but landed last.
    curve differ from their CSS namesakes. Found 2026-11-15; small and
    self-contained. *Unlocks:* any curve for the frame, not only the one both
    sides happen to agree on.
+6. **elementary-ui: `rotationEffect` and `scaleEffect` for SVG.** *Landed as
+   elementary-ui#126, released in 0.9.2.* They pivot on the shape
+   (`transform-box: fill-box`) and animate per frame inside a transaction, as
+   the frame does, so WebKit runs them too. *Unlocks:* easing a turning
+   arrowhead, and growing or shrinking elements in and out once `.transition`
+   works on `SVGView`.
 
-Build against `main` and expect churn: the pull request elementary-ui#115 is an
-active draft touching the same internals.
+Expect churn until 1.0. Before cutting it, the maintainer wants to settle
+`AnyView` support (non-generic renderer functions), possibly `Span`-based
+streaming, and an element modifier system (elementary#128, 2026-12-07).
 
 ### Revisit triggers
 
@@ -143,6 +160,7 @@ active draft touching the same internals.
 | Embedded string rendering (PR 2) | Consider retiring the IR emitter (part of F2) |
 | Dynamic-tag element (PR 3) | Replace F1's bounded-switch adapter with one `DynamicElement` mapping |
 | Attribute factories (PR 4) | Drop the `.custom(name: "dy", …)` fallbacks |
+| `.transition` on `SVGView` | Grow entering and shrink leaving elements with `scaleEffect` (PR 6) |
 
 ## Interim strategy
 
@@ -228,6 +246,12 @@ not what a large diagram waits for.
   are placed. Entering and leaving elements appear and vanish: that needs
   `.transition` on `SVGView`, and animating a path in every engine needs an
   animatable vector longer than eight floats — both upstream.
+
+  PR 6's `rotationEffect` can ease a head's angle, but not as a drop-in: it
+  writes the CSS `transform` property, which overrides the attribute that
+  places the head, so it goes on an inner element pivoting at the line's end;
+  the IR has to carry the angle as data instead of baking it into the path;
+  and it runs on ElementaryUI's clock while the head's place glides on CSS's.
 - **Anything painted beside a node is left behind when it glides.** The details
   marker goes inside the group that carries the box's transform for that
   reason; the next thing painted into the drawing has to do the same.
@@ -275,6 +299,6 @@ consumes it.
   source-breaking for out-of-tree notation providers. Accepted while the
   notation authoring API has no external users — and a reason to settle that API
   before it does.
-- We take on upstream engagement (four PRs, two design discussions) with the
-  usual risk that maintainer direction differs. The interim architecture is
-  complete without them, so no PR is on the critical path.
+- We take on upstream engagement with the usual risk that maintainer direction
+  differs. The interim architecture is complete without our PRs, so none is on
+  the critical path.
