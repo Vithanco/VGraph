@@ -12,7 +12,7 @@ already says. Anything worth keeping goes in `/docs` and stays updated.
 - `docs/adr/` — why things are the way they are. Read the ADR before reversing
   a design.
 - `docs/where-things-live.md` — the layer chain a feature crosses (domain, port,
-  app, editor, wasm, then the MCP servers in `vgraph-mcp/`), and which test
+  app, editor, wasm, then the MCP servers in the vgraph-mcp repository), and which test
   target, entry point and owning test a test belongs to. Read it before tracing by hand or adding a test.
 - `docs/design/` — the normative visual reference for the default theme (light
   and dark). Read its `README.md` before adding or changing a notation, colour,
@@ -99,7 +99,7 @@ undefined symbol. When the build can't find the archive, read
 
 `vgraph-cli` sits outside that graph and may use Foundation and key paths
 freely, as do the MCP servers, which live in their own repository
-(`vgraph-mcp/`, cloned by `just plugins-setup`; ADR 0040).
+(`Vithanco/vgraph-mcp`; ADR 0040).
 `VGraphvizLib` is *not* one of them — Graphviz compiles into the wasm module.
 
 Graphviz layout runs in-process on every platform, so `#if WASM` appears only in
@@ -121,8 +121,9 @@ platform-specific hexagons and at composition boundaries.
 
 ## Building
 
-`just build` (compile only), `just test` (build + full suite), `just release`
-(optimized artifacts). `just` with no args lists everything. Plain swift
+`just build` (compile only), `just test` (build + full suite). `just release`
+and `just publish` ship an engine version (`docs/releasing.md`). `just` with no
+args lists everything. Plain swift
 commands are fine during development.
 
 ## Agent skills

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# `just release` skips the tests CI already ran, so it must only do that when
-# every check the main ruleset requires passed on the very commit it builds.
+# `just publish` ships a release commit only when every check the main ruleset
+# requires passed on that very commit.
 set -uo pipefail
 
 REPO_ROOT=$(cd "$(dirname "$0")/.." && pwd)

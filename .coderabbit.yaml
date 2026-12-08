@@ -50,7 +50,7 @@ reviews:
       instructions: |
         Embedded Swift rules apply. `@JS public func` in VGraphWasm/Sources/Main.swift is
         the API the Obsidian and VS Code plugins and the vgraph-mcp npm host call; a removed or
-        renamed export breaks them silently (scripts/check-plugin-api.sh). DOM code stays
+        renamed export breaks them at their next engine bump, so it needs a major version. DOM code stays
         in VGraphEditor; decisions belong in EditorCore so they can be tested natively.
     - path: "Tests/**/*.swift"
       instructions: |

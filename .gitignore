@@ -40,20 +40,6 @@ VGraphWasm/Tests-Browser/playwright-report/
 # Phase 2a throwaway toolchain spike — not committed to main.
 SmokeWasm/
 
-# Editor plugin repos — checked out as siblings via ./setup-plugins.sh.
-# Each is its own git repo with its own release cycle; the monorepo only
-# tracks them through plugins.json (paths + versions + clone URLs).
-obsidian-vithanco/
-vscode-vithanco/
-
-# The MCP servers (Swift stdio + HTTP, and the npm host) — an engine consumer
-# like the plugins, built against this checkout as `..`. See ADR 0040.
-vgraph-mcp/
-
-# Mapping skills — like the editor plugins above, its own git repo with its
-# own release cycle, just checked out here for convenience.
-mapping-skills/
-
 # Claude Code agent worktrees: full copies of this repo, created and removed
 # per agent run.
 .claude/worktrees/

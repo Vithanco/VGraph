@@ -80,8 +80,8 @@ just           # everything else
 ```
 
 For most changes `swift test` is the quick loop. The Obsidian and VS Code
-plugins, the MCP servers and the agent plugin are separate repositories; `just plugins-setup` clones them next to this
-one, and the build and test recipes use them when they are there.
+plugins, the MCP servers and the agent plugin are separate repositories that use
+the published engine, `@vithanco/vgraph`, and release on their own.
 
 ## How it is organised
 
