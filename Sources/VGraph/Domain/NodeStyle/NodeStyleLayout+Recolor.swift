@@ -19,6 +19,37 @@ extension NodeStyleLayout {
         }
     }
 
+    /// The fill that tells this node apart. The plain card is the same for every
+    /// type, so a node on one is told apart by the chip behind its node type badge;
+    /// a card its author has coloured is told apart by that. Compared by value: a
+    /// style read back from its stored string has lost the token.
+    public var distinguishingFill: SemanticColor? {
+        guard let background = backgroundFill,
+            background.resolve(darkMode: false) == SemanticColor.card.resolve(darkMode: false)
+        else { return backgroundFill }
+        return typeChipFill ?? background
+    }
+
+    private var typeChipFill: SemanticColor? {
+        switch self {
+        case .background(.pill(let color), let inner) where inner.drawsTypeBadge: return color
+        case .background(_, let inner), .padded(_, let inner), .sized(_, let inner): return inner.typeChipFill
+        case .overlay(let base, let overlay): return overlay.typeChipFill ?? base.typeChipFill
+        case .vertical(let layouts, _), .horizontal(let layouts, _): return layouts.lazy.compactMap { $0.typeChipFill }.first
+        default: return nil
+        }
+    }
+
+    private var drawsTypeBadge: Bool {
+        switch self {
+        case .typeBadge: return true
+        case .background(_, let inner), .padded(_, let inner), .sized(_, let inner): return inner.drawsTypeBadge
+        case .overlay(let base, let overlay): return base.drawsTypeBadge || overlay.drawsTypeBadge
+        case .vertical(let layouts, _), .horizontal(let layouts, _): return layouts.contains { $0.drawsTypeBadge }
+        default: return false
+        }
+    }
+
     /// Substitutes by value rather than by position, because a C4 card draws its
     /// border in the same colour as its fill — replacing only the background would
     /// leave the old colour ringing the new one.

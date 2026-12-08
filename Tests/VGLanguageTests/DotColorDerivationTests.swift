@@ -37,7 +37,7 @@ struct DotColorDerivationTests {
         ("BBS", "Benefit"),
         ("Timeline", "Event"),
     ])
-    func dotColorEqualsRenderedFill(notation: String, typeName: String) throws {
+    func dotColorIsTheFillThatTellsTheNodeApart(notation: String, typeName: String) throws {
         let vgl = """
             vgraph t: \(notation) "T" {
                 node n1: \(typeName) "N"
@@ -45,7 +45,7 @@ struct DotColorDerivationTests {
             """
         let g = try graph(vgl)
         let fill = try #require(
-            g.effectiveNodeLayout(for: NodeType(rawValue: typeName))?.backgroundFill,
+            g.effectiveNodeLayout(for: NodeType(rawValue: typeName))?.distinguishingFill,
             "\(notation).\(typeName) should have a fill")
         let exported = try #require(color(try nodeLine(try dot(vgl), "n1")))
         #expect(exported.hasPrefix(fill.hexString), "\(notation).\(typeName): \(exported) vs \(fill.hexString)")

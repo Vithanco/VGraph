@@ -183,7 +183,7 @@ extension Notations {
 
         // MARK: - Node styling
         //
-        // A deliberate departure from `iconAccentStrip`, the house style elsewhere: it
+        // A deliberate departure from `iconTypeChip`, the house style elsewhere: it
         // frames user-authored prose, and an operator has none. `iconCircle` also
         // leaves `hasUserText` false, so an operator cannot be renamed by double-click.
 

@@ -33,16 +33,27 @@ public struct NodeStyleConstants {
     /// The circle a type badge's icon sits on, and the gap before the type name.
     public static let typeBadgeDiameter: Double = 18
     public static let typeBadgeGap: Double = 6
+    /// Clear of the corner's radius, so the body's top-left corner still shows.
+    public static let typeChipInset: Double = cornerRadius + 1
+    public static let typeChipBadgeInsets = VEdgeInsets(top: 0, left: 2, bottom: 0, right: 10)
     /// An accent strip's content insets, left and right.
     public static let accentStripLeftInset: Double = 12
     public static let accentStripRightInset: Double = 8
     public static let accentStripInsets = VEdgeInsets(
         top: 4, left: accentStripLeftInset, bottom: 6, right: accentStripRightInset)
 
-    /// Minimum width for an iconAccentStrip node so the badge (circle + type name) never clips.
+    /// Minimum width for a node with its badge inside an accent strip (annotation,
+    /// warning) so the badge never clips.
     public static func iconBadgeMinWidth(typeLabel: String) -> Double {
         typeBadgeDiameter + typeBadgeGap + uppercaseLabelWidth(typeLabel, font: typeLabelFont, letterSpacing: 0.06)
             + accentStripLeftInset + accentStripRightInset
+    }
+
+    /// Wide enough for a type chip to stand as far from the top-right corner as from the
+    /// top-left one, however short the text below it.
+    public static func typeChipMinWidth(typeLabel: String) -> Double {
+        typeBadgeDiameter + typeBadgeGap + uppercaseLabelWidth(typeLabel, font: typeLabelFont, letterSpacing: 0.06)
+            + typeChipBadgeInsets.left + typeChipBadgeInsets.right + 2 * typeChipInset
     }
 
     /// The width of a label the renderer draws uppercased and letter-spaced by

@@ -18,6 +18,17 @@ private func icon(in svg: String, filledWith hex: String) -> Bool {
     svg.range(of: #"<use[^>]*fill="\#(hex)""#, options: .regularExpression) != nil
 }
 
+private func rects(filledWith hex: String, in svg: String) -> [VRect] {
+    let number = "([-0-9.]+)"
+    let pattern =
+        #"<rect x="\#(number)" y="\#(number)" width="\#(number)" height="\#(number)"(?: rx="[-0-9.]+")? fill="\#(hex)""#
+    let regex = try! NSRegularExpression(pattern: pattern)
+    return regex.matches(in: svg, range: NSRange(svg.startIndex..., in: svg)).map { match in
+        let value = { (group: Int) in Double(svg[Range(match.range(at: group), in: svg)!])! }
+        return VRect(x: value(1), y: value(2), width: value(3), height: value(4))
+    }
+}
+
 @Suite("Rendered node type badges")
 struct NodeTypeBadgeRenderTests {
 
@@ -58,6 +69,43 @@ struct NodeTypeBadgeRenderTests {
         let svg = try render(vgl)
 
         #expect(occurrences(of: path(of: "need"), in: svg) == 1)
+    }
+
+    @Test("Given a badged node with long text, when rendered, then its type chip straddles the top border, 10px in, short of the right corner")
+    func theTypeChipStraddlesTheTopBorder() throws {
+        let svg = try render(
+            """
+            vgraph g: IBIS "T" {
+                node q1: Question "Why does a long question make its node far wider than its type chip?";
+            }
+            """)
+
+        let chip = try #require(rects(filledWith: "#f0ebff", in: svg).first)
+        let body = try #require(rects(filledWith: "#ffffff", in: svg).first)
+        #expect(chip.origin.y + chip.size.height / 2 == body.origin.y)
+        #expect(chip.origin.x == body.origin.x + 10)
+        #expect(chip.maxX < body.maxX - 12)
+    }
+
+    @Test("Given a short text under a long type name, when rendered, then the card is wide enough for its chip to clear both top corners")
+    func theChipClearsBothTopCorners() throws {
+        let svg = try render(
+            """
+            vgraph g: BBS "T" {
+                node c: BusinessChange "A";
+            }
+            """)
+
+        let chip = try #require(rects(filledWith: "#fff4e5", in: svg).first)
+        let body = try #require(rects(filledWith: "#ffffff", in: svg).first)
+        #expect(body.maxX - chip.maxX >= chip.origin.x - body.origin.x - 0.01)
+    }
+
+    @Test("Given a node with a node type badge, when rendered, then its text is in ink, not in its type's colour")
+    func theNodeTextIsInk() throws {
+        let svg = try render(question)
+
+        #expect(svg.range(of: ##"<text[^>]*fill="#18160f"[^>]*>Why\?</text>"##, options: .regularExpression) != nil)
     }
 
     @Test("Given a node type badge, when rendered in light mode, then the icon is white")

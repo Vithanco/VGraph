@@ -1,0 +1,31 @@
+vgraph schema: BBS "BBS Schema" {
+    group work "Project work" {
+        node en1: Enabler "Change in SOP";
+        node en2: Enabler "Change to IT system A";
+        node en3: Enabler "Change to IT system B";
+        node en4: Enabler "Reorg";
+    };
+    group changes "Changes to the way we work (business change management)" {
+        node bc1: BusinessChange "Exact change that reduces the time by 30 minutes";
+        node bc2: BusinessChange "Exact change that reduces the time of the process by 1 hour and reduces people involved by 10";
+        node bc3: BusinessChange "Another process that needs changing in order to ensure that next process can create benefits";
+    };
+    group goals "Goals of project" {
+        node ben1: Benefit "Process time reduced by 30 min";
+        node ben2: Benefit "Reduction of people involved from 30 to 20 people";
+        node ben3: Benefit "Process time reduced by 1 hour";
+    };
+    node io: InvestmentObjective "Normally a link to Strategy";
+
+    edge en1 -> bc1;
+    edge en2 -> bc2;
+    edge en3 -> bc3;
+    edge en4 -> bc3;
+    edge bc1 -> ben1;
+    edge bc2 -> ben2;
+    edge bc2 -> ben3;
+    edge bc3 -> ben3;
+    edge ben1 -> io;
+    edge ben2 -> io;
+    edge ben3 -> io;
+}

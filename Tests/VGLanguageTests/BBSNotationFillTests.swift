@@ -38,9 +38,9 @@ struct BBSNotationFillTests {
     func eachNodeTypeWearsItsOwnFill(node: String, type: NodeType, fill: String) throws {
         let graph = try parsed()
         #expect(try graph.nodeType(for: Node(rawValue: node)) == type)
-        let background = graph.effectiveNodeLayout(for: type)?.backgroundFill
+        let fillOfType = graph.effectiveNodeLayout(for: type)?.distinguishingFill
             .map { String($0.lightHex.lowercased().prefix(7)) }
-        #expect(background == fill)
+        #expect(fillOfType == fill)
     }
 
     @Test(arguments: [

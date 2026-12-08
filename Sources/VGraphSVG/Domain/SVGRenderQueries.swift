@@ -158,28 +158,3 @@ enum SVGRenderQueries {
         return svgPath
     }
 }
-
-extension NodeStyleLayout {
-    /// Always `.zero` today, and deliberately kept: real text size comes from
-    /// `NodeTextDimensionStep` via `Attributes.Node.nodeTextSize`, and the font
-    /// is not in the layout, so `.nodeText` has nothing to measure with. The walk
-    /// stays as the seam a future in-layout measurement would fill in.
-    func fallbackTextSize() -> VSize {
-        switch self {
-        case .nodeText:
-            return .zero
-        case .padded(_, let innerLayout), .background(_, let innerLayout), .sized(_, let innerLayout):
-            return innerLayout.fallbackTextSize()
-        case .vertical(let layouts, _), .horizontal(let layouts, _):
-            for innerLayout in layouts {
-                let size = innerLayout.fallbackTextSize()
-                if size != .zero { return size }
-            }
-            return .zero
-        case .overlay(let base, _):
-            return base.fallbackTextSize()
-        default:
-            return .zero
-        }
-    }
-}
