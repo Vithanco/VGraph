@@ -378,7 +378,7 @@ were not there, and an attribute [given twice](#attributes).
 Extensions add cross-cutting node types to any notation, listed after it and
 comma-separated:
 
-```vgl
+```vgl fragment
 vgraph myGraph: ConceptMap, Annotation "My Diagram" { ... }
 ```
 
@@ -392,10 +392,22 @@ vgraph productMap: ConceptMap, Annotation "Product Strategy" {
     node c1: Concept "Customer Need"
     node r1: Relation "drives"
     node c2: Concept "Feature"
+    node r2: Relation "is delivered by"
+    node c3: Concept "Release"
+    node r3: Relation "is measured by"
+    node c4: Concept "Adoption"
+    node r4: Relation "is limited by"
+    node c5: Concept "Team Capacity"
     node a1: Annotation "Validated in user research"
     node w1: Warning "Depends on a vendor contract"
     edge c1 -> r1
     edge r1 -> c2
+    edge c2 -> r2
+    edge r2 -> c3
+    edge c3 -> r3
+    edge r3 -> c4
+    edge c2 -> r4
+    edge r4 -> c5
     edge c1 -> a1
     edge c2 -> w1
 }
@@ -445,6 +457,7 @@ vgraph comprehensive: IBIS "Comprehensive Example" {
 
     node root: Question "Main Question" [fontsize: 20; backgroundColor: navy];
     node ans1: Answer "Primary Solution" [fontsize: 16];
+    node con_load: Con "Slow under peak load";
 
     group analysis "Detailed Analysis" {
         style: filled;
@@ -455,22 +468,25 @@ vgraph comprehensive: IBIS "Comprehensive Example" {
         node pro_perf: Pro "40% faster response time";
 
         group tradeoffs "Trade-offs" {
-            style: dashed;
+            style: rounded;
             backgroundColor: yellow;
 
             node con_complex: Con "Increased code complexity";
             node q_maint: Question "Can we maintain this?";
+            node a_docs: Answer "Document the critical paths";
         };
 
         edge q_perf -> a_fast: answered_by;
         edge a_fast -> pro_perf: supports;
         edge a_fast -> con_complex: objects_to;
         edge con_complex -> q_maint: con_questions_question "Raises concern";
+        edge q_maint -> a_docs: answered_by;
     };
 
     // Cross-group connections
     edge root -> ans1: answered_by "Main path";
-    edge ans1 -> q_perf: answered_by [style: dashed; weight: 5];
+    edge ans1 -> con_load: objects_to;
+    edge con_load -> q_perf: con_questions_question [style: dashed; weight: 5];
 }
 ```
 
@@ -594,10 +610,12 @@ vgraph learningCM: ConceptMap "What is Learning?" {
     node subject: Concept "Subject";
     node practice: EmphasizedConcept "Practice";
     node understanding: Concept "Understanding";
+    node resources: Concept "Resources";
 
     node learns: Relation "learns";
     node requires: Relation "requires";
     node leads_to: Relation "leads to";
+    node uses: Relation "uses";
 
     edge student -> learns;
     edge learns -> subject;
@@ -605,6 +623,8 @@ vgraph learningCM: ConceptMap "What is Learning?" {
     edge requires -> practice;
     edge practice -> leads_to;
     edge leads_to -> understanding;
+    edge subject -> uses;
+    edge uses -> resources;
 }
 ```
 
@@ -1312,6 +1332,7 @@ vgraph myTimeline: Timeline "19th Century Europe" {
     }
 
     edge g1 -> g2: influence "led to"
+    edge e1 -> e2: influence
     edge e1 -> g2: influence "industrialization enabled"
 }
 ```
