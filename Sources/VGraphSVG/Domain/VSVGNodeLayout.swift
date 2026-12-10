@@ -76,18 +76,9 @@ public enum VSVGNodeLayout {
                 ))
 
         case .italicNodeText(let colorSem):
-            let color = resolved(colorSem, darkMode: darkMode)
-            let lineHeight = TextSizeEstimator.lineHeight(lineCount: wrappedText.count, font: font)
-            let textHeight = nodeTextSize?.height ?? (lineHeight * Double(wrappedText.count))
-            let verticalOffset = (bounds.size.height - textHeight) / 2
-            let lines: [VSVGNode] = wrappedText.enumerated().map { index, line in
-                let y =
-                    bounds.origin.y + verticalOffset + lineHeight / 2 + lineHeight * Double(index) + font.size * 0.35
-                return VSVGBuilder.text(
-                    x: bounds.origin.x + bounds.size.width / 2, y: y, content: line, font: font, color: color,
-                    anchor: "middle", fontStyle: "italic")
-            }
-            return .fragment(lines)
+            return renderNodeText(
+                wrappedText, bounds: bounds, font: font, textSize: nodeTextSize,
+                color: resolved(colorSem, darkMode: darkMode), fontStyle: "italic")
 
         case .subtitleText(let text, let colorSem):
             let color = resolved(colorSem, darkMode: darkMode)
@@ -153,18 +144,9 @@ public enum VSVGNodeLayout {
             return renderIcon(iconInfo, bounds: bounds, darkMode: darkMode)
 
         case .nodeText(let colorSem):
-            let color = resolved(colorSem, darkMode: darkMode)
-            let lineHeight = TextSizeEstimator.lineHeight(lineCount: wrappedText.count, font: font)
-            let textHeight = nodeTextSize?.height ?? (lineHeight * Double(wrappedText.count))
-            let verticalOffset = (bounds.size.height - textHeight) / 2
-            let lines: [VSVGNode] = wrappedText.enumerated().map { index, line in
-                let y =
-                    bounds.origin.y + verticalOffset + lineHeight / 2 + lineHeight * Double(index) + font.size * 0.35
-                return VSVGBuilder.text(
-                    x: bounds.origin.x + bounds.size.width / 2, y: y, content: line, font: font, color: color,
-                    anchor: "middle")
-            }
-            return .fragment(lines)
+            return renderNodeText(
+                wrappedText, bounds: bounds, font: font, textSize: nodeTextSize,
+                color: resolved(colorSem, darkMode: darkMode))
 
         case .empty:
             return .empty
@@ -190,7 +172,8 @@ public enum VSVGNodeLayout {
             let y = bounds.origin.y + bounds.size.height * 0.72
             return VSVGBuilder.text(
                 x: x, y: y, content: text.uppercased(), font: labelFont, color: color, anchor: "start",
-                fontWeight: NodeStyleConstants.uppercaseLabelWeight, opacity: 0.85, letterSpacing: "0.07em")
+                fontWeight: UppercaseLabelStyle.weight, opacity: 0.85,
+                letterSpacing: UppercaseLabelStyle.typeLabel(font: labelFont).svgLetterSpacing)
 
         case .typeBadge(let icon, let typeLabel, let colorSem):
             let color = resolved(colorSem, darkMode: darkMode)
@@ -200,12 +183,12 @@ public enum VSVGNodeLayout {
             let circle = VSVGBuilder.circle(cx: cx, cy: cy, r: circleR, style: VShapeStyle(fill: color))
             let iconNode = IconRenderer.renderWithReference(
                 name: icon, color: resolved(.badgeIcon, darkMode: darkMode), size: 14, centerX: cx, centerY: cy)
-            let labelFont = NodeStyleConstants.typeLabelFont
+            let labelStyle = UppercaseLabelStyle.typeBadge
             let labelX = bounds.origin.x + circleR * 2 + 5
-            let labelY = bounds.origin.y + bounds.size.height / 2 + labelFont.size * 0.38
+            let labelY = bounds.origin.y + bounds.size.height / 2 + labelStyle.font.size * 0.38
             let labelText = VSVGBuilder.text(
-                x: labelX, y: labelY, content: typeLabel.uppercased(), font: labelFont, color: color,
-                anchor: "start", fontWeight: NodeStyleConstants.uppercaseLabelWeight, letterSpacing: "0.06em")
+                x: labelX, y: labelY, content: typeLabel.uppercased(), font: labelStyle.font, color: color,
+                anchor: "start", fontWeight: UppercaseLabelStyle.weight, letterSpacing: labelStyle.svgLetterSpacing)
             return .fragment([circle, iconNode, labelText])
 
         case .circleContent(let content, let font, let colorSem):
@@ -226,6 +209,22 @@ public enum VSVGNodeLayout {
     }
 
     // MARK: - Background
+
+    private static func renderNodeText(
+        _ lines: [String], bounds: VRect, font: VFont, textSize: VSize?, color: VColor, fontStyle: String = "normal"
+    ) -> VSVGNode {
+        let lineHeight = TextSizeEstimator.lineHeight(lineCount: lines.count, font: font)
+        let textHeight = textSize?.height ?? (lineHeight * Double(lines.count))
+        let verticalOffset = (bounds.size.height - textHeight) / 2
+        return .fragment(
+            lines.enumerated().map { index, line in
+                let y =
+                    bounds.origin.y + verticalOffset + lineHeight / 2 + lineHeight * Double(index) + font.size * 0.35
+                return VSVGBuilder.text(
+                    x: bounds.origin.x + bounds.size.width / 2, y: y, content: line, font: font, color: color,
+                    anchor: "middle", fontStyle: fontStyle)
+            })
+    }
 
     private static func renderBackground(_ background: NodeBackground, bounds: VRect, darkMode: Bool) -> VSVGNode {
         switch background {

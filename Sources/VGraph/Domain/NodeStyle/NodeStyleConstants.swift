@@ -11,7 +11,6 @@ public struct NodeStyleConstants {
     public static let defaultPadding: Double = emptyBorder + readableDiff
 
     public static let categoryFont = VFont(family: .dmSans, size: categoryTextFontSize)
-    public static let typeLabelFont = VFont(family: .dmSans, size: 9)
     public static let accentBarWidth: Double = 4
     public static let typeLabelRowHeight: Double = 22
 
@@ -45,23 +44,18 @@ public struct NodeStyleConstants {
     /// Minimum width for a node with its badge inside an accent strip (annotation,
     /// warning) so the badge never clips.
     public static func iconBadgeMinWidth(typeLabel: String) -> Double {
-        typeBadgeDiameter + typeBadgeGap + uppercaseLabelWidth(typeLabel, font: typeLabelFont, letterSpacing: 0.06)
+        typeBadgeDiameter + typeBadgeGap + UppercaseLabelStyle.typeBadge.width(of: typeLabel)
             + accentStripLeftInset + accentStripRightInset
     }
 
     /// Wide enough for a type chip to stand as far from the top-right corner as from the
     /// top-left one, however short the text below it.
     public static func typeChipMinWidth(typeLabel: String) -> Double {
-        typeBadgeDiameter + typeBadgeGap + uppercaseLabelWidth(typeLabel, font: typeLabelFont, letterSpacing: 0.06)
+        typeBadgeDiameter + typeBadgeGap + UppercaseLabelStyle.typeBadge.width(of: typeLabel)
             + typeChipBadgeInsets.left + typeChipBadgeInsets.right + 2 * typeChipInset
     }
 
-    public static let uppercaseLabelWeight = FontWeight.semibold
+    /// From the group's corner to the start of the label's baseline.
+    public static let groupLabelInset = VPoint(x: 14, y: 20)
     public static let circleContentWeight = FontWeight.bold
-
-    public static func uppercaseLabelWidth(_ text: String, font: VFont, letterSpacing: Double) -> Double {
-        let upper = text.uppercased()
-        return TextSizeEstimator.estimateWidth(text: upper, font: font, weight: uppercaseLabelWeight)
-            + Double(upper.count) * font.size * letterSpacing
-    }
 }

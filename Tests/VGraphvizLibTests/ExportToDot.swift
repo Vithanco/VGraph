@@ -760,17 +760,17 @@ struct DotResolvedValuesTests {
         dot.split(separator: "\n").map(String.init).first { $0.trimmingWhitespace().hasPrefix(id + " ") } ?? ""
     }
 
-    @Test("Given a node nobody gave a font, when it is laid out, then Graphviz measures it in Helvetica, DM Sans's stand-in")
-    func anUnsetFontIsMeasuredInTheStandIn() throws {
-        let dot = try DotExporter().export(graph: graph())
-        #expect(line("n1", in: dot).contains("fontname=\"Helvetica\""))
-        #expect(!dot.contains("DM Sans"), "Graphviz has no metrics for DM Sans and warns about every use of it")
+    @Test("Given a node nobody gave a font, when it is laid out, then DOT names the font it is drawn in")
+    func anUnsetFontReachesTheLayout() throws {
+        #expect(line("n1", in: try DotExporter(forLayout: true).export(graph: graph())).contains("fontname=\"DM Sans\""))
     }
 
-    @Test("Given a type that sets the default font, when its node is laid out, then the font still reaches Graphviz")
-    func aFontEqualToTheDefaultStillReachesGraphviz() throws {
+    @Test("Given DM Sans, when the graph is exported, then DOT names Helvetica, which any Graphviz can measure")
+    func anExportNamesAFontGraphvizKnows() throws {
         let typed = try graph().setting(nodeType: type, attribute: Attributes.Node.fontname(.dmSans))
-        #expect(line("n1", in: try DotExporter().export(graph: typed)).contains("fontname=\"Helvetica\""))
+        let dot = try DotExporter().export(graph: typed)
+        #expect(line("n1", in: dot).contains("fontname=\"Helvetica\""))
+        #expect(!dot.contains("DM Sans"))
     }
 
     @Test("Given a C4 person, when it is laid out, then Graphviz is asked for a box")
@@ -793,8 +793,8 @@ struct DotResolvedValuesTests {
 
     @Test("Given an edge nobody gave a font, when it is laid out, then Graphviz measures its label as it is drawn")
     func anEdgeLabelIsMeasuredAsDrawn() throws {
-        let edge = line("n1 ->", in: try DotExporter().export(graph: graph()))
-        #expect(edge.contains(" fontname=\"Helvetica\""))
+        let edge = line("n1 ->", in: try DotExporter(forLayout: true).export(graph: graph()))
+        #expect(edge.contains(" fontname=\"DM Sans\""))
         #expect(edge.contains(" fontsize=\"11.0\""))
     }
 
@@ -811,8 +811,8 @@ struct DotResolvedValuesTests {
     @Test("Given an edge with an end label, when it is laid out, then Graphviz measures that in its own, larger font")
     func anEndLabelIsMeasuredAsDrawn() throws {
         let signed = try graph().setting(edge: e1, attribute: Attributes.Edge.headLabel("+"))
-        let edge = line("n1 ->", in: try DotExporter().export(graph: signed))
-        #expect(edge.contains("labelfontname=\"Helvetica\""))
+        let edge = line("n1 ->", in: try DotExporter(forLayout: true).export(graph: signed))
+        #expect(edge.contains("labelfontname=\"DM Sans\""))
         #expect(edge.contains("labelfontsize=\"15.0\""))
     }
 
@@ -836,18 +836,6 @@ struct DotResolvedValuesTests {
         let edge = line("n1 ->", in: try DotExporter().export(graph: wrapped))
         #expect(edge.contains(" label=\"" + label.replacingOccurrences(of: "\"", with: "\\\"") + "\""), "\(edge)")
         #expect(!edge.contains("makes payments"))
-    }
-
-    @Test(
-        "Given a wrapped edge label in Japanese, when it is laid out, then spaces make up for what Graphviz measures too little",
-        arguments: [(LayoutDirection.topToBottom, "   口座残高   "), (.leftToRight, #"\n 口座残高 "#)])
-    func aJapaneseEdgeLabelGetsItsWidth(direction: LayoutDirection, label: String) throws {
-        let wrapped = try graph()
-            .setting(graphAttribute: Attributes.Group.layoutDirection(direction))
-            .setting(edge: e1, attribute: Attributes.Edge.label("口座残高"))
-            .setting(edge: e1, attribute: Attributes.Edge.wrappedText(["口座残高"]))
-        let edge = line("n1 ->", in: try DotExporter().export(graph: wrapped))
-        #expect(edge.contains(" label=\"\(label)\""), "\(edge)")
     }
 
     @Test("Given an edge that is not to constrain ranks, when it is laid out, then Graphviz is told")

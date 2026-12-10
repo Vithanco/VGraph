@@ -71,12 +71,11 @@ extension NodeStyleLayout {
             // Underestimated, a sibling slot (a pill badge to the right) ends up
             // underneath the last few letters.
             return VSize(
-                width: NodeStyleConstants.uppercaseLabelWidth(text, font: font, letterSpacing: 0.07),
+                width: UppercaseLabelStyle.typeLabel(font: font).width(of: text),
                 height: NodeStyleConstants.typeLabelRowHeight)
 
         case .typeBadge(_, let label, _):
-            let labelWidth = NodeStyleConstants.uppercaseLabelWidth(
-                label, font: NodeStyleConstants.typeLabelFont, letterSpacing: 0.06)
+            let labelWidth = UppercaseLabelStyle.typeBadge.width(of: label)
             return VSize(
                 width: NodeStyleConstants.typeBadgeDiameter + NodeStyleConstants.typeBadgeGap + labelWidth,
                 height: NodeStyleConstants.typeLabelRowHeight)

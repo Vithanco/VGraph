@@ -40,55 +40,6 @@ struct TextWrappingTest {
         #expect(words.isEmpty)
     }
 
-    @Test
-    func splitTextIntoOneLineReturnsSameText() {
-        let text = "What should we do"
-        let lines = TextWrapping.splitText(text, numberOfLines: 1, font: Self.unitFont)
-
-        #expect(lines == ["What should we do"])
-    }
-
-    @Test
-    func splitTextIntoTwoLines() {
-        let lines = TextWrapping.splitText("What should we do about this important issue", numberOfLines: 2, font: Self.unitFont)
-
-        #expect(lines == ["What should we do about", "this important issue"])
-    }
-
-    @Test(
-        "Three lines are as even as the words allow",
-        arguments: [
-            (
-                "What should we do about this important issue",
-                ["What should we", "do about this", "important issue"]
-            ),
-            (
-                "The quick brown fox jumps over the lazy dog",
-                ["The quick brown", "fox jumps over", "the lazy dog"]
-            ),
-        ])
-    func splitTextIntoThreeLines(text: String, expected: [String]) {
-        #expect(TextWrapping.splitText(text, numberOfLines: 3, font: Self.unitFont) == expected)
-    }
-
-    @Test
-    func splitTextWithMoreLinesThanWords() {
-        let text = "Hello world"
-        let lines = TextWrapping.splitText(text, numberOfLines: 5, font: Self.unitFont)
-
-        // Should return one word per line (max 2 lines)
-        #expect(lines.count == 2)
-        #expect(lines == ["Hello", "world"])
-    }
-
-    @Test
-    func splitEmptyTextReturnsEmptyArray() {
-        let text = "   "
-        let lines = TextWrapping.splitText(text, numberOfLines: 2, font: Self.unitFont)
-
-        #expect(lines.isEmpty)
-    }
-
     /// Two lines are the fewest that fit, but three give the smaller block:
     /// 15 characters × 3 lines against 23 × 2.
     @Test
@@ -100,6 +51,14 @@ struct TextWrappingTest {
         )
 
         #expect(result == ["What should we", "do about this", "important issue"])
+    }
+
+    @Test
+    func linesAreAsEvenAsTheWordsAllow() {
+        let result = TextWrapping.findOptimalLineBreaks(
+            "The quick brown fox jumps over the lazy dog", font: Self.unitFont, maxWidth: 9.5)
+
+        #expect(result == ["The quick brown", "fox jumps over", "the lazy dog"])
     }
 
     @Test
@@ -228,10 +187,12 @@ struct TextWrappingTest {
         #expect(result == expected)
     }
 
+    /// The first line has room for an "illi", and by character count would get one.
     @Test
     func linesAreEvenedByTheirWidth() {
-        let lines = TextWrapping.splitText("MMMM MMMM illi illi illi illi", numberOfLines: 2, font: VFont(family: .dmSans, size: 10))
-        #expect(lines == ["MMMM MMMM", "illi illi illi illi"])
+        let lines = TextWrapping.findOptimalLineBreaks(
+            "MMMMMMMM illi illi illi illi", font: VFont(family: .dmSans, size: 10), maxWidth: 100)
+        #expect(lines == ["MMMMMMMM", "illi illi illi illi"])
     }
 
     /// Two lines would be narrower than half, but a single line is also less than half as high.

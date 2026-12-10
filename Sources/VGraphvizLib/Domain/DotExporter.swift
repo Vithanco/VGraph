@@ -62,7 +62,12 @@ public struct DotExporter: ForExportAGraph {
         Attributes.Group.fontname.id: "Times-Roman",
     ]
 
-    public init() {}
+    private let forLayout: Bool
+
+    /// Any other Graphviz cannot ask `LabelWidths`, so it needs fonts it knows.
+    public init(forLayout: Bool = false) {
+        self.forLayout = forLayout
+    }
 
     /// The values set along the element's chain, then any other translated
     /// value whose resolution Graphviz would not assume. Display values are
@@ -95,8 +100,8 @@ public struct DotExporter: ForExportAGraph {
 
     /// Pad a label string with an extra `\n` on the side facing the graph content,
     /// so Graphviz allocates an extra line of vertical space between the label and nodes.
-    private func paddedLabel(_ label: String, labelloc: String, family: FontFamily) -> String {
-        let escaped = escapeQuotesOnly(Self.filledOut(label, family: family))
+    private func paddedLabel(_ label: String, labelloc: String) -> String {
+        let escaped = escapeQuotesOnly(label)
         guard labelloc == "t" else {
             return "\\n\(escaped)"  // padding above → pushes nodes away
         }
@@ -111,7 +116,7 @@ public struct DotExporter: ForExportAGraph {
                 continue
             }
 
-            let escapedValue = escapeQuotesOnly(Self.graphvizSpelling(name: graphvizName, value: value))
+            let escapedValue = escapeQuotesOnly(graphvizSpelling(name: graphvizName, value: value))
             result += "\t\t\(graphvizName)=\"\(escapedValue)\";\n"
         }
 
@@ -148,8 +153,7 @@ public struct DotExporter: ForExportAGraph {
         if !graphName.isEmpty {
             let attrs = graph.graphAttributes()
             let labelloc = attrs[Attributes.Group.labelLocation.id] ?? "b"
-            let label = paddedLabel(graphName, labelloc: labelloc, family: graph.font(of: Group.root).family)
-            dotFile += "\tlabel=\"\(label)\";\n"
+            dotFile += "\tlabel=\"\(paddedLabel(graphName, labelloc: labelloc))\";\n"
         }
 
         if !graphAttrs.isEmpty {
@@ -193,6 +197,7 @@ public struct DotExporter: ForExportAGraph {
                 if graph.isDetailed(group), let label = graph.label(of: .group(group)) {
                     explicit[Attributes.Group.label.id] = label
                 }
+                if forLayout { explicit[Attributes.Group.fontname.id] = LabelWidths.groupLabelFontName }
                 let attributes = translated(explicit, target: .group, graph: graph) {
                     try? graph.get(group: group, attribute: $0)
                 }
@@ -224,9 +229,8 @@ public struct DotExporter: ForExportAGraph {
             try? graph.get(node: node, attribute: $0)
         }
         // Graphviz is told each node's size (`fixedsize`), so the text cannot change
-        // where the node goes. It would only be measured with Times metrics, and
-        // warn ("size too small for label") when that guess exceeds the box we
-        // computed, as it does for a junctor whose label is its id.
+        // where the node goes. Graphviz would only warn ("size too small for label")
+        // where it exceeds the box, as it does for a junctor whose label is its id.
         if attributes.contains(where: { $0.0 == Attributes.Node.fixedsize.id && $0.1 == "true" }) {
             attributes = attributes.map { $0.0 == Attributes.Node.wrappedText.id ? ($0.0, "") : $0 }
         }
@@ -254,7 +258,7 @@ public struct DotExporter: ForExportAGraph {
             try? graph.get(edge: edge.id, attribute: $0)
         }
         if let lines = explicit[Attributes.Edge.wrappedText.id].flatMap({ try? [String].fromString($0) }) {
-            let label = try paddedEdgeLabel(lines, family: graph.font(of: edge).family, in: graph)
+            let label = try paddedEdgeLabel(lines, in: graph)
             attributes = attributes.map { $0.0 == Attributes.Edge.label.id ? ($0.0, label) : $0 }
         }
         let base = formatAttributeContainer(attributes, definitions: graph.attributeDefinitions)
@@ -269,25 +273,14 @@ public struct DotExporter: ForExportAGraph {
     }
 
     /// Graphviz starts a label right at its line and lets the line bend into it.
-    private func paddedEdgeLabel(_ lines: [String], family: FontFamily, in graph: VGraph) throws(VError) -> String {
+    private func paddedEdgeLabel(_ lines: [String], in graph: VGraph) throws(VError) -> String {
         let direction: LayoutDirection = try graph.get(attribute: Attributes.Group.layoutDirection)
         switch direction {
         case .leftToRight, .rightToLeft:
-            return "\\n" + lines.map { Self.filledOut($0, family: family) }.joined(separator: "\\n")
+            return "\\n" + lines.joined(separator: "\\n")
         case .topToBottom, .bottomToTop:
-            return lines.map { "  " + Self.filledOut($0, family: family) + "  " }.joined(separator: "\\n")
+            return lines.map { "  " + $0 + "  " }.joined(separator: "\\n")
         }
-    }
-
-    /// Graphviz takes every byte of a non-ASCII character for a space, too little for
-    /// CJK and emoji.
-    private static func filledOut(_ line: String, family: FontFamily) -> String {
-        let unknown = line.filter { !$0.isASCII }
-        let space = TextSizeEstimator.estimateWidth(text: " ", font: VFont(family: graphvizFamily(family), size: 1))
-        let drawn = TextSizeEstimator.estimateWidth(text: unknown, font: VFont(family: family, size: 1))
-        let missing = drawn / space - Double(unknown.utf8.count)
-        let side = String(repeating: " ", count: max(0, Int((missing / 2).rounded())))
-        return side + line + side
     }
 
     /// One DOT line per array element.
@@ -339,28 +332,21 @@ public struct DotExporter: ForExportAGraph {
 
     private func formatDotAttribute(name: String, value: String) -> String {
         let needsConversion = name == "width" || name == "height"
-        let finalValue = needsConversion ? convertPointsToInches(value) : Self.graphvizSpelling(name: name, value: value)
+        let finalValue = needsConversion ? convertPointsToInches(value) : graphvizSpelling(name: name, value: value)
         return "\(name)=\"\(finalValue)\""
     }
 
     /// Values VGraph knows that Graphviz does not, spelled as the nearest thing it does.
     ///
-    /// - `DM Sans` has no Graphviz metrics, so it measured every edge label, group
-    ///   label and title with Times (0.50 of the size) and warned each time.
-    ///   Helvetica (0.55) is nearer DM Sans (0.54). Node text is unaffected, as
-    ///   nodes are sized here; the SVG still names DM Sans.
+    /// - Helvetica is nearer `DM Sans` than Times, which Graphviz would fall back to.
     /// - `person` is a C4 shape Graphviz cannot draw. It is laid out as a box.
-    private static func graphvizSpelling(name: String, value: String) -> String {
+    private func graphvizSpelling(name: String, value: String) -> String {
         switch (name, value) {
-        case ("fontname", _), ("labelfontname", _):
-            return FontFamily(rawValue: value).map { graphvizFamily($0).rawValue } ?? value
+        case ("fontname", FontFamily.dmSans.rawValue), ("labelfontname", FontFamily.dmSans.rawValue):
+            return forLayout ? value : FontFamily.helvetica.rawValue
         case ("shape", NodeShape.person.asString): return NodeShape.box.asString
         default: return value
         }
-    }
-
-    private static func graphvizFamily(_ family: FontFamily) -> FontFamily {
-        family == .dmSans ? .helvetica : family
     }
 
     private func collectAlignGroups(graph: VGraph) throws(VError) -> [String: [Node]] {

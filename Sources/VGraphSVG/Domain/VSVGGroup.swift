@@ -69,9 +69,9 @@ public enum VSVGGroup {
 
             content.append(
                 VSVGBuilder.text(
-                    at: VPoint(x: bounds.minX + labelInset.x, y: bounds.minY + labelInset.y), content: labelText,
-                    font: labelFont, color: fontColor, anchor: "start", fontWeight: NodeStyleConstants.uppercaseLabelWeight,
-                    letterSpacing: "\(labelLetterSpacingEm)em", cssClass: SVGElementId.groupLabelClass))
+                    at: bounds.origin + inset, content: labelText,
+                    font: style.font, color: fontColor, anchor: "start", fontWeight: UppercaseLabelStyle.weight,
+                    letterSpacing: style.svgLetterSpacing, cssClass: SVGElementId.groupLabelClass))
         }
 
         // Before the children, so a member drawn later can overlap it.
@@ -91,27 +91,26 @@ public enum VSVGGroup {
 
     // MARK: - Label geometry
 
-    // The label is drawn here, not at Graphviz's label position, so anything
-    // that must keep clear of it (the watermark) asks `labelRect`.
-    private static let labelFont = VFont(family: .dmSans, size: 11)
-    private static let labelInset = VPoint(x: 14, y: 20)
-    private static let labelLetterSpacingEm = 0.07
+    private static let style = UppercaseLabelStyle.groupLabel
+    private static let inset = NodeStyleConstants.groupLabelInset
 
     private static func drawnLabel(of group: Group, in graph: VGraph) -> String? {
         guard let text = graph.label(of: .group(group)), !text.isEmpty else { return nil }
         return text.uppercased()
     }
 
+    /// The label is drawn here, not at Graphviz's label position, so anything
+    /// that must keep clear of it (the watermark) asks this.
     /// `nil` when the group draws no label.
     static func labelRect(of group: Group, in graph: VGraph) -> VRect? {
         guard let text = drawnLabel(of: group, in: graph),
             let bounds = try? graph.get(group: group, attribute: Attributes.Group.layoutedBounds),
             bounds != VRect.zero
         else { return nil }
-        let baseline = bounds.minY + labelInset.y
+        let baseline = bounds.minY + inset.y
         return VRect(
-            x: bounds.minX + labelInset.x, y: baseline - labelFont.size,
-            width: NodeStyleConstants.uppercaseLabelWidth(text, font: labelFont, letterSpacing: labelLetterSpacingEm),
-            height: labelFont.size * 1.3)
+            x: bounds.minX + inset.x, y: baseline - style.font.size,
+            width: style.width(of: text),
+            height: style.font.size * 1.3)
     }
 }

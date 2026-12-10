@@ -69,7 +69,7 @@ public enum VSVGEdge {
     static func renderEdgeEndLabel(_ label: LabelData?, darkMode: Bool) -> VSVGNode {
         guard let label else { return .empty }
         return VSVGBuilder.text(
-            at: label.position, content: label.text, font: SVGRenderQueries.endLabelFont,
+            at: label.position, content: label.text, font: Attributes.Edge.endLabelFont,
             color: SemanticColor.edgeBold.resolve(darkMode: darkMode), anchor: "middle",
             fontWeight: SVGRenderQueries.endLabelWeight)
     }

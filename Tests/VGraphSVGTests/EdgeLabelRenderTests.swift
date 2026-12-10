@@ -63,9 +63,10 @@ struct EdgeLabelRenderTests {
             try #require(!lines.isEmpty)
             let centre = try #require(layout.label).position
             let font = graph.font(of: edge)
+            let lineHeight = TextSizeEstimator.lineHeight(lineCount: lines.count, font: font)
             let boxes = lines.enumerated().map { index, line in
                 let width = TextSizeEstimator.estimateWidth(text: line, font: font)
-                let middle = centre.y + (Double(index) - Double(lines.count - 1) / 2) * font.size * 1.2
+                let middle = centre.y + (Double(index) - Double(lines.count - 1) / 2) * lineHeight
                 return VRect(x: centre.x - width / 2, y: middle - font.size / 2, width: width, height: font.size)
             }
             let crossed = curve(layout.splinePoints).contains { point in

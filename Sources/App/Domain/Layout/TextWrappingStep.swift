@@ -8,7 +8,8 @@ extension DisplayPipeline {
     /// One rule for nodes and edges: Graphviz lays an edge label out as a node of its own.
     public static var applyTextWrapping: TransformStep {
         TransformStep(.applyTextWrapping) { (graph: VGraph) throws(VError) in
-            let maxWidth: Double = (try? graph.get(attribute: Attributes.Group.maxNodeWidth)) ?? 300.0
+            let maxWidth =
+                (try? graph.get(attribute: Attributes.Group.maxNodeWidth)) ?? Attributes.Group.maxNodeWidth.defaultValue
             var result = graph
             for node in graph.nodes {
                 let label = (try? graph.get(node: node, attribute: Attributes.Node.label)) ?? ""

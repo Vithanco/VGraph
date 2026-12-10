@@ -19,6 +19,6 @@ extension VGraphApplication {
     public func dotForLayout(_ input: String) throws(VError) -> String {
         let graph = try parseGraph(input)
         let prepared = try TransformStep.pipeline(DisplayPipeline.preLayoutSteps)(graph)
-        return try DotExporter().export(graph: prepared)
+        return try DotExporter(forLayout: true).export(graph: prepared)
     }
 }

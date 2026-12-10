@@ -21,6 +21,13 @@ func drawnPosition(of content: String, in svg: String) throws -> VPoint {
     try #require(drawnPositions(of: content, in: svg).first)
 }
 
+func viewBox(of svg: String) throws -> VRect {
+    let values = try #require(svg.firstMatch(of: #/viewBox="([^"]*)"/#)).output.1
+        .split(separator: " ").compactMap { Double($0) }
+    try #require(values.count == 4)
+    return VRect(x: values[0], y: values[1], width: values[2], height: values[3])
+}
+
 /// The ink of a one-character end label: centred on x, standing on the
 /// baseline at y, as tall as DM Sans's capitals (0.7 em of 15px).
 func signGlyphs(at baseline: VPoint) -> VRect {

@@ -85,7 +85,7 @@ public struct TextWrapping {
         let ends: [Int]
         let hasCutWords: Bool
 
-        init(_ text: String, family: FontFamily, maxWidth: Double = .infinity) {
+        init(_ text: String, family: FontFamily, maxWidth: Double) {
             let (tokens, softBreaks) = TextWrapping.tokenizeForWrapping(text)
             let space = TextSizeEstimator.thousandthsOfEm(" ", family: family)
             var words: [String] = []
@@ -129,8 +129,7 @@ public struct TextWrapping {
         }
 
         /// Algorithm from: https://stackoverflow.com/questions/5059956/algorithm-to-divide-text-into-3-evenly-sized-groups
-        func evenLines(_ numberOfLines: Int) -> [Range<Int>] {
-            let lineCount = min(numberOfLines, words.count)
+        func evenLines(_ lineCount: Int) -> [Range<Int>] {
             let space = gaps.max() ?? 0
             let idealWidth = Double(ends[words.count] - (lineCount - 1) * space) / Double(lineCount)
 
@@ -169,13 +168,6 @@ public struct TextWrapping {
             }
             return lines.reversed()
         }
-    }
-
-    static func splitText(_ text: String, numberOfLines: Int, font: VFont) -> [String] {
-        assert(numberOfLines > 0)
-        let measured = MeasuredWords(text, family: font.family)
-        guard !measured.words.isEmpty else { return [] }
-        return measured.evenLines(numberOfLines).map { measured.text($0) }
     }
 
     public static func findOptimalLineBreaks(_ text: String, font: VFont, maxWidth: Double) -> [String] {

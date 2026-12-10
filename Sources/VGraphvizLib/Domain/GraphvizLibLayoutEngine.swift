@@ -47,7 +47,7 @@ public struct GraphvizLibLayoutEngine<Logger: ForLogMessages>: ForLayoutAGraph {
     /// port (`ForLayoutAGraph`) is stated at the graph level, so callers never
     /// see the interchange format.
     public func layout(graph: VGraph) throws(VError) -> VGraph {
-        let dotSource = try DotExporter().export(graph: graph)
+        let dotSource = try DotExporter(forLayout: true).export(graph: graph)
         logger.debug("[GraphvizLibLayoutEngine] === DOT Output ===")
         logger.debug(dotSource)
 
@@ -97,11 +97,11 @@ public struct GraphvizLibLayoutEngine<Logger: ForLogMessages>: ForLayoutAGraph {
         }
         defer { agclose(graph) }
 
-        let layoutResult = gvLayout(gblGVContext, graph, engine)
+        let layoutResult = gvLayout(measuringGVContext, graph, engine)
         guard layoutResult == 0 else {
             throw VError.externalError("Graphviz layout failed with code \(layoutResult)")
         }
-        defer { gvFreeLayout(gblGVContext, graph) }
+        defer { gvFreeLayout(measuringGVContext, graph) }
 
         let bb = gd_bb(graph)
         let graphHeight = bb.UR.y

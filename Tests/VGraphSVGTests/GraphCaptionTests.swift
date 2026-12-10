@@ -28,15 +28,14 @@ struct GraphCaptionTests {
     func aWideCaptionIsNotClipped() throws {
         let caption = "顧客満足度を向上させるための新しい取り組みについての検討資料と今後の予定"
         let svg = try VGraphTestApp().renderGraph("vgraph g: C4 \"\(caption)\" { node a: Person \"A\"; }").rendered
-        let box = try #require(svg.firstMatch(of: #/viewBox="([-0-9.]+) [-0-9.]+ ([-0-9.]+) /#)).output
-        let (left, width) = (try #require(Double(box.1)), try #require(Double(box.2)))
+        let box = try viewBox(of: svg)
         let text = try #require(
             svg.matches(of: #/<text x="([-0-9.]+)"[^>]*font-size="([0-9.]+)"[^>]*>([^<]*)</text>/#)
                 .first { $0.output.3 == caption }
         ).output
         let (centre, size) = (try #require(Double(text.1)), try #require(Double(text.2)))
         let half = size * Double(caption.count) / 2
-        #expect(centre - half >= left && centre + half <= left + width)
+        #expect(centre - half >= box.minX && centre + half <= box.maxX)
     }
 
     @Test("Given a caption below the diagram, then it is drawn on the lower line of its two-line block")
@@ -69,10 +68,8 @@ struct GraphCaptionTests {
             }
             """
         ).rendered
-        let viewBox = try #require(svg.firstMatch(of: #/viewBox="([-0-9.]+) ([-0-9.]+) ([-0-9.]+) ([-0-9.]+)"/#))
-        let bottom = try #require(Double(viewBox.output.2)) + #require(Double(viewBox.output.4))
         let margin = 20.0
-        let space = bottom - (try baseline(of: svg, caption: "Should we ship?"))
+        let space = try viewBox(of: svg).maxY - baseline(of: svg, caption: "Should we ship?")
         #expect(space < margin + 10, "space below the caption's baseline: \(space), margin: \(margin)")
     }
 }

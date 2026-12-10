@@ -20,6 +20,10 @@ extension FontFamily {
     }
 }
 
+extension UppercaseLabelStyle {
+    var svgLetterSpacing: String { "\(letterSpacingEm)em" }
+}
+
 extension FontWeight {
     var svgValue: String {
         switch self {

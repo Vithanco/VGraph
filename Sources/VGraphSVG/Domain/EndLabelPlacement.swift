@@ -6,17 +6,16 @@ import VGraph
 
 extension SVGRenderQueries {
 
-    static let endLabelFont = Attributes.Edge.endLabelFont
     static let endLabelWeight = FontWeight.bold
 
     /// DM Sans's capitals stand 0.7 em tall.
-    private static let endLabelCapHeight = endLabelFont.size * 0.7
+    private static let endLabelCapHeight = Attributes.Edge.endLabelFont.size * 0.7
     private static let endLabelMargin = 3.0
     private static let slideStep = 1.0
     private static let piecesPerCurve = 32
 
     static func endLabelRect(_ label: LabelData) -> VRect {
-        let width = TextSizeEstimator.estimateWidth(text: label.text, font: endLabelFont, weight: endLabelWeight)
+        let width = TextSizeEstimator.estimateWidth(text: label.text, font: Attributes.Edge.endLabelFont, weight: endLabelWeight)
         return VRect(
             x: label.position.x - width / 2 - endLabelMargin, y: label.position.y - endLabelCapHeight - endLabelMargin,
             width: width + 2 * endLabelMargin, height: endLabelCapHeight + 2 * endLabelMargin)

@@ -31,22 +31,19 @@ fails if it was forgotten.
 `FontFamily.default` is DM Sans. It is the one family that is neither web-safe
 nor known to Graphviz, which is deliberate but has consequences:
 
-- **Graphviz doesn't know it**, and warns on every use that it is falling back
-  to Times metrics. So the DOT sent for layout names Helvetica (`DotExporter`,
-  `graphvizSpelling`): its 0.55 is closer to DM Sans's 0.54 than Times' 0.50.
-  Node text is unaffected: every node carries `fixedsize` with a width and
-  height computed here, and its label is left empty in that DOT since Graphviz
-  could only mis-measure it. What Graphviz sizes itself — edge labels, group
-  labels and the graph title — it sizes with Helvetica metrics. The SVG still
-  names DM Sans. What remains is a warning for each non-ASCII character in
-  those labels, which Graphviz measures byte by byte: too narrow for CJK and
-  emoji, so edge labels and the title are filled out with spaces.
+- **Graphviz has no widths for it**, and for other families only ASCII ones. Nodes
+  are unaffected: each carries `fixedsize` with a width and height computed here.
+  A label outside a node cannot be given a size (that takes an HTML label, and our
+  Graphviz is built without the XML parser), so Graphviz asks VGraph how wide each
+  line is, through its text layout plugin hook (`LabelWidths`). `vgraph dot` is for
+  other people's Graphviz, which cannot ask, so it names Helvetica instead.
+- **A group label is drawn in one style whatever the group's font**
+  (`UppercaseLabelStyle.groupLabel`), so DOT for layout names that style as if it were a font.
+  Only its width comes from there: the group's font size still sets the height kept
+  free for it.
 - **An edge label is wrapped like a node's text**, to the same `maxNodeWidth`,
-  because Graphviz lays it out as a node of its own. It cannot be given a size as
-  a node is (that takes an HTML label, and our Graphviz is built without the XML
-  parser), so it gets the lines to measure, in the font they are drawn in. That
-  fits closely enough for the edge to run into its own label, hence the padding
-  in `DotExporter`.
+  because Graphviz lays it out as a node of its own. Its size fits closely enough
+  for the edge to run into its own label, hence the padding in `DotExporter`.
 - **Getting it to a renderer is a delivery problem.** Browsers fetch it via the
   `@import` in `SVGBuilder.dmSansFontImportCSS()`. Rasterisers cannot — see
   `fonts/README.md` for what they need instead and why.

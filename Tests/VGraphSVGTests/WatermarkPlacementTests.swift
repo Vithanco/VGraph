@@ -47,13 +47,6 @@ struct WatermarkPlacementTests {
             width: try #require(number("width", in: tag)), height: try #require(number("height", in: tag)))
     }
 
-    func viewBox(of svg: String) throws -> VRect {
-        let values = try #require(firstMatch("viewBox=\"([^\"]*)\"", in: svg))
-            .split(separator: " ").compactMap { Double($0) }
-        try #require(values.count == 4)
-        return VRect(x: values[0], y: values[1], width: values[2], height: values[3])
-    }
-
     func firstMatch(_ pattern: String, in text: String) -> String? {
         let regex = try! NSRegularExpression(pattern: pattern)
         guard let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) else { return nil }
