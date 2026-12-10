@@ -2,6 +2,10 @@ Write tests before fixing problems or implementing features.
 
 Work on the current checked-out branch, not on worktrees.
 
+A change that people who draw with VGraph or build on it would notice gets one
+unwrapped line under `## Unreleased` in `CHANGELOG.md`, in the same commit and
+in their words.
+
 Keep documentation minimal and focused on *why*. Don't repeat what the code
 already says. Anything worth keeping goes in `/docs` and stays updated.
 

@@ -62,6 +62,8 @@ changed and why in the body when it is not obvious. Keep each commit to one idea
 
 - One topic per pull request, with the tests that cover it.
 - Link the issue it closes, and say what you ran.
+- If people who use VGraph would notice the change, a line for them under
+  `## Unreleased` in [CHANGELOG.md](CHANGELOG.md).
 - Maintainers merge with a merge commit, so the branch history stays visible.
 
 ## Releases

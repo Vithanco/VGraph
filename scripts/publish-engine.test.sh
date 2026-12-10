@@ -16,6 +16,7 @@ cat > "$ROOT/bin/gh" <<'EOF'
 #!/usr/bin/env bash
 echo "gh $*" >> "$CALLS"
 [ "$1 $2" = "release view" ] && { [ -n "${GH_RELEASED:-}" ]; exit; }
+case " $* " in *" --notes-file - "*) cat > "$CALLS.notes" ;; esac
 exit 0
 EOF
 cat > "$ROOT/bin/npm" <<'EOF'
@@ -39,6 +40,8 @@ given_release_commit() { # in a fresh clone WORK whose origin holds the release 
     git -C "$WORK/clone" commit -q --allow-empty -m "chore: release engine 1.3.0"
     git -C "$WORK/clone" push -q origin main
     echo package > "$WORK/vithanco-vgraph-1.3.0.tgz"
+    export CHANGELOG_FILE="$WORK/CHANGELOG.md"
+    printf '%s\n' "## Unreleased" "" "## 1.3.0" "" "- Wider." "" "## 1.2.0" "" "- Older." > "$CHANGELOG_FILE"
 }
 publish() { (cd "$WORK/clone" && "$REPO_ROOT/scripts/publish-engine.sh" 1.3.0 "$WORK/vithanco-vgraph-1.3.0.tgz") >"$WORK/log" 2>&1; }
 on_origin() { git -C "$WORK/clone" ls-remote --exit-code --tags origin refs/tags/1.3.0 >/dev/null 2>&1; }
@@ -51,6 +54,15 @@ publish || fail "a first publish failed: $(cat "$WORK/log")"
 on_origin || fail "the tag did not reach origin"
 called "gh release create 1.3.0 .*vithanco-vgraph-1.3.0.tgz" || fail "no GitHub release with the tarball: $(cat "$CALLS")"
 called "npm publish .*vithanco-vgraph-1.3.0.tgz" || fail "npm did not get the tarball: $(cat "$CALLS")"
+[ "$(cat "$CALLS.notes" 2>/dev/null)" = "- Wider." ] || fail "the GitHub release does not carry 1.3.0's changelog entries: $(cat "$CALLS")"
+
+# Given no changelog entries for the version, when published, then nothing is made.
+given_release_commit
+printf '%s\n' "## Unreleased" "" "- Wider." > "$CHANGELOG_FILE"
+publish && fail "published a version the changelog does not describe"
+on_origin && fail "tagged a version the changelog does not describe"
+called "gh release create" && fail "made a GitHub release without notes"
+called "npm publish" && fail "published to npm without notes"
 
 # Given a tag made locally whose push failed, when re-run, then the tag is pushed
 # and publishing goes on.

@@ -80,6 +80,7 @@ test filter='': build
     ./scripts/doctor-sdk.test.sh
     ./scripts/embedded-unicode.test.sh
     ./scripts/engine-version.test.sh
+    ./scripts/changelog.test.sh
     ./scripts/stage-npm-package.test.sh
     ./scripts/publish-engine.test.sh
     ./scripts/codeowners.test.sh
@@ -152,8 +153,9 @@ release version='': _require-maintainer _require-vgraph-main
     if [ "$(./scripts/engine-version.sh current)" = "$V" ]; then
         echo "· main already carries $V"
     else
+        ./scripts/changelog.sh release "$V"
         ./scripts/engine-version.sh set "$V"
-        git add Sources/VGraph/Domain/Identity/EngineVersion.swift
+        git add CHANGELOG.md Sources/VGraph/Domain/Identity/EngineVersion.swift
         git commit -q -m "chore: release engine $V"
         git push -q origin main
         echo "✓ main carries $V."

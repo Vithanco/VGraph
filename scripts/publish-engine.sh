@@ -5,6 +5,7 @@
 set -euo pipefail
 V=$1
 TGZ=$2
+NOTES=$("$(dirname "$0")/changelog.sh" notes "$V")
 # --exit-code answers 2 for "no such tag"; anything else means origin was not reached.
 REMOTE=0
 git ls-remote --exit-code --tags origin "refs/tags/$V" >/dev/null || REMOTE=$?
@@ -27,7 +28,7 @@ esac
 if gh release view "$V" >/dev/null 2>&1; then
     echo "· GitHub release $V exists"
 else
-    gh release create "$V" --verify-tag --title "$V" --generate-notes "$TGZ"
+    gh release create "$V" --verify-tag --title "$V" --notes-file - "$TGZ" <<< "$NOTES"
 fi
 if [ "$(npm view "@vithanco/vgraph@$V" version 2>/dev/null)" = "$V" ]; then
     echo "· @vithanco/vgraph@$V is on npm"
