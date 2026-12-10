@@ -5,6 +5,8 @@ What changes for people who draw with VGraph or build on it. Versions up to
 
 ## Unreleased
 
+## 1.4.0
+
 - Long edge labels wrap like the text in nodes, so they no longer widen the whole diagram.
 - Edges take `fontsize` for their label, and their `fontname` takes the same fonts as a node's.
 - Boxes fit their text more closely: text is measured character by character, including emoji, symbols, Chinese and Japanese.
