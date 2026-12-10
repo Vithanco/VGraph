@@ -314,8 +314,12 @@ converter-release:
     # --build-system swiftbuild is not optional: only that one runs momc, and
     # without a compiled model the tool dies on its first document.
     echo "=== Building (release, swiftbuild) ==="
-    swift build -c release --build-system swiftbuild
+    swift build -c release --build-system swiftbuild --arch arm64 --arch x86_64
     OUT=".build/out/Products/Release"
+    for arch in arm64 x86_64; do
+        lipo "$OUT/vithanco2vgl" -verify_arch "$arch" || {
+            echo "Error: the converter was not built for $arch." >&2; exit 1; }
+    done
     test -d "$OUT/VithancoDataModel_VithancoDataModel.bundle/Contents/Resources/Document.momd" || {
         echo "Error: the Core Data model was not compiled — wrong build system?" >&2; exit 1; }
 
@@ -355,7 +359,7 @@ publish-converter: _require-maintainer converter-release
     # The ticket binds to the binary's cdhash and is served from Apple's CDN, so
     # this asks the real question — is it notarised? — rather than trusting the
     # submission's exit code. A zip cannot be stapled; only .app/.pkg/.dmg can.
-    codesign --test-requirement="=notarized" --verify --verbose=1 \
+    codesign --check-notarization --test-requirement="=notarized" --verify --verbose=1 \
         ".build/dist/vithanco2vgl/vithanco2vgl"
 
     if [ -d "{{website_dir}}" ]; then
