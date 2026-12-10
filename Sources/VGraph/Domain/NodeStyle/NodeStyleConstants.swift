@@ -56,13 +56,12 @@ public struct NodeStyleConstants {
             + typeChipBadgeInsets.left + typeChipBadgeInsets.right + 2 * typeChipInset
     }
 
-    /// The width of a label the renderer draws uppercased and letter-spaced by
-    /// `letterSpacing` em. Uppercase letters run about 20% wider than the
-    /// average-character estimate, and the spacing adds to every character.
+    public static let uppercaseLabelWeight = FontWeight.semibold
+    public static let circleContentWeight = FontWeight.bold
+
     public static func uppercaseLabelWidth(_ text: String, font: VFont, letterSpacing: Double) -> Double {
         let upper = text.uppercased()
-        let uppercaseFactor = 1.2
-        return TextSizeEstimator.estimateWidth(text: upper, font: font) * uppercaseFactor
+        return TextSizeEstimator.estimateWidth(text: upper, font: font, weight: uppercaseLabelWeight)
             + Double(upper.count) * font.size * letterSpacing
     }
 }

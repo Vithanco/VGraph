@@ -77,8 +77,7 @@ public enum VSVGNodeLayout {
 
         case .italicNodeText(let colorSem):
             let color = resolved(colorSem, darkMode: darkMode)
-            let lineHeightMultiplier = wrappedText.count == 1 ? 1.0 : 1.2
-            let lineHeight = font.size * lineHeightMultiplier
+            let lineHeight = TextSizeEstimator.lineHeight(lineCount: wrappedText.count, font: font)
             let textHeight = nodeTextSize?.height ?? (lineHeight * Double(wrappedText.count))
             let verticalOffset = (bounds.size.height - textHeight) / 2
             let lines: [VSVGNode] = wrappedText.enumerated().map { index, line in
@@ -110,7 +109,7 @@ public enum VSVGNodeLayout {
             let badgeFont = VFont(family: font.family, size: 9)
             let label = VSVGBuilder.text(
                 x: x + pillW / 2, y: y + pillH / 2 + badgeFont.size * 0.35, content: text, font: badgeFont,
-                color: textColor, anchor: "middle", fontWeight: 700)
+                color: textColor, anchor: "middle", fontWeight: .bold)
             return .fragment([rect, label])
 
         case .stackedShadow(let cornerRadius, let borderWidth, let fillSem, let borderSem, let dash):
@@ -155,8 +154,7 @@ public enum VSVGNodeLayout {
 
         case .nodeText(let colorSem):
             let color = resolved(colorSem, darkMode: darkMode)
-            let lineHeightMultiplier = wrappedText.count == 1 ? 1.0 : 1.2
-            let lineHeight = font.size * lineHeightMultiplier
+            let lineHeight = TextSizeEstimator.lineHeight(lineCount: wrappedText.count, font: font)
             let textHeight = nodeTextSize?.height ?? (lineHeight * Double(wrappedText.count))
             let verticalOffset = (bounds.size.height - textHeight) / 2
             let lines: [VSVGNode] = wrappedText.enumerated().map { index, line in
@@ -192,7 +190,7 @@ public enum VSVGNodeLayout {
             let y = bounds.origin.y + bounds.size.height * 0.72
             return VSVGBuilder.text(
                 x: x, y: y, content: text.uppercased(), font: labelFont, color: color, anchor: "start",
-                fontWeight: 600, opacity: 0.85, letterSpacing: "0.07em")
+                fontWeight: NodeStyleConstants.uppercaseLabelWeight, opacity: 0.85, letterSpacing: "0.07em")
 
         case .typeBadge(let icon, let typeLabel, let colorSem):
             let color = resolved(colorSem, darkMode: darkMode)
@@ -207,7 +205,7 @@ public enum VSVGNodeLayout {
             let labelY = bounds.origin.y + bounds.size.height / 2 + labelFont.size * 0.38
             let labelText = VSVGBuilder.text(
                 x: labelX, y: labelY, content: typeLabel.uppercased(), font: labelFont, color: color,
-                anchor: "start", fontWeight: 600, letterSpacing: "0.06em")
+                anchor: "start", fontWeight: NodeStyleConstants.uppercaseLabelWeight, letterSpacing: "0.06em")
             return .fragment([circle, iconNode, labelText])
 
         case .circleContent(let content, let font, let colorSem):
@@ -221,7 +219,8 @@ public enum VSVGNodeLayout {
             case .text(let text):
                 let y = bounds.origin.y + bounds.size.height / 2 + font.size * 0.35
                 return VSVGBuilder.text(
-                    x: x, y: y, content: text, font: font, color: color, anchor: "middle", fontWeight: 700)
+                    x: x, y: y, content: text, font: font, color: color, anchor: "middle",
+                    fontWeight: NodeStyleConstants.circleContentWeight)
             }
         }
     }

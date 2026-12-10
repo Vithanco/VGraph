@@ -50,157 +50,159 @@ public struct TextWrapping {
         return (tokens, softBreakBefore)
     }
 
-    /// Join one line, omitting the inter-token space where `softBreakBefore` is set.
-    private static func joinLine(
-        tokens: ArraySlice<String>, softBreakBefore: ArraySlice<Bool>
-    ) -> String {
-        zip(tokens, softBreakBefore).enumerated().map { index, entry in
-            let (token, isSoft) = entry
-            return index == 0 || isSoft ? token : " " + token
-        }.joined()
-    }
-
-    /// This algorithm minimizes the variance in line lengths by:
-    /// 1. Calculating cumulative word widths
-    /// 2. Computing an ideal line width (total width / number of lines)
-    /// 3. Using dynamic programming to find the distribution that minimizes squared differences
-    ///
-    ///
-    /// Algorithm from: https://stackoverflow.com/questions/5059956/algorithm-to-divide-text-into-3-evenly-sized-groups
-    public static func splitText(_ text: String, numberOfLines: Int) -> [String] {
-        if text.trimmingWhitespace().isEmpty {
-            return []
-        }
-        assert(numberOfLines > 0)
-
-        let (words, softBreakBefore) = tokenizeForWrapping(text)
-        let lineCount = min(numberOfLines, words.count)
-        assert(lineCount > 0)
-
-        // Prefix sums: characters in words[0..<k], and gaps before them — 1 for a
-        // hard break, 0 for a soft one or for the first word.
-        let charactersBefore = words.reduce(into: [0]) { sums, word in sums.append(sums[sums.count - 1] + word.count) }
-        let gapsBefore = words.indices.reduce(into: [0]) { sums, index in
-            sums.append(sums[sums.count - 1] + ((index == 0 || softBreakBefore[index]) ? 0 : 1))
-        }
-        let totalWidth = charactersBefore[words.count] + gapsBefore[words.count]
-        let idealLineWidth = Float(totalWidth - (lineCount - 1)) / Float(lineCount)
-
-        /// Squared distance from the ideal width for one line holding words[first..<end].
-        func cost(_ first: Int, _ end: Int) -> Float {
-            let gapsInLine = end > first ? gapsBefore[end] - gapsBefore[first + 1] : 0
-            let remainingWidth = idealLineWidth - Float(gapsInLine + charactersBefore[end] - charactersBefore[first])
-            return remainingWidth * remainingWidth
-        }
-
-        // best[lines][end]: the least cost of putting words[0..<end] on that many
-        // lines, and where the last of them starts.
-        typealias Split = (cost: Float, lastLineStart: Int)
-        let noLines: [Split] = [(0, -1)] + words.map { _ in (Float.infinity, -1) }
-        let best = (0..<lineCount).reduce(into: [noLines]) { table, previousLines in
-            table.append(
-                (0...words.count).map { end in
-                    (0..<end).reduce((cost: table[previousLines][0].cost + cost(0, end), lastLineStart: 0)) { cheapest, start in
-                        let candidate = table[previousLines][start].cost + cost(start, end)
-                        return candidate < cheapest.cost || (candidate == cheapest.cost && start < cheapest.lastLineStart)
-                            ? (candidate, start) : cheapest
-                    }
-                })
-        }
-
-        // Walk back from the last line; an empty line (two one-letter words at the end) is skipped.
-        var lines: [String] = []
-        var end = words.count
-        for line in (1...lineCount).reversed() {
-            let start = best[line][end].lastLineStart
-            if start < end {
-                lines.append(joinLine(tokens: words[start..<end], softBreakBefore: softBreakBefore[start..<end]))
+    private static func cutUnspaced(_ word: String) -> [String] {
+        word.reduce(into: [String]()) { pieces, character in
+            if let last = pieces.last?.last, !mayBreak(between: last, and: character) {
+                pieces[pieces.count - 1].append(character)
+            } else {
+                pieces.append(String(character))
             }
-            end = start
         }
-        return Array(lines.reversed())
     }
 
-    /// This searches for the number of lines that produces the most square-like
-    /// text block by minimizing the product of width and height.
-    /// - Returns: Tuple of (optimal line count, lines array, estimated width, estimated height)
-    public static func findOptimalLineBreaks(
-        _ text: String,
-        characterWidthToHeightRatio: Double,
-        lineHeightMultiplier: Double,
-        maxWidth: Double
-    ) -> (lineCount: Int, lines: [String], width: Double, height: Double) {
+    private static func mayBreak(between last: Character, and next: Character) -> Bool {
+        (isUnspaced(last) || isUnspaced(next)) && !neverEndsALine.contains(last) && !neverStartsALine.contains(next)
+    }
 
-        let (tokens, softBreakBefore) = tokenizeForWrapping(text)
-        let wordCount = tokens.count
-        if wordCount == 0 {
-            return (0, [], 0, 0)
+    /// Kana, Han characters and their punctuation.
+    private static func isUnspaced(_ character: Character) -> Bool {
+        switch character.unicodeScalars.first?.value ?? 0 {
+        case 0x3000...0x30FF, 0x31F0...0x31FF, 0x3400...0x4DBF, 0x4E00...0x9FFF, 0xF900...0xFAFF, 0xFF00...0xFF9F,
+            0x20000...0x3FFFF:
+            return true
+        default: return false
+        }
+    }
+
+    private static let neverEndsALine: Set<Character> = Set("（〔［｛〈《「『【([{“‘")
+    private static let neverStartsALine: Set<Character> = Set(
+        "、。，．・：；？！ー〜～…‥）〕］｝〉》」』】々ゝゞヽヾぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ)]},.!?:;%”’")
+
+    /// Measured once, because many ways of breaking are tried.
+    private struct MeasuredWords {
+        let words: [String]
+        let gaps: [Int]
+        let ends: [Int]
+        let hasCutWords: Bool
+
+        init(_ text: String, family: FontFamily, maxWidth: Double = .infinity) {
+            let (tokens, softBreaks) = TextWrapping.tokenizeForWrapping(text)
+            let space = TextSizeEstimator.thousandthsOfEm(" ", family: family)
+            var words: [String] = []
+            var gaps: [Int] = []
+            var ends = [0]
+            func append(_ word: String, width: Int, softBreak: Bool) {
+                let gap = words.isEmpty || softBreak ? 0 : space
+                words.append(word)
+                gaps.append(gap)
+                ends.append(ends[ends.count - 1] + gap + width)
+            }
+            for (token, softBreak) in zip(tokens, softBreaks) {
+                let width = TextSizeEstimator.thousandthsOfEm(token, family: family)
+                guard Double(width) > maxWidth else {
+                    append(token, width: width, softBreak: softBreak)
+                    continue
+                }
+                for (index, piece) in TextWrapping.cutUnspaced(token).enumerated() {
+                    append(
+                        piece, width: TextSizeEstimator.thousandthsOfEm(piece, family: family),
+                        softBreak: index > 0 || softBreak)
+                }
+            }
+            hasCutWords = words.count > tokens.count
+            (self.words, self.gaps, self.ends) = (words, gaps, ends)
         }
 
-        let minLinesForWidth = greedyLineCount(
-            tokens, softBreakBefore: softBreakBefore,
-            maxCharsPerLine: Int(floor(maxWidth / characterWidthToHeightRatio)))
+        func width(_ line: Range<Int>) -> Int {
+            ends[line.upperBound] - ends[line.lowerBound] - gaps[line.lowerBound]
+        }
 
-        // Start searching around the square root of word count, but respect width constraint
+        func text(_ line: Range<Int>) -> String {
+            line.map { $0 == line.lowerBound || gaps[$0] == 0 ? words[$0] : " " + words[$0] }.joined()
+        }
+
+        func fewestLines(within maxWidth: Double) -> Int {
+            words.indices.reduce((count: 1, start: 0)) { lines, word in
+                word > lines.start && Double(width(lines.start..<word + 1)) > maxWidth
+                    ? (lines.count + 1, word) : lines
+            }.count
+        }
+
+        /// Algorithm from: https://stackoverflow.com/questions/5059956/algorithm-to-divide-text-into-3-evenly-sized-groups
+        func evenLines(_ numberOfLines: Int) -> [Range<Int>] {
+            let lineCount = min(numberOfLines, words.count)
+            let space = gaps.max() ?? 0
+            let idealWidth = Double(ends[words.count] - (lineCount - 1) * space) / Double(lineCount)
+
+            func cost(_ line: Range<Int>) -> Double {
+                let remaining = idealWidth - Double(width(line))
+                return remaining * remaining
+            }
+
+            // best[lines][end]: the cheapest way to put words[0..<end] on that many lines.
+            typealias Split = (cost: Double, lastLineStart: Int)
+            let noLines: [Split] = [(0, -1)] + words.map { _ in (Double.infinity, -1) }
+            let best = (0..<lineCount).reduce(into: [noLines]) { table, previousLines in
+                let previous = table[previousLines]
+                table.append((0...words.count).map { end in cheapestSplit(endingAt: end, after: previous) })
+            }
+
+            func cheapestSplit(endingAt end: Int, after previous: [Split]) -> Split {
+                guard end > 0 else { return (previous[0].cost + cost(0..<0), 0) }
+                var cheapest: Split = (.infinity, 0)
+                for start in (0..<end).reversed() {
+                    let lineCost = cost(start..<end)
+                    // Starting earlier only makes a line wider than its share wider still.
+                    if lineCost > cheapest.cost && Double(width(start..<end)) > idealWidth { break }
+                    let candidate = previous[start].cost + lineCost
+                    if candidate <= cheapest.cost { cheapest = (candidate, start) }
+                }
+                return cheapest
+            }
+
+            var lines: [Range<Int>] = []
+            var end = words.count
+            for line in (1...lineCount).reversed() {
+                let start = best[line][end].lastLineStart
+                if start < end { lines.append(start..<end) }
+                end = start
+            }
+            return lines.reversed()
+        }
+    }
+
+    static func splitText(_ text: String, numberOfLines: Int, font: VFont) -> [String] {
+        assert(numberOfLines > 0)
+        let measured = MeasuredWords(text, family: font.family)
+        guard !measured.words.isEmpty else { return [] }
+        return measured.evenLines(numberOfLines).map { measured.text($0) }
+    }
+
+    public static func findOptimalLineBreaks(_ text: String, font: VFont, maxWidth: Double) -> [String] {
+        let maxWidth = maxWidth / font.size * 1000
+        let measured = MeasuredWords(text, family: font.family, maxWidth: maxWidth)
+        let wordCount = measured.words.count
+        guard wordCount > 0 else { return [] }
+
+        let minLinesForWidth = measured.fewestLines(within: maxWidth)
+
         let approxLines = Int(floor(sqrt(Double(wordCount))))
-        let minLines = max(minLinesForWidth, approxLines - 3)
+        let minLines = measured.hasCutWords ? minLinesForWidth : max(minLinesForWidth, approxLines - 3)
         let maxLines = max(minLines, approxLines + 5)
 
-        var bestArea = Double.infinity
-        var bestLineCount = minLines
-        var bestLines = [String]()
-        var bestWidth = 0.0
-        var bestHeight = 0.0
-
-        for numLines in minLines...min(maxLines, wordCount) {
-            let lines = splitText(text, numberOfLines: numLines)
-            let (estimatedWidth, estimatedHeight) = size(of: lines)
-
-            if estimatedWidth > maxWidth {
-                continue
-            }
-
-            let area = estimatedWidth * estimatedHeight
-
-            if area < bestArea {
-                bestArea = area
-                bestLineCount = lines.count
-                bestLines = lines
-                bestWidth = estimatedWidth
-                bestHeight = estimatedHeight
-            }
+        func width(of lines: [Range<Int>]) -> Int { lines.map { measured.width($0) }.max() ?? 0 }
+        func fits(_ lines: [Range<Int>]) -> Bool { Double(width(of: lines)) <= maxWidth }
+        func area(of lines: [Range<Int>]) -> Double {
+            Double(width(of: lines)) * TextSizeEstimator.height(lineCount: lines.count, font: font)
         }
 
-        // Safety net: if every candidate was rejected by the width filter (e.g. a single
-        // long unbreakable token exceeds maxWidth), fall back to the narrowest layout
-        // we can produce. Overflowing the bounding box is far better than silently
-        // dropping the label entirely.
-        if bestLines.isEmpty {
-            let fallbackLineCount = max(minLinesForWidth, 1)
-            let lines = splitText(text, numberOfLines: fallbackLineCount)
-            bestLineCount = lines.count
-            bestLines = lines
-            (bestWidth, bestHeight) = size(of: lines)
-        }
+        let candidates = (minLines...min(maxLines, wordCount)).lazy.map { measured.evenLines($0) }
+        // Every further line of cut text risks breaking another word.
+        let best =
+            measured.hasCutWords
+            ? candidates.first { fits($0) }
+            : candidates.filter { fits($0) }.min { area(of: $0) < area(of: $1) }
 
-        return (bestLineCount, bestLines, bestWidth, bestHeight)
-
-        /// From the lines produced: `splitText` may return fewer than it was asked for.
-        func size(of lines: [String]) -> (width: Double, height: Double) {
-            let longestLine = lines.map { $0.count }.max() ?? 0
-            return (Double(longestLine) * characterWidthToHeightRatio, Double(lines.count) * lineHeightMultiplier)
-        }
-    }
-
-    /// The fewest lines that keep every line within `maxCharsPerLine`, filling
-    /// each as far as it goes. A soft break costs no character; a hard one costs a space.
-    private static func greedyLineCount(_ tokens: [String], softBreakBefore: [Bool], maxCharsPerLine: Int) -> Int {
-        let (lines, _) = tokens.enumerated().reduce((lines: 1, currentLength: 0)) { state, entry in
-            let gap = (entry.offset > 0 && !softBreakBefore[entry.offset]) ? 1 : 0
-            let spaceNeeded = state.currentLength + gap + entry.element.count
-            guard spaceNeeded > maxCharsPerLine && state.currentLength > 0 else { return (state.lines, spaceNeeded) }
-            return (state.lines + 1, entry.element.count)
-        }
-        return lines
+        return (best ?? measured.evenLines(minLinesForWidth)).map { measured.text($0) }
     }
 }

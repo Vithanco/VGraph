@@ -78,7 +78,7 @@ struct GroupLabelRectsTests {
     /// A rect covers a drawn label when it holds the label's first and last glyph
     /// just above the baseline.
     func covers(_ rect: VRect, _ label: (x: Double, y: Double, text: String)) -> Bool {
-        let width = TextSizeEstimator.estimateWidth(text: label.text, font: VFont(family: .dmSans, size: 11))
+        let width = TextSizeEstimator.estimateWidth(text: label.text, font: VFont(family: .dmSans, size: 11), weight: .semibold)
         let first = VPoint(x: label.x + 1, y: label.y - 3)
         let last = VPoint(x: label.x + width - 1, y: label.y - 3)
         return [first, last].allSatisfy { p in

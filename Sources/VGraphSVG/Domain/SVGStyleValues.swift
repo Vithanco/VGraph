@@ -20,6 +20,17 @@ extension FontFamily {
     }
 }
 
+extension FontWeight {
+    var svgValue: String {
+        switch self {
+        case .regular: return "400"
+        case .medium: return "500"
+        case .semibold: return "600"
+        case .bold: return "700"
+        }
+    }
+}
+
 extension VFont {
     var svgName: String { family.svgName }
 }

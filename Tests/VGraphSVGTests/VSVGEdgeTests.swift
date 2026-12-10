@@ -173,8 +173,6 @@ struct VSVGEdgeTests {
         return try withLabel(lines, try withLayoutData(try makeGraph(), layout))
     }
 
-    /// Graphviz reports the middle of the space it kept for the label; a baseline
-    /// put there would leave the text above it.
     @Test("Given a label of one line or two, then it is centred on the place Graphviz kept for it")
     func labelLinesAreCentredOnTheirPlace() throws {
         let centre = VPoint(x: 15, y: 50)

@@ -55,18 +55,15 @@ public enum VSVGEdge {
     /// Graphviz is asked only where the label goes: its text comes back padded.
     static func renderEdgeLabel(of edge: Edge, centredAt centre: VPoint?, in graph: VGraph, darkMode: Bool) -> VSVGNode {
         guard let centre, let lines = try? graph.get(edge: edge.id, attribute: Attributes.Edge.wrappedText),
-            let first = lines.first
+            !lines.isEmpty
         else { return .empty }
         let font = graph.font(of: edge)
-        let color = SemanticColor.ink2.resolve(darkMode: darkMode)
-        let lineHeight = font.size * 1.2
+        let lineHeight = TextSizeEstimator.lineHeight(lineCount: lines.count, font: font)
         let baseline = VPoint(
             x: centre.x, y: centre.y - lineHeight * Double(lines.count - 1) / 2 + font.size * 0.35)
-        guard lines.count > 1 else {
-            return VSVGBuilder.text(at: baseline, content: first, font: font, color: color, fontStyle: "italic")
-        }
         return VSVGBuilder.multilineText(
-            at: baseline, lines: lines, font: font, color: color, lineHeight: lineHeight, fontStyle: "italic")
+            at: baseline, lines: lines, font: font, color: SemanticColor.ink2.resolve(darkMode: darkMode),
+            lineHeight: lineHeight, fontStyle: "italic")
     }
 
     static func renderEdgeEndLabel(_ label: LabelData?, darkMode: Bool) -> VSVGNode {
@@ -74,7 +71,7 @@ public enum VSVGEdge {
         return VSVGBuilder.text(
             at: label.position, content: label.text, font: SVGRenderQueries.endLabelFont,
             color: SemanticColor.edgeBold.resolve(darkMode: darkMode), anchor: "middle",
-            fontWeight: 700)
+            fontWeight: SVGRenderQueries.endLabelWeight)
     }
 
     /// Radius of an [[Edge end]] handle. One circle serves as both the ring and

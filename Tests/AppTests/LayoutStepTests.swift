@@ -1,8 +1,3 @@
-////  Behavioural rules of the pre-layout steps that were previously only
-////  asserted in code comments: the empty-label guard in `applyTextWrapping`
-////  and the circle → square rule in `calculateNodeDimensions`.
-////
-
 import Testing
 
 @testable import App
@@ -55,8 +50,6 @@ struct LayoutStepTests {
         let lines = try wrapped.get(node: node, attribute: Attributes.Node.wrappedText)
         #expect(!lines.isEmpty)
     }
-
-    // MARK: - applyTextWrapping, edge labels
 
     private func wrappedEdgeLabel(_ label: String, _ attributes: [Attribute] = []) throws -> [String] {
         let type = NodeType("T")

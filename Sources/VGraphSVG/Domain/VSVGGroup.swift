@@ -70,7 +70,7 @@ public enum VSVGGroup {
             content.append(
                 VSVGBuilder.text(
                     at: VPoint(x: bounds.minX + labelInset.x, y: bounds.minY + labelInset.y), content: labelText,
-                    font: labelFont, color: fontColor, anchor: "start", fontWeight: 600,
+                    font: labelFont, color: fontColor, anchor: "start", fontWeight: NodeStyleConstants.uppercaseLabelWeight,
                     letterSpacing: "\(labelLetterSpacingEm)em", cssClass: SVGElementId.groupLabelClass))
         }
 
@@ -108,11 +108,10 @@ public enum VSVGGroup {
             let bounds = try? graph.get(group: group, attribute: Attributes.Group.layoutedBounds),
             bounds != VRect.zero
         else { return nil }
-        let spacing = Double(text.count) * labelFont.size * labelLetterSpacingEm
         let baseline = bounds.minY + labelInset.y
         return VRect(
             x: bounds.minX + labelInset.x, y: baseline - labelFont.size,
-            width: TextSizeEstimator.estimateWidth(text: text, font: labelFont) + spacing,
+            width: NodeStyleConstants.uppercaseLabelWidth(text, font: labelFont, letterSpacing: labelLetterSpacingEm),
             height: labelFont.size * 1.3)
     }
 }

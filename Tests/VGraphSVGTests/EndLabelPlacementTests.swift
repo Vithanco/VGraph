@@ -43,22 +43,6 @@ struct EndLabelPlacementTests {
         VSVGEdge.render(graph: graph, darkMode: false, logger: TestLogger()).render()
     }
 
-    /// Points along the cubic Bézier segments Graphviz describes an edge with.
-    private func curve(_ points: [VPoint]) -> [VPoint] {
-        stride(from: 0, to: points.count - 1, by: 3).flatMap { i -> [VPoint] in
-            let (p0, p1, p2, p3) = (points[i], points[i + 1], points[i + 2], points[i + 3])
-            return (0...100).map { step in
-                let t = Double(step) / 100
-                let a = (1 - t) * (1 - t) * (1 - t)
-                let b = 3 * (1 - t) * (1 - t) * t
-                let c = 3 * (1 - t) * t * t
-                let d = t * t * t
-                return VPoint(
-                    x: a * p0.x + b * p1.x + c * p2.x + d * p3.x, y: a * p0.y + b * p1.y + c * p2.y + d * p3.y)
-            }
-        }
-    }
-
     @Test func aHeadLabelInsideItsNodeMovesClearOfIt() throws {
         let graph = try laidOut(headLabel: LabelData(text: "+", position: VPoint(x: 118, y: 113)))
 
@@ -155,5 +139,20 @@ struct EndLabelPlacementTests {
         #expect(signs.count == graph.edges.count)
         let hidden = signs.filter { sign in nodes.contains { signGlyphs(at: sign).intersects($0) } }
         #expect(hidden.isEmpty, "signs under a node at \(hidden)")
+    }
+}
+
+func curve(_ points: [VPoint]) -> [VPoint] {
+    stride(from: 0, to: points.count - 1, by: 3).flatMap { i -> [VPoint] in
+        let (p0, p1, p2, p3) = (points[i], points[i + 1], points[i + 2], points[i + 3])
+        return (0...100).map { step in
+            let t = Double(step) / 100
+            let a = (1 - t) * (1 - t) * (1 - t)
+            let b = 3 * (1 - t) * (1 - t) * t
+            let c = 3 * (1 - t) * t * t
+            let d = t * t * t
+            return VPoint(
+                x: a * p0.x + b * p1.x + c * p2.x + d * p3.x, y: a * p0.y + b * p1.y + c * p2.y + d * p3.y)
+        }
     }
 }

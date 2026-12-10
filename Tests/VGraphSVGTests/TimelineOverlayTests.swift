@@ -3,6 +3,7 @@
 // empty-Timeline degeneracy, and the `vnotation … extends Timeline` lookup
 // chain in the registry.
 
+import TestSupport
 import Testing
 
 @testable import VGLanguage
@@ -85,6 +86,13 @@ struct TimelineOverlayTests {
         #expect(svg.contains(">1850<"), "1850 year label should appear in SVG")
         // Axis baseline color (light-mode timeline.axis).
         #expect(svg.contains("#5a564e"), "Light-mode axis color should appear")
+    }
+
+    @Test(arguments: ["二〇二四年第一四半期の売上高報告と決算発表", "Mid-nineteenth-century-industrialisation"])
+    func aLabelThatWrapsGainsNoSpaces(label: String) throws {
+        let source = "vgraph t: Timeline \"T\" { node a: TimePoint \"\(label)\"; node b: TimePoint \"2025\"; edge a -> b; }"
+        let svg = try VGraphTestApp().renderGraph(source).rendered
+        #expect(svg.contains(">\(label)</text>"))
     }
 
     @Test func columnGuidesEmitDashedVerticals() throws {

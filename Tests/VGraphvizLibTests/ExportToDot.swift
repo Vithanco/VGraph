@@ -822,7 +822,6 @@ struct DotResolvedValuesTests {
         #expect(line("n1 ->", in: try DotExporter().export(graph: labelled)).contains(" label=\"makes payments using\""))
     }
 
-    /// `noEdgeRunsThroughItsOwnLabel` shows what the padding is for.
     @Test(
         "Given a wrapped edge label, when it is laid out, then Graphviz gets its lines, padded where the edge passes",
         arguments: [
@@ -837,6 +836,18 @@ struct DotResolvedValuesTests {
         let edge = line("n1 ->", in: try DotExporter().export(graph: wrapped))
         #expect(edge.contains(" label=\"" + label.replacingOccurrences(of: "\"", with: "\\\"") + "\""), "\(edge)")
         #expect(!edge.contains("makes payments"))
+    }
+
+    @Test(
+        "Given a wrapped edge label in Japanese, when it is laid out, then spaces make up for what Graphviz measures too little",
+        arguments: [(LayoutDirection.topToBottom, "   口座残高   "), (.leftToRight, #"\n 口座残高 "#)])
+    func aJapaneseEdgeLabelGetsItsWidth(direction: LayoutDirection, label: String) throws {
+        let wrapped = try graph()
+            .setting(graphAttribute: Attributes.Group.layoutDirection(direction))
+            .setting(edge: e1, attribute: Attributes.Edge.label("口座残高"))
+            .setting(edge: e1, attribute: Attributes.Edge.wrappedText(["口座残高"]))
+        let edge = line("n1 ->", in: try DotExporter().export(graph: wrapped))
+        #expect(edge.contains(" label=\"\(label)\""), "\(edge)")
     }
 
     @Test("Given an edge that is not to constrain ranks, when it is laid out, then Graphviz is told")

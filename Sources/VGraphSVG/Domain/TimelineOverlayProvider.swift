@@ -140,7 +140,7 @@ public struct TimelineOverlayProvider: NotationOverlayProvider {
                     font: labelFont,
                     color: yearColor,
                     anchor: "middle",
-                    fontWeight: 500
+                    fontWeight: .medium
                 ))
         }
         return .fragment(children)
@@ -156,7 +156,7 @@ public struct TimelineOverlayProvider: NotationOverlayProvider {
 
     private struct TimePoint {
         let cx: Double
-        let label: String  // joined wrappedText
+        let label: String
     }
 
     /// Read TimePoint nodes inline. Cheap (≪1ms for typical graphs); called
@@ -168,9 +168,7 @@ public struct TimelineOverlayProvider: NotationOverlayProvider {
             guard (try? graph.nodeType(for: node)) == tpType,
                 let pos = try? graph.get(node: node, attribute: Attributes.Node.layoutedPos)
             else { continue }
-            let wrapped =
-                (try? graph.get(node: node, attribute: Attributes.Node.wrappedText)) ?? []
-            let label = wrapped.joined(separator: " ")
+            let label = (try? graph.get(node: node, attribute: Attributes.Node.label)) ?? ""
             rawPoints.append((cx: pos.x, cy: pos.y, label: label))
         }
         guard !rawPoints.isEmpty else { return nil }

@@ -59,6 +59,13 @@ fonts:
     # Rarely needed: only when the charset or the set of weights changes. Fetches
     # from Google Fonts, so it needs network, and it rewrites committed binaries.
     ./scripts/build-fonts.sh
+    just font-widths
+
+# Rebuild the character widths text is measured with, from fonts/ and macOS's own fonts.
+[group('build')]
+[macos]
+font-widths:
+    swift scripts/build-font-widths.swift
 
 # build + run the full test suite (format + swift + wasm smoke + editor browser). FILTER scopes swift test.
 [group('test')]

@@ -24,6 +24,21 @@ struct GraphCaptionTests {
             .setting(group: Group.root, attribute: Attributes.Group.labelLayoutedSize(size))
     }
 
+    @Test("Given a long Japanese caption, when the diagram is rendered, then the canvas holds all of it")
+    func aWideCaptionIsNotClipped() throws {
+        let caption = "顧客満足度を向上させるための新しい取り組みについての検討資料と今後の予定"
+        let svg = try VGraphTestApp().renderGraph("vgraph g: C4 \"\(caption)\" { node a: Person \"A\"; }").rendered
+        let box = try #require(svg.firstMatch(of: #/viewBox="([-0-9.]+) [-0-9.]+ ([-0-9.]+) /#)).output
+        let (left, width) = (try #require(Double(box.1)), try #require(Double(box.2)))
+        let text = try #require(
+            svg.matches(of: #/<text x="([-0-9.]+)"[^>]*font-size="([0-9.]+)"[^>]*>([^<]*)</text>/#)
+                .first { $0.output.3 == caption }
+        ).output
+        let (centre, size) = (try #require(Double(text.1)), try #require(Double(text.2)))
+        let half = size * Double(caption.count) / 2
+        #expect(centre - half >= left && centre + half <= left + width)
+    }
+
     @Test("Given a caption below the diagram, then it is drawn on the lower line of its two-line block")
     func bottomCaptionOnLowerLine() throws {
         let block = VSize(width: 200, height: 32.8)

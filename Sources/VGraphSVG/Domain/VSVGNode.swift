@@ -291,11 +291,11 @@ public enum VSVGBuilder {
 
     public static func text(
         x: Double, y: Double, content: String, font: VFont, color: VColor, anchor: String = "middle",
-        fontWeight: Int = 400, fontStyle: String = "normal", opacity: Double = 1.0,
+        fontWeight: FontWeight = .regular, fontStyle: String = "normal", opacity: Double = 1.0,
         letterSpacing: String? = nil, cssClass: String? = nil
     ) -> VSVGNode {
         text(
-            placement: [VSVGAttribute("x", number(x)), VSVGAttribute("y", number(y))], content: content,
+            placement: [VSVGAttribute("x", number(x)), VSVGAttribute("y", number(y))], children: [.text(content)],
             font: font, color: color, anchor: anchor, fontWeight: fontWeight, fontStyle: fontStyle,
             opacity: opacity, letterSpacing: letterSpacing, cssClass: cssClass)
     }
@@ -304,33 +304,32 @@ public enum VSVGBuilder {
     /// text: a re-layout can then glide it like a node.
     public static func text(
         at origin: VPoint, content: String, font: VFont, color: VColor, anchor: String = "middle",
-        fontWeight: Int = 400, fontStyle: String = "normal", letterSpacing: String? = nil,
+        fontWeight: FontWeight = .regular, fontStyle: String = "normal", letterSpacing: String? = nil,
         cssClass: String? = nil
     ) -> VSVGNode {
         text(
-            placement: [VSVGAttribute("transform", translate(x: origin.x, y: origin.y))], content: content,
+            placement: [VSVGAttribute("transform", translate(x: origin.x, y: origin.y))], children: [.text(content)],
             font: font, color: color, anchor: anchor, fontWeight: fontWeight, fontStyle: fontStyle,
             opacity: 1.0, letterSpacing: letterSpacing, cssClass: cssClass)
     }
 
     private static func text(
-        placement: [VSVGAttribute], content: String, font: VFont, color: VColor, anchor: String,
-        fontWeight: Int, fontStyle: String, opacity: Double, letterSpacing: String?, cssClass: String?
+        placement: [VSVGAttribute], children: [VSVGNode], font: VFont, color: VColor, anchor: String,
+        fontWeight: FontWeight, fontStyle: String, opacity: Double, letterSpacing: String?, cssClass: String?
     ) -> VSVGNode {
         var attributes = textAttributes(
             placement: placement, font: font, color: color, anchor: anchor, cssClass: cssClass)
-        if fontWeight != 400 { attributes.append(VSVGAttribute("font-weight", "\(fontWeight)")) }
+        if fontWeight != .regular { attributes.append(VSVGAttribute("font-weight", fontWeight.svgValue)) }
         if fontStyle != "normal" { attributes.append(VSVGAttribute("font-style", fontStyle)) }
         if opacity < 1.0 { attributes.append(VSVGAttribute("opacity", number(opacity))) }
         if let letterSpacing { attributes.append(VSVGAttribute("letter-spacing", letterSpacing)) }
-        return .element(.text, attributes, [.text(content)])
+        return .element(.text, attributes, children)
     }
 
     /// One `<text>` however many lines, so a label that wraps differently after a
     /// re-layout is still the same element and glides.
     public static func multilineText(
-        at origin: VPoint, lines: [String], font: VFont, color: VColor, lineHeight: Double,
-        anchor: String = "middle", fontStyle: String = "normal"
+        at origin: VPoint, lines: [String], font: VFont, color: VColor, lineHeight: Double, fontStyle: String = "normal"
     ) -> VSVGNode {
         let spans: [VSVGNode] = lines.enumerated().map { index, line in
             .element(
@@ -338,11 +337,10 @@ public enum VSVGBuilder {
                 [VSVGAttribute("x", "0"), VSVGAttribute("dy", number(index == 0 ? 0 : lineHeight))],
                 [.text(line)])
         }
-        var attributes = textAttributes(
-            placement: [VSVGAttribute("transform", translate(x: origin.x, y: origin.y))], font: font, color: color,
-            anchor: anchor)
-        if fontStyle != "normal" { attributes.append(VSVGAttribute("font-style", fontStyle)) }
-        return .element(.text, attributes, spans)
+        return text(
+            placement: [VSVGAttribute("transform", translate(x: origin.x, y: origin.y))],
+            children: lines.count == 1 ? [.text(lines[0])] : spans, font: font, color: color, anchor: "middle",
+            fontWeight: .regular, fontStyle: fontStyle, opacity: 1.0, letterSpacing: nil, cssClass: nil)
     }
 
     public static func style(css: String) -> VSVGNode {

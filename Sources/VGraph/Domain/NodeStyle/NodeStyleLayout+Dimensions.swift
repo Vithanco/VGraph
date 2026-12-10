@@ -102,7 +102,8 @@ extension NodeStyleLayout {
             case .icon:
                 return VSize(width: font.size, height: font.size * 1.3)
             case .text(let text):
-                let width = TextSizeEstimator.estimateWidth(text: text, font: font)
+                let width = TextSizeEstimator.estimateWidth(
+                    text: text, font: font, weight: NodeStyleConstants.circleContentWeight)
                 return VSize(width: max(width, font.size), height: font.size * 1.3)
             }
         }

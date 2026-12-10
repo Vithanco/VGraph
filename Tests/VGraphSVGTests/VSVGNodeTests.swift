@@ -77,7 +77,7 @@ struct VSVGNodeTests {
         #expect(
             VSVGBuilder.text(
                 x: 4, y: 8, content: "SUBSYSTEM", font: font, color: translucent, anchor: "start",
-                fontWeight: 600, fontStyle: "italic", opacity: 0.85, letterSpacing: "0.07em",
+                fontWeight: .semibold, fontStyle: "italic", opacity: 0.85, letterSpacing: "0.07em",
                 cssClass: SVGElementId.groupLabelClass
             ).render()
                 == ##"<text x="4" y="8" text-anchor="start" fill="#4c4c4c" font-size="11" font-family="'DM Sans', Helvetica, sans-serif" class="vgraph-group-label" fill-opacity="0.5" font-weight="600" font-style="italic" opacity="0.85" letter-spacing="0.07em">SUBSYSTEM</text>"##

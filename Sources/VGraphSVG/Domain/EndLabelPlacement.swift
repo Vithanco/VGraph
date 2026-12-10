@@ -7,6 +7,7 @@ import VGraph
 extension SVGRenderQueries {
 
     static let endLabelFont = Attributes.Edge.endLabelFont
+    static let endLabelWeight = FontWeight.bold
 
     /// DM Sans's capitals stand 0.7 em tall.
     private static let endLabelCapHeight = endLabelFont.size * 0.7
@@ -15,7 +16,7 @@ extension SVGRenderQueries {
     private static let piecesPerCurve = 32
 
     static func endLabelRect(_ label: LabelData) -> VRect {
-        let width = TextSizeEstimator.estimateWidth(text: label.text, font: endLabelFont)
+        let width = TextSizeEstimator.estimateWidth(text: label.text, font: endLabelFont, weight: endLabelWeight)
         return VRect(
             x: label.position.x - width / 2 - endLabelMargin, y: label.position.y - endLabelCapHeight - endLabelMargin,
             width: width + 2 * endLabelMargin, height: endLabelCapHeight + 2 * endLabelMargin)

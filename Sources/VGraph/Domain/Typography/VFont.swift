@@ -13,21 +13,42 @@ public enum FontFamily: String, CaseIterable, VProtocol {
 
     public static let `default`: FontFamily = .dmSans
 
-    /// Average character width ratio (relative to font size)
-    public var charWidthRatio: Double {
+    /// In thousandths of an em.
+    var averageWidth: Int {
         switch self {
-        case .helvetica: return 0.55
-        case .arial: return 0.55
-        case .verdana: return 0.60
-        case .times: return 0.50
-        case .timesNewRoman: return 0.50
-        case .courier: return 0.60  // Monospace
-        case .courierNew: return 0.60  // Monospace
-        case .georgia: return 0.52
-        case .dmSans: return 0.54
+        case .helvetica, .arial: return 550
+        case .verdana: return 600
+        case .times, .timesNewRoman: return 500
+        case .courier, .courierNew: return 600
+        case .georgia: return 520
+        case .dmSans: return 540
         }
     }
 
+    /// Only DM Sans is ever measured heavier than regular.
+    func glyphWidths(weight: FontWeight) -> [UInt16]? {
+        switch self {
+        case .helvetica, .arial: return GlyphWidths.arial
+        case .verdana: return GlyphWidths.verdana
+        case .times, .timesNewRoman: return GlyphWidths.timesNewRoman
+        case .courier, .courierNew: return nil
+        case .georgia: return GlyphWidths.georgia
+        case .dmSans:
+            switch weight {
+            case .regular: return GlyphWidths.dmSans
+            case .medium: return GlyphWidths.dmSansMedium
+            case .semibold: return GlyphWidths.dmSansSemibold
+            case .bold: return GlyphWidths.dmSansBold
+            }
+        }
+    }
+}
+
+public enum FontWeight: Sendable {
+    case regular
+    case medium
+    case semibold
+    case bold
 }
 
 public struct VFont: VProtocol, Identifiable, CustomStringConvertible {
@@ -46,10 +67,6 @@ public struct VFont: VProtocol, Identifiable, CustomStringConvertible {
 
     public var description: String {
         return "\(family.rawValue)-\(size)"
-    }
-
-    public var charWidthRatio: Double {
-        return family.charWidthRatio
     }
 
     public static let defaultSize: Double = 11
