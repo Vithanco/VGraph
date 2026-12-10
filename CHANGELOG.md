@@ -12,3 +12,4 @@ What changes for people who draw with VGraph or build on it. Versions up to
 - Long group labels stay inside their group, and long Japanese titles are no longer cut off.
 - Timeline labels no longer gain extra spaces where they wrap.
 - Diagrams no longer fail to render when an id is a word like `graph` or contains a hyphen, or when a label ends in a backslash.
+- When a diagram cannot be laid out, the error says why, and the command line's warnings go to stderr, so they no longer end up in the SVG.

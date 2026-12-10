@@ -45,7 +45,7 @@ SwiftPM lets a target import its transitive graph, but a *test* target compiles 
 | MCP tool results | `VGraphMCPTests`, in vgraph-mcp | `VGraphTool.handle` |
 
 `AppTests` does not depend on `VGraphSVG` or `VGraphvizLib`, so a render test written there fails to build; put it in `VGraphSVGTests`.
-`VGraphTestApp` is the native wiring with a silent logger (`Tests/TestSupport/VGraphTestApp.swift`).
+`VGraphTestApp` is the native wiring with a logger that is silent, but fails the test when Graphviz complains (`Tests/TestSupport/VGraphTestApp.swift`).
 
 ## Which test owns a contract
 

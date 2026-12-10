@@ -1,5 +1,3 @@
-// CLI composition root — logs to stdout, lays out via the in-process C library.
-
 import App
 import Foundation
 import VGraph
@@ -10,7 +8,7 @@ public struct PrintLogger: ForLogMessages {
 
     public init(
         environment: [String: String] = ProcessInfo.processInfo.environment,
-        sink: @escaping LogSink = { print($0) }
+        sink: @escaping LogSink = { FileHandle.standardError.write(Data("\($0)\n".utf8)) }
     ) {
         self.level = LogLevel(environment: environment)
         self.sink = sink

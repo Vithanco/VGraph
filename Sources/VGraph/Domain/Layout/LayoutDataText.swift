@@ -6,19 +6,6 @@ enum LayoutDataText {
         "{\"x\":\(point.x),\"y\":\(point.y)}"
     }
 
-    static func quoted(_ text: String) -> String {
-        var result = "\""
-        for char in text {
-            switch char {
-            case "\\": result += "\\\\"
-            case "\"": result += "\\\""
-            case "\n": result += "\\n"
-            default: result.append(char)
-            }
-        }
-        return result + "\""
-    }
-
     /// The string value that follows `"key":`, or nil when there is none or it is empty.
     static func string(_ key: String, in text: String) -> String? {
         guard let start = text.range(of: "\"\(key)\":\"") else { return nil }

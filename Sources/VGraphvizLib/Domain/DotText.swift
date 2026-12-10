@@ -4,8 +4,7 @@ import VGraph
 /// starts an escape of Graphviz's own (`\N` is the node's name).
 enum DotText {
     static func quoted(_ text: String) -> String {
-        let lines = text.split(separator: "\n", omittingEmptySubsequences: false)
-        return "\"" + lines.map { StringEscaping.escape(String($0)) }.joined(separator: "\\n") + "\""
+        StringEscaping.quoted(text)
     }
 
     /// Graphviz hands a label's text back still escaped, but for its quotes.

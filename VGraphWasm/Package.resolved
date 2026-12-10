@@ -96,8 +96,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Vithanco/swiftGraphviz.git",
       "state" : {
-        "revision" : "fb0aed13f0ee8f3806a43d0ffcc7d061278c66d9",
-        "version" : "0.9.2"
+        "revision" : "5a2e6c41515574c125beabd79b39bed15d342fa3",
+        "version" : "0.10.0"
       }
     },
     {

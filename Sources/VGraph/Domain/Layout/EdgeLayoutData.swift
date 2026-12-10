@@ -65,8 +65,8 @@ public struct EdgeLayoutData: AttributeType {
         var fields = ["\"splinePoints\":[" + splinePoints.map { LayoutDataText.point($0) }.joined(separator: ",") + "]"]
         if let arrowHead { fields.append("\"arrowHead\":" + Self.text(of: arrowHead)) }
         if let arrowTail { fields.append("\"arrowTail\":" + Self.text(of: arrowTail)) }
-        if let color { fields.append("\"color\":" + LayoutDataText.quoted(color)) }
-        if let style { fields.append("\"style\":" + LayoutDataText.quoted(style)) }
+        if let color { fields.append("\"color\":" + StringEscaping.quoted(color)) }
+        if let style { fields.append("\"style\":" + StringEscaping.quoted(style)) }
         if let penwidth { fields.append("\"penwidth\":\(penwidth)") }
         if let label { fields.append("\"label\":" + Self.text(of: label)) }
         if let headLabel { fields.append("\"headLabel\":" + Self.text(of: headLabel)) }
@@ -93,13 +93,13 @@ public struct EdgeLayoutData: AttributeType {
     }
 
     private static func text(of arrow: ArrowHeadData) -> String {
-        "{\"shape\":\(arrow.shape.asString),\"color\":\(LayoutDataText.quoted(arrow.color))}"
+        "{\"shape\":\(arrow.shape.asString),\"color\":\(StringEscaping.quoted(arrow.color))}"
     }
 
     private static func text(of label: LabelData) -> String {
-        var fields = ["\"text\":" + LayoutDataText.quoted(label.text), "\"position\":" + LayoutDataText.point(label.position)]
+        var fields = ["\"text\":" + StringEscaping.quoted(label.text), "\"position\":" + LayoutDataText.point(label.position)]
         if let fontSize = label.fontSize { fields.append("\"fontSize\":\(fontSize)") }
-        if let fontFamily = label.fontFamily { fields.append("\"fontFamily\":" + LayoutDataText.quoted(fontFamily)) }
+        if let fontFamily = label.fontFamily { fields.append("\"fontFamily\":" + StringEscaping.quoted(fontFamily)) }
         return "{" + fields.joined(separator: ",") + "}"
     }
 

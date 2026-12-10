@@ -177,7 +177,7 @@ Every driver therefore differs only in its logger:
 public typealias VGraphCLIApp  = VGraphApplication<NativePorts<PrintLogger>>
 public typealias VGraphMCPApp  = VGraphApplication<NativePorts<StderrLogger>>  // in vgraph-mcp
 public typealias VGraphWasmApp = VGraphApplication<NativePorts<ConsoleLogger>>
-public typealias VGraphTestApp = VGraphApplication<NativePorts<NoOpLogger>>
+public typealias VGraphTestApp = VGraphApplication<NativePorts<FailingOnGraphvizMessages>>
 ```
 
 One shared wiring is deliberate: when MCP assembled its own pipeline it drifted,

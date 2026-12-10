@@ -37,4 +37,10 @@ public struct StringEscaping {
         }
         return result
     }
+
+    /// Escaped and in quotes, with line breaks as `\n`. ``unescape(_:)`` does not read those.
+    public static func quoted(_ string: String) -> String {
+        let lines = escape(string).split(separator: "\n", omittingEmptySubsequences: false)
+        return "\"" + lines.joined(separator: "\\n") + "\""
+    }
 }

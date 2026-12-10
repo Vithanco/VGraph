@@ -1,14 +1,13 @@
 // Adapter that computes Graphviz layout in-process using the swiftGraphviz C library.
 
-import GraphvizBridge
 import SwiftGraphviz
 import VGraph
 
 /// Whether `engine` writes a cluster's box on every build. Native neato does,
 /// but only through IPSEPCOLA, which the wasm Graphviz is built without; there
 /// the box is never written, and reading it reads whatever memory is there.
-private func laysOutClusters(_ engine: String) -> Bool {
-    ["dot", "fdp", "osage", "patchwork"].contains(engine)
+private func laysOutClusters(_ engine: GVLayoutEngine) -> Bool {
+    [.dot, .fdp, .osage, .patchwork].contains(engine)
 }
 
 #if !os(WASI)
@@ -91,35 +90,44 @@ public struct GraphvizLibLayoutEngine<Logger: ForLogMessages>: ForLayoutAGraph {
 
     // MARK: - Private
 
-    private func extractLayout(dot: String, engine: String) throws(VError) -> GraphLayoutData {
-        guard let graph = agmemread(dot) else {
-            throw VError.externalError("Failed to parse DOT source")
+    private func extractLayout(dot: String, engine name: String) throws(VError) -> GraphLayoutData {
+        guard let engine = GVLayoutEngine(graphvizName: name) else {
+            let known = GVLayoutEngine.allCases.map { $0.graphvizName }.joined(separator: ", ")
+            throw .externalError("Unknown layout engine \"\(name)\". Use one of: \(known)")
         }
-        defer { agclose(graph) }
-
-        let layoutResult = gvLayout(measuringGVContext, graph, engine)
-        guard layoutResult == 0 else {
-            throw VError.externalError("Graphviz layout failed with code \(layoutResult)")
+        measureLabelWidth = LabelWidths.width(of:fontName:size:)
+        do throws(GraphvizError) {
+            let (layout, messages) = try withLayout(of: dot, engine: engine) { graph in
+                layoutData(from: graph, clustersLaidOut: laysOutClusters(engine))
+            }
+            for message in messages {
+                logger.warn("[Graphviz] \(message)")
+            }
+            return layout
+        } catch {
+            switch error {
+            case .invalidDOT(let reason): throw .externalError("Failed to parse DOT source: \(reason)")
+            case .layoutFailed(let reason): throw .externalError("Graphviz layout failed: \(reason)")
+            case .noPath, .headTailMissing: throw .externalError("Graphviz layout failed")
+            }
         }
-        defer { gvFreeLayout(measuringGVContext, graph) }
+    }
 
-        let bb = gd_bb(graph)
-        let graphHeight = bb.UR.y
+    private func layoutData(from graph: GVGraph, clustersLaidOut: Bool) -> GraphLayoutData {
+        let bounds = graph.rect
+        let graphHeight = bounds.origin.y + bounds.size.height
 
         let nodePositions = extractNodePositions(graph: graph, graphHeight: graphHeight)
         let edgeLayouts = extractEdgeLayouts(graph: graph, graphHeight: graphHeight)
         let groupLayouts = extractGroupLayouts(
-            graph: graph, graphHeight: graphHeight, clustersLaidOut: laysOutClusters(engine))
+            graph: graph, graphHeight: graphHeight, clustersLaidOut: clustersLaidOut)
         let (graphLabelPosition, graphLabelSize) = extractGraphLabel(
             graph: graph, graphHeight: graphHeight
         )
 
-        // Top-level graph bounding box (encloses everything Graphviz drew,
-        // including edge splines and arrowheads). Y-flipped to match the rest
-        // of the layout data. After flipping, the box becomes (LL.x, 0, UR.x, UR.y - LL.y).
         let graphBoundingBox = VRect(
-            origin: VPoint(x: bb.LL.x, y: 0),
-            size: VSize(width: bb.UR.x - bb.LL.x, height: bb.UR.y - bb.LL.y)
+            origin: VPoint(x: bounds.origin.x, y: 0),
+            size: VSize(width: bounds.size.width, height: bounds.size.height)
         )
         let rootLayout = GroupLayoutData(
             boundingBox: graphBoundingBox,
@@ -138,17 +146,13 @@ public struct GraphvizLibLayoutEngine<Logger: ForLogMessages>: ForLayoutAGraph {
     // MARK: - Node Extraction
 
     private func extractNodePositions(
-        graph: UnsafeMutablePointer<Agraph_t>,
+        graph: GVGraph,
         graphHeight: Double
     ) -> [String: VPoint] {
         var positions: [String: VPoint] = [:]
 
-        var node = agfstnode(graph)
-        while let n = node {
-            let name = String(cString: agnameof(n))
-            let pos = n.pos
-            positions[name] = VPoint(x: pos.x, y: graphHeight - pos.y)
-            node = agnxtnode(graph, n)
+        for node in graph.nodes {
+            positions[node.name] = VPoint(x: node.pos.x, y: graphHeight - node.pos.y)
         }
 
         return positions
@@ -157,40 +161,28 @@ public struct GraphvizLibLayoutEngine<Logger: ForLogMessages>: ForLayoutAGraph {
     // MARK: - Edge Extraction
 
     private func extractEdgeLayouts(
-        graph: UnsafeMutablePointer<Agraph_t>,
+        graph: GVGraph,
         graphHeight: Double
     ) -> [String: EdgeLayoutData] {
         var layouts: [String: EdgeLayoutData] = [:]
 
-        // Every edge is keyed by its DOT `id` attribute. Callers must emit an
-        // id on every edge (DotExporter does this unconditionally) — edges
-        // without one are skipped, since there is no stable key to use. When
-        // this happens we warn so that hand-written DOT input doesn't silently
-        // lose layout data.
-        var node = agfstnode(graph)
-        while let n = node {
-            var edge = agfstout(graph, n)
-            while let e = edge {
-                if let key = getEdgeAttribute(e, name: "id") {
-                    if let layout = extractSingleEdgeLayout(edge: e, graphHeight: graphHeight) {
-                        layouts[key] = layout
-                    }
-                } else {
-                    let tail = String(cString: agnameof(n))
-                    logger.warn(
-                        "[GraphvizLibLayoutEngine] Edge from '\(tail)' has no `id` attribute; layout data discarded. The exporter emits an id on every edge — this edge likely came from hand-written DOT."
-                    )
+        for edge in graph.edges {
+            if let key = value(.id, of: edge) {
+                if let layout = extractSingleEdgeLayout(edge: edge, graphHeight: graphHeight) {
+                    layouts[key] = layout
                 }
-                edge = agnxtout(graph, e)
+            } else {
+                logger.warn(
+                    "[GraphvizLibLayoutEngine] Edge from '\(edge.tail.name)' has no `id` attribute; layout data discarded. The exporter emits an id on every edge — this edge likely came from hand-written DOT."
+                )
             }
-            node = agnxtnode(graph, n)
         }
 
         return layouts
     }
 
     private func extractSingleEdgeLayout(
-        edge: UnsafeMutablePointer<Agedge_t>,
+        edge: GVEdge,
         graphHeight: Double
     ) -> EdgeLayoutData? {
         guard let path = try? edge.getPath() else {
@@ -214,14 +206,14 @@ public struct GraphvizLibLayoutEngine<Logger: ForLogMessages>: ForLayoutAGraph {
             graphHeight: graphHeight
         )
 
-        let color = getEdgeAttribute(edge, name: "color")
-        let style = getEdgeAttribute(edge, name: "style")
-        let penwidthStr = getEdgeAttribute(edge, name: "penwidth")
+        let color = value(.color, of: edge)
+        let style = value(.style, of: edge)
+        let penwidthStr = value(.penwidth, of: edge)
         let penwidth = penwidthStr.flatMap { Double($0) }
 
-        let label = extractEdgeLabel(edge: edge, graphHeight: graphHeight)
-        let headLabel = extractEdgeHeadLabel(edge: edge, graphHeight: graphHeight)
-        let tailLabel = extractEdgeTailLabel(edge: edge, graphHeight: graphHeight)
+        let label = labelData(edge.labelText, at: edge.labelPos, graphHeight: graphHeight)
+        let headLabel = labelData(edge.headLabelText, at: edge.headLabelPos, graphHeight: graphHeight)
+        let tailLabel = labelData(edge.tailLabelText, at: edge.tailLabelPos, graphHeight: graphHeight)
 
         return EdgeLayoutData(
             splinePoints: splinePoints,
@@ -244,52 +236,26 @@ public struct GraphvizLibLayoutEngine<Logger: ForLogMessages>: ForLayoutAGraph {
     private static var arrowHalfWidth: Double { 3.5 }
 
     private func extractArrowHead(
-        edge: UnsafeMutablePointer<Agedge_t>,
+        edge: GVEdge,
         splinePoints: [VPoint],
         isHead: Bool,
         graphHeight: Double
     ) -> ArrowHeadData? {
-        let shapeAttrName = isHead ? "arrowhead" : "arrowtail"
-        let shapeName = (getEdgeAttribute(edge, name: shapeAttrName) ?? "normal").lowercased()
+        let shapeName = (value(isHead ? .arrowhead : .arrowtail, of: edge) ?? "normal").lowercased()
         if shapeName == "none" { return nil }
-        // Graphviz fills in both arrow points whether or not it drew an arrow there;
-        // these flags say which ends it did.
-        guard let bezier = edge.spline?.pointee.list?.pointee,
-            (isHead ? bezier.eflag : bezier.sflag) != 0
-        else { return nil }
+        guard isHead ? edge.hasArrowHead : edge.hasArrowTail else { return nil }
 
-        let tipGV: GVPoint?
-        if isHead {
-            tipGV = edge.arrowHead
-        } else {
-            tipGV = edge.arrowTail
-        }
-
-        guard let rawTip = tipGV else { return nil }
+        guard let rawTip = isHead ? edge.arrowHead : edge.arrowTail, splinePoints.count >= 2 else { return nil }
         let tip = VPoint(x: rawTip.x, y: graphHeight - rawTip.y)
 
-        let tangent: (dx: Double, dy: Double)
-        if isHead {
-            // Arrow at head: tangent points from second-to-last control point toward tip
-            guard splinePoints.count >= 2 else { return nil }
-            let prev = splinePoints[splinePoints.count - 2]
-            let dx = tip.x - prev.x
-            let dy = tip.y - prev.y
-            let len = (dx * dx + dy * dy).squareRoot()
-            guard len > 0.001 else { return nil }
-            tangent = (dx / len, dy / len)
-        } else {
-            // Arrow at tail: tangent points from second control point toward tip
-            guard splinePoints.count >= 2 else { return nil }
-            let next = splinePoints[1]
-            let dx = tip.x - next.x
-            let dy = tip.y - next.y
-            let len = (dx * dx + dy * dy).squareRoot()
-            guard len > 0.001 else { return nil }
-            tangent = (dx / len, dy / len)
-        }
+        let neighbour = splinePoints[isHead ? splinePoints.count - 2 : 1]
+        let dx = tip.x - neighbour.x
+        let dy = tip.y - neighbour.y
+        let length = (dx * dx + dy * dy).squareRoot()
+        guard length > 0.001 else { return nil }
+        let tangent = (dx: dx / length, dy: dy / length)
 
-        let arrowColor = getEdgeAttribute(edge, name: "color") ?? "#000000"
+        let arrowColor = value(.color, of: edge) ?? "#000000"
 
         if shapeName == "dot" || shapeName == "odot" {
             let radius = Self.arrowLength / 2
@@ -326,49 +292,16 @@ public struct GraphvizLibLayoutEngine<Logger: ForLogMessages>: ForLayoutAGraph {
 
     // MARK: - Label Extraction
 
-    private func extractEdgeLabel(
-        edge: UnsafeMutablePointer<Agedge_t>,
-        graphHeight: Double
-    ) -> LabelData? {
-        guard let text = edge.labelText,
-            let pos = edge.labelPos
-        else { return nil }
+    private func labelData(_ text: String?, at position: GVPoint?, graphHeight: Double) -> LabelData? {
+        guard let text, let position else { return nil }
         return LabelData(
-            text: text,
-            position: VPoint(x: pos.x, y: graphHeight - pos.y)
-        )
-    }
-
-    private func extractEdgeHeadLabel(
-        edge: UnsafeMutablePointer<Agedge_t>,
-        graphHeight: Double
-    ) -> LabelData? {
-        guard let text = edge.headLabelText,
-            let pos = edge.headLabelPos
-        else { return nil }
-        return LabelData(
-            text: DotText.plain(text),
-            position: VPoint(x: pos.x, y: graphHeight - pos.y)
-        )
-    }
-
-    private func extractEdgeTailLabel(
-        edge: UnsafeMutablePointer<Agedge_t>,
-        graphHeight: Double
-    ) -> LabelData? {
-        guard let text = edge.tailLabelText,
-            let pos = edge.tailLabelPos
-        else { return nil }
-        return LabelData(
-            text: DotText.plain(text),
-            position: VPoint(x: pos.x, y: graphHeight - pos.y)
-        )
+            text: DotText.plain(text), position: VPoint(x: position.x, y: graphHeight - position.y))
     }
 
     // MARK: - Group/Cluster Extraction
 
     private func extractGroupLayouts(
-        graph: UnsafeMutablePointer<Agraph_t>,
+        graph: GVGraph,
         graphHeight: Double,
         clustersLaidOut: Bool
     ) -> [String: GroupLayoutData] {
@@ -379,14 +312,13 @@ public struct GraphvizLibLayoutEngine<Logger: ForLogMessages>: ForLayoutAGraph {
     }
 
     private func extractSubgraphs(
-        graph: UnsafeMutablePointer<Agraph_t>,
+        graph: GVGraph,
         graphHeight: Double,
         clustersLaidOut: Bool,
         into layouts: inout [String: GroupLayoutData]
     ) {
-        var subgraph = agfstsubg(graph)
-        while let sg = subgraph {
-            let name = String(cString: agnameof(sg))
+        for sg in graph.subgraphs {
+            let name = sg.name
 
             if name.hasPrefix("cluster_"),
                 let rect = clustersLaidOut ? sg.rect : memberBox(of: sg)
@@ -402,19 +334,8 @@ public struct GraphvizLibLayoutEngine<Logger: ForLogMessages>: ForLayoutAGraph {
                     size: VSize(width: rect.size.width, height: rect.size.height)
                 )
 
-                let labelPosition: VPoint?
-                if clustersLaidOut, let lp = sg.labelPos {
-                    labelPosition = VPoint(x: lp.x, y: graphHeight - lp.y)
-                } else {
-                    labelPosition = nil
-                }
-
-                let labelSize: VSize?
-                if clustersLaidOut, let ls = sg.labelSize {
-                    labelSize = VSize(width: ls.width, height: ls.height)
-                } else {
-                    labelSize = nil
-                }
+                let (labelPosition, labelSize) =
+                    clustersLaidOut ? extractGraphLabel(graph: sg, graphHeight: graphHeight) : (nil, nil)
 
                 layouts[groupId] = GroupLayoutData(
                     boundingBox: boundingBox,
@@ -424,18 +345,15 @@ public struct GraphvizLibLayoutEngine<Logger: ForLogMessages>: ForLayoutAGraph {
             }
 
             extractSubgraphs(graph: sg, graphHeight: graphHeight, clustersLaidOut: clustersLaidOut, into: &layouts)
-
-            subgraph = agnxtsubg(sg)
         }
     }
 
     /// What neato's own `compute_bb` gives a cluster whose edges are declared at
     /// the root, as `DotExporter` declares them; `nil` for a cluster with no nodes.
-    private func memberBox(of cluster: UnsafeMutablePointer<Agraph_t>) -> GVRect? {
+    private func memberBox(of cluster: GVGraph) -> GVRect? {
         var box: GVRect?
-        var node = agfstnode(cluster)
-        while let n = node {
-            let r = n.rect
+        for node in cluster.nodes {
+            let r = node.rect
             box =
                 box.map { b in
                     let minX = min(b.origin.x, r.origin.x)
@@ -444,7 +362,6 @@ public struct GraphvizLibLayoutEngine<Logger: ForLogMessages>: ForLayoutAGraph {
                     let maxY = max(b.origin.y + b.size.height, r.origin.y + r.size.height)
                     return GVRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY)
                 } ?? r
-            node = agnxtnode(cluster, n)
         }
         return box
     }
@@ -452,46 +369,20 @@ public struct GraphvizLibLayoutEngine<Logger: ForLogMessages>: ForLayoutAGraph {
     // MARK: - Graph Label Extraction
 
     private func extractGraphLabel(
-        graph: UnsafeMutablePointer<Agraph_t>,
+        graph: GVGraph,
         graphHeight: Double
     ) -> (VPoint?, VSize?) {
-        guard gd_label(graph) != nil else {
-            return (nil, nil)
-        }
-
-        let labelPosition: VPoint?
-        if let lp = gd_lp(graph) {
-            labelPosition = VPoint(x: lp.pointee.x, y: graphHeight - lp.pointee.y)
-        } else {
-            labelPosition = nil
-        }
-
-        let labelSize: VSize?
-        if let ls = gd_lsize(graph) {
-            let size = GVSize(gvPoint: ls.pointee)
-            if let s = size.convertZeroToNil() {
-                labelSize = VSize(width: s.width, height: s.height)
-            } else {
-                labelSize = nil
-            }
-        } else {
-            labelSize = nil
-        }
-
-        return (labelPosition, labelSize)
+        (
+            graph.labelPos.map { VPoint(x: $0.x, y: graphHeight - $0.y) },
+            graph.labelSize.map { VSize(width: $0.width, height: $0.height) }
+        )
     }
 
     // MARK: - Attribute Helpers
 
-    private func getEdgeAttribute(
-        _ edge: UnsafeMutablePointer<Agedge_t>,
-        name: String
-    ) -> String? {
-        let cName = strdup(name)
-        defer { free(cName) }
-        guard let value = agget(edge, cName) else { return nil }
-        let str = String(cString: value)
-        return str.isEmpty ? nil : str
+    private func value(_ attribute: GVEdgeParameters, of edge: GVEdge) -> String? {
+        let value = edge.get(attribute)
+        return value.isEmpty ? nil : value
     }
 }
 

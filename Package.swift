@@ -51,7 +51,7 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/apple/swift-argument-parser", from: "1.3.0"),
-        .package(url: "https://github.com/Vithanco/swiftGraphviz.git", .upToNextMinor(from: "0.9.2")),
+        .package(url: "https://github.com/Vithanco/swiftGraphviz.git", .upToNextMinor(from: "0.10.0")),
     ],
     targets: [
         // Core: VGraph domain

@@ -1,4 +1,5 @@
 import Foundation
+import VGraph
 
 /// A log sink a test can read back.
 public final class LogCapture: @unchecked Sendable {
@@ -22,4 +23,10 @@ public final class LogCapture: @unchecked Sendable {
     }
 
     public var text: String { lines.joined(separator: "\n") }
+}
+
+public struct CaptureLogger: VForLogMessages {
+    let capture: LogCapture
+    public init(_ capture: LogCapture) { self.capture = capture }
+    public func log(_ message: String) { capture.write(message) }
 }

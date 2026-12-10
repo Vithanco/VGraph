@@ -173,18 +173,8 @@ public struct DotExporter: ForExportAGraph {
             let overlap: String = (try? graph.get(graphAttribute: Attributes.Group.overlap)) ?? ""
             let sep: String = (try? graph.get(graphAttribute: Attributes.Group.sep)) ?? ""
 
-            if !overlap.isEmpty {
-                dotFile += "\toverlap=\(DotText.quoted(overlap));\n"
-            } else {
-                dotFile += "\toverlap=\"false\";\n"
-            }
-
-            if !sep.isEmpty {
-                dotFile += "\tsep=\(DotText.quoted(sep));\n"
-            } else {
-                dotFile += "\tsep=\"+25\";\n"
-            }
-
+            dotFile += "\toverlap=\(DotText.quoted(overlap.isEmpty ? "false" : overlap));\n"
+            dotFile += "\tsep=\(DotText.quoted(sep.isEmpty ? "+25" : sep));\n"
             dotFile += "\n"
         }
 
@@ -298,20 +288,11 @@ public struct DotExporter: ForExportAGraph {
     }
 
     private func processAttributeValue(_ value: String, definition: AttributeDefinition) -> String {
-        var processed = value
-
-        if definition.typeAsString == "[String]" {
-            processed = formatArrayValue(processed)
+        switch definition.typeAsString {
+        case "[String]": formatArrayValue(value)
+        case "LayoutDirection": (try? LayoutDirection.fromString(value))?.graphvizValue ?? value
+        default: value
         }
-
-        // Special handling for LayoutDirection: convert descriptive names to Graphviz rankdir values
-        if definition.typeAsString == "LayoutDirection" {
-            if let layoutDirection = try? LayoutDirection.fromString(value) {
-                processed = layoutDirection.graphvizValue
-            }
-        }
-
-        return processed
     }
 
     private func formatDotAttribute(name: String, value: String) -> String {

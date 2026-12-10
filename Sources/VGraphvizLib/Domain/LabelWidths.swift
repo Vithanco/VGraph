@@ -1,4 +1,3 @@
-import SwiftGraphviz
 import VGraph
 
 enum LabelWidths {
@@ -15,9 +14,3 @@ enum LabelWidths {
         }
     }
 }
-
-// Safe because it is only used on `graphvizLibQueue`.
-nonisolated(unsafe) let measuringGVContext: GVGlobalContextPointer = {
-    measureLabelWidth = LabelWidths.width(of:fontName:size:)
-    return gblGVContext
-}()

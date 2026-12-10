@@ -27,9 +27,3 @@ struct EdgeFallbackLogTests {
         #expect(!capture.text.contains(secret))
     }
 }
-
-private struct CaptureLogger: VForLogMessages {
-    let capture: LogCapture
-    init(_ capture: LogCapture) { self.capture = capture }
-    func log(_ message: String) { capture.write(message) }
-}
