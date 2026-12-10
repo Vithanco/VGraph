@@ -18,7 +18,7 @@ struct DotColorDerivationTests {
     }
 
     private func nodeLine(_ dot: String, _ id: String) throws -> String {
-        try #require(dot.split(separator: "\n").first { $0.contains("\t\(id) [") }).description
+        try #require(dot.split(separator: "\n").first { $0.contains("\t\"\(id)\" [") }).description
     }
 
     private func color(_ line: String) -> String? {

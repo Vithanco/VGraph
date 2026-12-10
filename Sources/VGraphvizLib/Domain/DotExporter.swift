@@ -101,11 +101,10 @@ public struct DotExporter: ForExportAGraph {
     /// Pad a label string with an extra `\n` on the side facing the graph content,
     /// so Graphviz allocates an extra line of vertical space between the label and nodes.
     private func paddedLabel(_ label: String, labelloc: String) -> String {
-        let escaped = escapeQuotesOnly(label)
         guard labelloc == "t" else {
-            return "\\n\(escaped)"  // padding above → pushes nodes away
+            return "\n\(label)"  // padding above → pushes nodes away
         }
-        return "\(escaped)\\n"  // padding below → pushes nodes away
+        return "\(label)\n"  // padding below → pushes nodes away
     }
 
     private func formatGroupAttributes(_ attributes: [(Attribute.Id, String)]) -> String {
@@ -116,8 +115,7 @@ public struct DotExporter: ForExportAGraph {
                 continue
             }
 
-            let escapedValue = escapeQuotesOnly(graphvizSpelling(name: graphvizName, value: value))
-            result += "\t\t\(graphvizName)=\"\(escapedValue)\";\n"
+            result += "\t\t\(graphvizName)=\(DotText.quoted(graphvizSpelling(name: graphvizName, value: value)));\n"
         }
 
         return result
@@ -125,24 +123,25 @@ public struct DotExporter: ForExportAGraph {
 
     private func formatNode(_ node: Node, in graph: VGraph) throws(VError) -> String {
         let attributes = try formatAttributes(graph: graph, node: node)
+        let name = DotText.quoted(node.id)
         guard attributes.isEmpty else {
-            return "\t\(node.id) [\(attributes)];\n"
+            return "\t\(name) [\(attributes)];\n"
         }
-        return "\t\(node.id);\n"
+        return "\t\(name);\n"
     }
 
     /// Emits `id="..."` so the layout engine can key returned layout data by
     /// the model's edge id, avoiding any reliance on edge iteration order.
     private func formatEdge(_ edge: Edge, in graph: VGraph) throws(VError) -> String {
         let attributes = try formatAttributes(graph: graph, edge: edge)
-        let idAttr = "id=\"\(escapeQuotesOnly(edge.id.description))\""
+        let idAttr = "id=\(DotText.quoted(edge.id.description))"
         let combined = attributes.isEmpty ? idAttr : "\(idAttr), \(attributes)"
-        return "\t\(edge.from.id) -> \(edge.to.id) [\(combined)];\n"
+        return "\t\(DotText.quoted(edge.from.id)) -> \(DotText.quoted(edge.to.id)) [\(combined)];\n"
     }
 
     public func export(graph: VGraph) throws(VError) -> String {
         let graphName: String = try graph.get(graphAttribute: Attributes.Group.label)
-        let nameClause = graphName.isEmpty ? "" : " \"\(escapeQuotesOnly(graphName))\""
+        let nameClause = graphName.isEmpty ? "" : " " + DotText.quoted(graphName)
         var dotFile = "digraph\(nameClause) {\n"
 
         let graphAttrs = formatGraphAttributes(graph: graph)
@@ -153,7 +152,7 @@ public struct DotExporter: ForExportAGraph {
         if !graphName.isEmpty {
             let attrs = graph.graphAttributes()
             let labelloc = attrs[Attributes.Group.labelLocation.id] ?? "b"
-            dotFile += "\tlabel=\"\(paddedLabel(graphName, labelloc: labelloc))\";\n"
+            dotFile += "\tlabel=\(DotText.quoted(paddedLabel(graphName, labelloc: labelloc)));\n"
         }
 
         if !graphAttrs.isEmpty {
@@ -175,13 +174,13 @@ public struct DotExporter: ForExportAGraph {
             let sep: String = (try? graph.get(graphAttribute: Attributes.Group.sep)) ?? ""
 
             if !overlap.isEmpty {
-                dotFile += "\toverlap=\"\(escapeQuotesOnly(overlap))\";\n"
+                dotFile += "\toverlap=\(DotText.quoted(overlap));\n"
             } else {
                 dotFile += "\toverlap=\"false\";\n"
             }
 
             if !sep.isEmpty {
-                dotFile += "\tsep=\"\(escapeQuotesOnly(sep))\";\n"
+                dotFile += "\tsep=\(DotText.quoted(sep));\n"
             } else {
                 dotFile += "\tsep=\"+25\";\n"
             }
@@ -191,7 +190,7 @@ public struct DotExporter: ForExportAGraph {
 
         let traverser = GraphStructureTraverser.forStringOutput(
             onEnterGroup: { [self] (group: Group, graph: VGraph, _: Int) throws(VError) -> String in
-                var result = "\tsubgraph cluster_\(group.id) {\n"
+                var result = "\tsubgraph \(DotText.quoted("cluster_\(group.id)")) {\n"
                 var explicit = graph.attributes(group: group)
                 // A detailed node's title is its node label; Graphviz needs it to reserve room.
                 if graph.isDetailed(group), let label = graph.label(of: .group(group)) {
@@ -277,16 +276,16 @@ public struct DotExporter: ForExportAGraph {
         let direction: LayoutDirection = try graph.get(attribute: Attributes.Group.layoutDirection)
         switch direction {
         case .leftToRight, .rightToLeft:
-            return "\\n" + lines.joined(separator: "\\n")
+            return "\n" + lines.joined(separator: "\n")
         case .topToBottom, .bottomToTop:
-            return lines.map { "  " + $0 + "  " }.joined(separator: "\\n")
+            return lines.map { "  " + $0 + "  " }.joined(separator: "\n")
         }
     }
 
     /// One DOT line per array element.
     private func formatArrayValue(_ value: String) -> String {
         guard let elements = try? [String].fromString(value) else { return value }
-        return elements.joined(separator: "\\n")
+        return elements.joined(separator: "\n")
     }
 
     /// Converts point values to inches for width/height attributes
@@ -312,28 +311,13 @@ public struct DotExporter: ForExportAGraph {
             }
         }
 
-        // DOT format: only escape quotes, not backslashes
-        // Backslashes are used for escape sequences like \n, \t
-        return escapeQuotesOnly(processed)
-    }
-
-    /// DOT uses backslashes for escape sequences, so we don't escape them
-    private func escapeQuotesOnly(_ value: String) -> String {
-        var result = ""
-        for char in value {
-            if char == "\"" {
-                result += "\\\""
-            } else {
-                result.append(char)
-            }
-        }
-        return result
+        return processed
     }
 
     private func formatDotAttribute(name: String, value: String) -> String {
         let needsConversion = name == "width" || name == "height"
         let finalValue = needsConversion ? convertPointsToInches(value) : graphvizSpelling(name: name, value: value)
-        return "\(name)=\"\(finalValue)\""
+        return "\(name)=\(DotText.quoted(finalValue))"
     }
 
     /// Values VGraph knows that Graphviz does not, spelled as the nearest thing it does.
@@ -362,7 +346,7 @@ public struct DotExporter: ForExportAGraph {
     private func emitAlignGroups(_ groupedNodes: [String: [Node]]) -> String {
         var result = ""
         for (_, nodes) in groupedNodes.sorted(by: { $0.key < $1.key }) where nodes.count >= 2 {
-            let nodeIds = nodes.map { "\($0.id)" }.joined(separator: "; ")
+            let nodeIds = nodes.map { DotText.quoted($0.id) }.joined(separator: "; ")
             result += "\t{ rank=same; \(nodeIds); }\n"
         }
         return result

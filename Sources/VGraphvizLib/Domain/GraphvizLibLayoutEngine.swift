@@ -347,7 +347,7 @@ public struct GraphvizLibLayoutEngine<Logger: ForLogMessages>: ForLayoutAGraph {
             let pos = edge.headLabelPos
         else { return nil }
         return LabelData(
-            text: text,
+            text: DotText.plain(text),
             position: VPoint(x: pos.x, y: graphHeight - pos.y)
         )
     }
@@ -360,7 +360,7 @@ public struct GraphvizLibLayoutEngine<Logger: ForLogMessages>: ForLayoutAGraph {
             let pos = edge.tailLabelPos
         else { return nil }
         return LabelData(
-            text: text,
+            text: DotText.plain(text),
             position: VPoint(x: pos.x, y: graphHeight - pos.y)
         )
     }

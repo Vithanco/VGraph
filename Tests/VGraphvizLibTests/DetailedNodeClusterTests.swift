@@ -22,7 +22,7 @@ struct DetailedNodeClusterTests {
     /// The cluster's own lines, up to its first member.
     private func cluster() throws -> String {
         let dot = try VGraphTestApp().vithancoGraphToDot(Self.source)
-        let start = try #require(dot.range(of: "subgraph cluster_ibs {"))
+        let start = try #require(dot.range(of: "subgraph \"cluster_ibs\" {"))
         let end = try #require(dot[start.upperBound...].range(of: "web"))
         return String(dot[start.lowerBound..<end.lowerBound])
     }

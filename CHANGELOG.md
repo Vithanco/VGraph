@@ -1,0 +1,14 @@
+# Changelog
+
+What changes for people who draw with VGraph or build on it. Versions up to
+1.3.2 are described on [GitHub](https://github.com/Vithanco/VGraph/releases).
+
+## Unreleased
+
+- Long edge labels wrap like the text in nodes, so they no longer widen the whole diagram.
+- Edges take `fontsize` for their label, and their `fontname` takes the same fonts as a node's.
+- Boxes fit their text more closely: text is measured character by character, including emoji, symbols, Chinese and Japanese.
+- Chinese and Japanese text too long for one line breaks between characters.
+- Long group labels stay inside their group, and long Japanese titles are no longer cut off.
+- Timeline labels no longer gain extra spaces where they wrap.
+- Diagrams no longer fail to render when an id is a word like `graph` or contains a hyphen, or when a label ends in a backslash.

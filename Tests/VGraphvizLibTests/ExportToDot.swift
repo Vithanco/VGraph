@@ -210,7 +210,7 @@ struct ExportToDotTests {
         let exporter = DotExporter()
         let dotOutput = try exporter.export(graph: graph)
 
-        #expect(dotOutput.contains("subgraph cluster_testGroup"), "Group declaration should exist")
+        #expect(dotOutput.contains("subgraph \"cluster_testGroup"), "Group declaration should exist")
 
         #expect(dotOutput.contains("style=\"filled\""), "Group style attribute should be exported")
         #expect(dotOutput.contains("bgcolor=\"lightblue\""), "Group color attribute should be exported")
@@ -245,7 +245,7 @@ struct ExportToDotTests {
 
         let lines = dotOutput.components(separatedBy: "\n")
 
-        guard let groupAStart = lines.firstIndex(where: { $0.contains("subgraph cluster_groupA") }) else {
+        guard let groupAStart = lines.firstIndex(where: { $0.contains("subgraph \"cluster_groupA") }) else {
             Issue.record("subgraph groupA not found")
             return
         }
@@ -257,10 +257,10 @@ struct ExportToDotTests {
         let groupABlock = lines[groupAStart...groupAEnd].joined(separator: "\n")
         #expect(groupABlock.contains("a1"), "Node a1 should be inside groupA block")
         #expect(groupABlock.contains("a2"), "Node a2 should be inside groupA block")
-        #expect(!groupABlock.contains("b1 "), "Node b1 should NOT be inside groupA block")
+        #expect(!groupABlock.contains("\"b1\" "), "Node b1 should NOT be inside groupA block")
         #expect(!groupABlock.contains("root"), "Root node should NOT be inside groupA block")
 
-        guard let groupBStart = lines.firstIndex(where: { $0.contains("subgraph cluster_groupB") && !$0.contains("groupB_nested") }) else {
+        guard let groupBStart = lines.firstIndex(where: { $0.contains("subgraph \"cluster_groupB") && !$0.contains("groupB_nested") }) else {
             Issue.record("subgraph groupB not found")
             return
         }
@@ -270,8 +270,8 @@ struct ExportToDotTests {
         }
 
         let groupBBlock = lines[groupBStart...groupBEnd].joined(separator: "\n")
-        #expect(groupBBlock.contains("b1 "), "Node b1 should be inside groupB block")
-        #expect(groupBBlock.contains("subgraph cluster_groupB_nested"), "Nested group should be inside groupB block")
+        #expect(groupBBlock.contains("\"b1\" "), "Node b1 should be inside groupB block")
+        #expect(groupBBlock.contains("subgraph \"cluster_groupB_nested"), "Nested group should be inside groupB block")
         #expect(groupBBlock.contains("b1_1"), "Node b1_1 should be inside groupB block (nested)")
         #expect(!groupBBlock.contains("a1"), "Node a1 should NOT be inside groupB block")
 
@@ -308,10 +308,10 @@ struct ExportToDotTests {
         let exporter = DotExporter()
         let dotOutput = try exporter.export(graph: graph)
 
-        #expect(dotOutput.contains("subgraph cluster_outer"), "Outer group should exist")
+        #expect(dotOutput.contains("subgraph \"cluster_outer"), "Outer group should exist")
 
         let lines = dotOutput.components(separatedBy: "\n")
-        guard let outerStart = lines.firstIndex(where: { $0.contains("subgraph cluster_outer") }) else {
+        guard let outerStart = lines.firstIndex(where: { $0.contains("subgraph \"cluster_outer") }) else {
             Issue.record("subgraph outer not found")
             return
         }
@@ -327,7 +327,7 @@ struct ExportToDotTests {
         #expect(outerBlock.contains("bgcolor=\"lightgray\""), "Outer group should have color attribute")
         #expect(outerBlock.contains("label=\"Outer Group\""), "Outer group should have label")
 
-        #expect(outerBlock.contains("subgraph cluster_inner"), "Inner group should be nested inside outer group")
+        #expect(outerBlock.contains("subgraph \"cluster_inner"), "Inner group should be nested inside outer group")
 
         #expect(outerBlock.contains("style=\"dashed\""), "Inner group should have style attribute")
         #expect(outerBlock.contains("bgcolor=\"lightblue\""), "Inner group should have color attribute")
@@ -396,7 +396,7 @@ struct ExportToDotTests {
         #expect(dotOutput.contains("fontcolor=\"darkblue\""), "Font color should be in DOT output")
         #expect(dotOutput.contains("labeljust=\"l\""), "Label justification should be in DOT output")
 
-        #expect(dotOutput.contains("subgraph cluster_groupA"), "Group should be in DOT output")
+        #expect(dotOutput.contains("subgraph \"cluster_groupA"), "Group should be in DOT output")
         #expect(dotOutput.contains("style=\"filled\""), "Group style should be in DOT output")
         #expect(dotOutput.contains("bgcolor=\"lightblue\""), "Group color should be in DOT output")
 
@@ -447,12 +447,12 @@ struct ExportToDotTests {
 
         let lines = dotOutput.components(separatedBy: "\n")
 
-        guard let parentStart = lines.firstIndex(where: { $0.contains("subgraph cluster_parent") }) else {
+        guard let parentStart = lines.firstIndex(where: { $0.contains("subgraph \"cluster_parent") }) else {
             Issue.record("subgraph parent not found")
             return
         }
 
-        guard let childStart = lines.firstIndex(where: { $0.contains("subgraph cluster_child") }) else {
+        guard let childStart = lines.firstIndex(where: { $0.contains("subgraph \"cluster_child") }) else {
             Issue.record("subgraph child not found")
             return
         }
@@ -466,7 +466,7 @@ struct ExportToDotTests {
         #expect(parentAttrLines.contains("fontcolor=\"red\""), "Parent should have fontcolor=red")
         #expect(parentAttrLines.contains("label=\"Parent Group\""), "Parent should have correct label")
 
-        guard let grandchildStart = lines.firstIndex(where: { $0.contains("subgraph cluster_grandchild") }) else {
+        guard let grandchildStart = lines.firstIndex(where: { $0.contains("subgraph \"cluster_grandchild") }) else {
             Issue.record("subgraph grandchild not found")
             return
         }
@@ -495,8 +495,8 @@ struct ExportToDotTests {
 
         let parentEnd = lines[parentStart...].lastIndex(where: { $0.trimmingWhitespace() == "}" })!
         let parentBlock = lines[parentStart...parentEnd].joined(separator: "\n")
-        #expect(parentBlock.contains("subgraph cluster_child"), "Child group should be nested inside parent")
-        #expect(parentBlock.contains("subgraph cluster_grandchild"), "Grandchild group should be nested inside parent (transitively)")
+        #expect(parentBlock.contains("subgraph \"cluster_child"), "Child group should be nested inside parent")
+        #expect(parentBlock.contains("subgraph \"cluster_grandchild"), "Grandchild group should be nested inside parent (transitively)")
 
         let childEnd = lines[childStart...].lastIndex(where: { line in
             // Find the closing brace that matches the child block
@@ -504,7 +504,7 @@ struct ExportToDotTests {
             line.trimmingWhitespace() == "}"
         })!
         let childBlock = lines[childStart...childEnd].joined(separator: "\n")
-        #expect(childBlock.contains("subgraph cluster_grandchild"), "Grandchild group should be nested inside child")
+        #expect(childBlock.contains("subgraph \"cluster_grandchild"), "Grandchild group should be nested inside child")
 
         #expect(parentBlock.contains("p1"), "Node p1 should be in parent block")
         #expect(childBlock.contains("c1"), "Node c1 should be in child block")
@@ -542,12 +542,12 @@ struct ExportToDotTests {
 
         let lines = dotOutput.components(separatedBy: "\n")
 
-        guard let parentStart = lines.firstIndex(where: { $0.contains("subgraph cluster_parent") }) else {
+        guard let parentStart = lines.firstIndex(where: { $0.contains("subgraph \"cluster_parent") }) else {
             Issue.record("subgraph parent not found")
             return
         }
 
-        guard let childStart = lines.firstIndex(where: { $0.contains("subgraph cluster_child") }) else {
+        guard let childStart = lines.firstIndex(where: { $0.contains("subgraph \"cluster_child") }) else {
             Issue.record("subgraph child not found")
             return
         }
@@ -616,7 +616,7 @@ struct ExportToDotTests {
         let lines = dotOutput.components(separatedBy: "\n")
 
         func findGroupBlock(named groupName: String) -> String? {
-            guard let start = lines.firstIndex(where: { $0.contains("subgraph \(groupName)") }) else {
+            guard let start = lines.firstIndex(where: { $0.contains("subgraph \"\(groupName)\"") }) else {
                 return nil
             }
             guard let end = lines[start...].firstIndex(where: { $0.trimmingWhitespace() == "}" }) else {
@@ -762,14 +762,14 @@ struct DotResolvedValuesTests {
 
     @Test("Given a node nobody gave a font, when it is laid out, then DOT names the font it is drawn in")
     func anUnsetFontReachesTheLayout() throws {
-        #expect(line("n1", in: try DotExporter(forLayout: true).export(graph: graph())).contains("fontname=\"DM Sans\""))
+        #expect(line("\"n1\"", in: try DotExporter(forLayout: true).export(graph: graph())).contains("fontname=\"DM Sans\""))
     }
 
     @Test("Given DM Sans, when the graph is exported, then DOT names Helvetica, which any Graphviz can measure")
     func anExportNamesAFontGraphvizKnows() throws {
         let typed = try graph().setting(nodeType: type, attribute: Attributes.Node.fontname(.dmSans))
         let dot = try DotExporter().export(graph: typed)
-        #expect(line("n1", in: dot).contains("fontname=\"Helvetica\""))
+        #expect(line("\"n1\"", in: dot).contains("fontname=\"Helvetica\""))
         #expect(!dot.contains("DM Sans"))
     }
 
@@ -777,7 +777,7 @@ struct DotResolvedValuesTests {
     func aPersonIsLaidOutAsABox() throws {
         let shaped = try graph().setting(node: n1, attribute: Attributes.Node.shape(.person))
         let dot = try DotExporter().export(graph: shaped)
-        #expect(line("n1", in: dot).contains("shape=\"box\""))
+        #expect(line("\"n1\"", in: dot).contains("shape=\"box\""))
         #expect(!dot.contains("person"))
     }
 
@@ -787,13 +787,13 @@ struct DotResolvedValuesTests {
             .setting(node: n1, attribute: Attributes.Node.wrappedText(["a long label"]))
             .setting(node: n1, attribute: Attributes.Node.fixedsize(true))
         let dot = try DotExporter().export(graph: sized)
-        #expect(line("n1", in: dot).contains("label=\"\""))
+        #expect(line("\"n1\"", in: dot).contains("label=\"\""))
         #expect(!dot.contains("a long label"))
     }
 
     @Test("Given an edge nobody gave a font, when it is laid out, then Graphviz measures its label as it is drawn")
     func anEdgeLabelIsMeasuredAsDrawn() throws {
-        let edge = line("n1 ->", in: try DotExporter(forLayout: true).export(graph: graph()))
+        let edge = line("\"n1\" ->", in: try DotExporter(forLayout: true).export(graph: graph()))
         #expect(edge.contains(" fontname=\"DM Sans\""))
         #expect(edge.contains(" fontsize=\"11.0\""))
     }
@@ -803,7 +803,7 @@ struct DotResolvedValuesTests {
         let styled = try graph()
             .setting(edge: e1, attribute: Attributes.Edge.fontname(.courier))
             .setting(edge: e1, attribute: Attributes.Edge.fontsize(16))
-        let edge = line("n1 ->", in: try DotExporter().export(graph: styled))
+        let edge = line("\"n1\" ->", in: try DotExporter().export(graph: styled))
         #expect(edge.contains(" fontname=\"Courier\""))
         #expect(edge.contains(" fontsize=\"16.0\""))
     }
@@ -811,7 +811,7 @@ struct DotResolvedValuesTests {
     @Test("Given an edge with an end label, when it is laid out, then Graphviz measures that in its own, larger font")
     func anEndLabelIsMeasuredAsDrawn() throws {
         let signed = try graph().setting(edge: e1, attribute: Attributes.Edge.headLabel("+"))
-        let edge = line("n1 ->", in: try DotExporter(forLayout: true).export(graph: signed))
+        let edge = line("\"n1\" ->", in: try DotExporter(forLayout: true).export(graph: signed))
         #expect(edge.contains("labelfontname=\"DM Sans\""))
         #expect(edge.contains("labelfontsize=\"15.0\""))
     }
@@ -819,7 +819,7 @@ struct DotResolvedValuesTests {
     @Test("Given a label nobody wrapped, when the graph is exported, then DOT has the whole of it")
     func anUnwrappedEdgeLabelIsExportedWhole() throws {
         let labelled = try graph().setting(edge: e1, attribute: Attributes.Edge.label("makes payments using"))
-        #expect(line("n1 ->", in: try DotExporter().export(graph: labelled)).contains(" label=\"makes payments using\""))
+        #expect(line("\"n1\" ->", in: try DotExporter().export(graph: labelled)).contains(" label=\"makes payments using\""))
     }
 
     @Test(
@@ -833,7 +833,7 @@ struct DotResolvedValuesTests {
             .setting(graphAttribute: Attributes.Group.layoutDirection(direction))
             .setting(edge: e1, attribute: Attributes.Edge.label(#"makes payments "now""#))
             .setting(edge: e1, attribute: Attributes.Edge.wrappedText(["makes", #"payments "now""#]))
-        let edge = line("n1 ->", in: try DotExporter().export(graph: wrapped))
+        let edge = line("\"n1\" ->", in: try DotExporter().export(graph: wrapped))
         #expect(edge.contains(" label=\"" + label.replacingOccurrences(of: "\"", with: "\\\"") + "\""), "\(edge)")
         #expect(!edge.contains("makes payments"))
     }

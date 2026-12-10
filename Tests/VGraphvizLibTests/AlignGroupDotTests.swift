@@ -37,9 +37,9 @@ struct AlignGroupDotTests {
 
         #expect(output.contains("newrank=true;"))
         #expect(output.contains("rankdir=\"LR\""))
-        #expect(output.contains("\t{ rank=same; t1800; g1; }\n"))
-        #expect(output.contains("\t{ rank=same; t1850; e1; }\n"))
-        #expect(output.contains("\t{ rank=same; t1871; g2; e2; }\n"))
+        #expect(output.contains("\t{ rank=same; \"t1800\"; \"g1\"; }\n"))
+        #expect(output.contains("\t{ rank=same; \"t1850\"; \"e1\"; }\n"))
+        #expect(output.contains("\t{ rank=same; \"t1871\"; \"g2\"; \"e2\"; }\n"))
         #expect(output.components(separatedBy: "rank=same").count == 4)
     }
 
@@ -55,7 +55,7 @@ struct AlignGroupDotTests {
             }
             """)
 
-        #expect(output.contains("\t{ rank=same; e1; e2; }\n"))
+        #expect(output.contains("\t{ rank=same; \"e1\"; \"e2\"; }\n"))
         #expect(output.components(separatedBy: "rank=same").count == 2)
     }
 }
