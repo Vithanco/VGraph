@@ -6,7 +6,7 @@ import VGraph
 
 extension SVGRenderQueries {
 
-    static let endLabelFont = VFont(family: .dmSans, size: 15)
+    static let endLabelFont = Attributes.Edge.endLabelFont
 
     /// DM Sans's capitals stand 0.7 em tall.
     private static let endLabelCapHeight = endLabelFont.size * 0.7

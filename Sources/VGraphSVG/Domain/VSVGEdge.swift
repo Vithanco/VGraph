@@ -52,12 +52,21 @@ public enum VSVGEdge {
             children)
     }
 
-    static func renderEdgeLabel(_ label: LabelData?, darkMode: Bool) -> VSVGNode {
-        guard let label else { return .empty }
-        let font = VFont(family: .dmSans, size: 11)
-        return VSVGBuilder.text(
-            at: label.position, content: label.text, font: font,
-            color: SemanticColor.ink2.resolve(darkMode: darkMode), anchor: "middle", fontStyle: "italic")
+    /// Graphviz is asked only where the label goes: its text comes back padded.
+    static func renderEdgeLabel(of edge: Edge, centredAt centre: VPoint?, in graph: VGraph, darkMode: Bool) -> VSVGNode {
+        guard let centre, let lines = try? graph.get(edge: edge.id, attribute: Attributes.Edge.wrappedText),
+            let first = lines.first
+        else { return .empty }
+        let font = graph.font(of: edge)
+        let color = SemanticColor.ink2.resolve(darkMode: darkMode)
+        let lineHeight = font.size * 1.2
+        let baseline = VPoint(
+            x: centre.x, y: centre.y - lineHeight * Double(lines.count - 1) / 2 + font.size * 0.35)
+        guard lines.count > 1 else {
+            return VSVGBuilder.text(at: baseline, content: first, font: font, color: color, fontStyle: "italic")
+        }
+        return VSVGBuilder.multilineText(
+            at: baseline, lines: lines, font: font, color: color, lineHeight: lineHeight, fontStyle: "italic")
     }
 
     static func renderEdgeEndLabel(_ label: LabelData?, darkMode: Bool) -> VSVGNode {
@@ -168,7 +177,7 @@ public enum VSVGEdge {
                             anchoredAt: start))
                 }
 
-                children.append(renderEdgeLabel(layout.label, darkMode: darkMode))
+                children.append(renderEdgeLabel(of: edge, centredAt: layout.label?.position, in: graph, darkMode: darkMode))
                 children.append(renderEdgeEndLabel(SVGRenderQueries.endLabel(at: .to, of: edge, in: graph), darkMode: darkMode))
                 children.append(renderEdgeEndLabel(SVGRenderQueries.endLabel(at: .from, of: edge, in: graph), darkMode: darkMode))
 

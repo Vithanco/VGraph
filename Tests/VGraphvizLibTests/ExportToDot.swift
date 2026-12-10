@@ -746,6 +746,7 @@ struct DotResolvedValuesTests {
     let n1 = Node("n1")
     let n2 = Node("n2")
     let link = EdgeType(string: "link", from: "T", to: "T")
+    let e1 = Edge.Id(rawValue: "e1")
 
     private func graph() throws(VError) -> VGraph {
         try VGraph()
@@ -790,9 +791,57 @@ struct DotResolvedValuesTests {
         #expect(!dot.contains("a long label"))
     }
 
+    @Test("Given an edge nobody gave a font, when it is laid out, then Graphviz measures its label as it is drawn")
+    func anEdgeLabelIsMeasuredAsDrawn() throws {
+        let edge = line("n1 ->", in: try DotExporter().export(graph: graph()))
+        #expect(edge.contains(" fontname=\"Helvetica\""))
+        #expect(edge.contains(" fontsize=\"11.0\""))
+    }
+
+    @Test("Given an edge with a font of its own, when it is laid out, then Graphviz measures its label in that")
+    func anEdgesOwnFontReachesGraphviz() throws {
+        let styled = try graph()
+            .setting(edge: e1, attribute: Attributes.Edge.fontname(.courier))
+            .setting(edge: e1, attribute: Attributes.Edge.fontsize(16))
+        let edge = line("n1 ->", in: try DotExporter().export(graph: styled))
+        #expect(edge.contains(" fontname=\"Courier\""))
+        #expect(edge.contains(" fontsize=\"16.0\""))
+    }
+
+    @Test("Given an edge with an end label, when it is laid out, then Graphviz measures that in its own, larger font")
+    func anEndLabelIsMeasuredAsDrawn() throws {
+        let signed = try graph().setting(edge: e1, attribute: Attributes.Edge.headLabel("+"))
+        let edge = line("n1 ->", in: try DotExporter().export(graph: signed))
+        #expect(edge.contains("labelfontname=\"Helvetica\""))
+        #expect(edge.contains("labelfontsize=\"15.0\""))
+    }
+
+    @Test("Given a label nobody wrapped, when the graph is exported, then DOT has the whole of it")
+    func anUnwrappedEdgeLabelIsExportedWhole() throws {
+        let labelled = try graph().setting(edge: e1, attribute: Attributes.Edge.label("makes payments using"))
+        #expect(line("n1 ->", in: try DotExporter().export(graph: labelled)).contains(" label=\"makes payments using\""))
+    }
+
+    /// `noEdgeRunsThroughItsOwnLabel` shows what the padding is for.
+    @Test(
+        "Given a wrapped edge label, when it is laid out, then Graphviz gets its lines, padded where the edge passes",
+        arguments: [
+            (LayoutDirection.topToBottom, #"  makes  \n  payments "now"  "#), (.bottomToTop, #"  makes  \n  payments "now"  "#),
+            (.leftToRight, #"\nmakes\npayments "now""#), (.rightToLeft, #"\nmakes\npayments "now""#),
+        ])
+    func aWrappedEdgeLabelIsPadded(direction: LayoutDirection, label: String) throws {
+        let wrapped = try graph()
+            .setting(graphAttribute: Attributes.Group.layoutDirection(direction))
+            .setting(edge: e1, attribute: Attributes.Edge.label(#"makes payments "now""#))
+            .setting(edge: e1, attribute: Attributes.Edge.wrappedText(["makes", #"payments "now""#]))
+        let edge = line("n1 ->", in: try DotExporter().export(graph: wrapped))
+        #expect(edge.contains(" label=\"" + label.replacingOccurrences(of: "\"", with: "\\\"") + "\""), "\(edge)")
+        #expect(!edge.contains("makes payments"))
+    }
+
     @Test("Given an edge that is not to constrain ranks, when it is laid out, then Graphviz is told")
     func anUnconstrainingEdgeSaysSo() throws {
-        let loose = try graph().setting(edge: Edge.Id(rawValue: "e1"), attribute: Attributes.Edge.constraint(false))
+        let loose = try graph().setting(edge: e1, attribute: Attributes.Edge.constraint(false))
         #expect(try DotExporter().export(graph: loose).contains("constraint=\"false\""))
     }
 

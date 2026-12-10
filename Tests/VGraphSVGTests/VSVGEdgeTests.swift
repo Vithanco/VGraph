@@ -159,7 +159,43 @@ struct VSVGEdgeTests {
             label: LabelData(text: "mid", position: VPoint(x: 15, y: 5)),
             headLabel: LabelData(text: "head", position: VPoint(x: 30, y: 10)),
             tailLabel: LabelData(text: "tail", position: VPoint(x: 0, y: 0)))
-        expectSnapshot(try withLayoutData(try makeGraph(), layout))
+        expectSnapshot(try withLabel(["mid"], try withLayoutData(try makeGraph(), layout)))
+    }
+
+    func withLabel(_ lines: [String], _ graph: VGraph) throws -> VGraph {
+        try graph.setting(edge: edgeId(graph), attribute: Attributes.Edge.wrappedText(lines))
+    }
+
+    private func labelled(_ lines: [String], at centre: VPoint) throws -> VGraph {
+        let layout = EdgeLayoutData(
+            splinePoints: [VPoint(x: 0, y: 0), VPoint(x: 10, y: 0), VPoint(x: 20, y: 10), VPoint(x: 30, y: 10)],
+            label: LabelData(text: "as Graphviz has it", position: centre))
+        return try withLabel(lines, try withLayoutData(try makeGraph(), layout))
+    }
+
+    /// Graphviz reports the middle of the space it kept for the label; a baseline
+    /// put there would leave the text above it.
+    @Test("Given a label of one line or two, then it is centred on the place Graphviz kept for it")
+    func labelLinesAreCentredOnTheirPlace() throws {
+        let centre = VPoint(x: 15, y: 50)
+        let one = VSVGEdge.render(graph: try labelled(["mid"], at: centre), darkMode: false, logger: TestLogger()).render()
+        #expect(one.contains(#"<text transform="translate(15,53.85)""#))
+
+        let two = VSVGEdge.render(graph: try labelled(["over", "under"], at: centre), darkMode: false, logger: TestLogger())
+            .render()
+        #expect(two.contains(#"<text transform="translate(15,47.25)""#))
+        #expect(two.contains(#"font-style="italic"><tspan x="0" dy="0">over</tspan><tspan x="0" dy="13.2">under</tspan></text>"#))
+    }
+
+    @Test("Given an edge with a font of its own, then its label is drawn in that")
+    func labelIsDrawnInTheEdgesFont() throws {
+        let graph = try labelled(["mid"], at: VPoint(x: 15, y: 50))
+        let styled =
+            try graph
+            .setting(edge: edgeId(graph), attribute: Attributes.Edge.fontsize(16))
+            .setting(edge: edgeId(graph), attribute: Attributes.Edge.fontname(.courier))
+        let svg = VSVGEdge.render(graph: styled, darkMode: false, logger: TestLogger()).render()
+        #expect(svg.contains(#"font-size="16" font-family="Courier"#))
     }
 
     @Test func emptySplinePointsFallsBackToStraightLine() throws {
@@ -227,7 +263,7 @@ struct VSVGEdgeTests {
         let layout = EdgeLayoutData(
             splinePoints: [VPoint(x: 0, y: 0), VPoint(x: 10, y: 0), VPoint(x: 20, y: 10), VPoint(x: 30, y: 10)],
             label: LabelData(text: "mid", position: VPoint(x: 15, y: 5)))
-        let graph = try withLayoutData(try makeGraph(), layout)
+        let graph = try withLabel(["mid"], try withLayoutData(try makeGraph(), layout))
         let light = VSVGEdge.render(graph: graph, darkMode: false, logger: TestLogger()).render()
         let dark = VSVGEdge.render(graph: graph, darkMode: true, logger: TestLogger()).render()
         #expect(light.contains(SemanticColor.ink2.lightHex))

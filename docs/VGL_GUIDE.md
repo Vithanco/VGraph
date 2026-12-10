@@ -149,7 +149,7 @@ group body.
 | Applies to | Attributes |
 |---|---|
 | Node | `backgroundColor`, `fontColor`, `fontsize`, `shape`, `url`, `alignGroup` (nodes sharing a value are placed at the same rank) |
-| Edge | `style` (`solid`/`dashed`/`dotted`), `color`, `weight`, `label`, `url` |
+| Edge | `style` (`solid`/`dashed`/`dotted`), `color`, `weight`, `label`, `fontsize` (of the label), `url` |
 | Group | `style` (`filled`/`dashed`/`dotted`), `backgroundColor`, `label`, `url` |
 | Graph | `layoutDirection` (`topToBottom`/`leftToRight`/`bottomToTop`/`rightToLeft`), `fontColor`, `labeljust` (`l`/`r`/`c`), `loopMarkers` (`all`/`independent`/`none`, Causal Loop Diagrams: which loops get an R/B marker), `watermark` (`true` by default; `false` leaves the Vithanco mark off the exported image) |
 

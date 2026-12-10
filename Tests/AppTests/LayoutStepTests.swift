@@ -56,6 +56,44 @@ struct LayoutStepTests {
         #expect(!lines.isEmpty)
     }
 
+    // MARK: - applyTextWrapping, edge labels
+
+    private func wrappedEdgeLabel(_ label: String, _ attributes: [Attribute] = []) throws -> [String] {
+        let type = NodeType("T")
+        let link = EdgeType(string: "link", from: "T", to: "T")
+        let edge = Edge(string: "e", from: "a", to: "b")
+        var graph = try VGraph()
+            .adding(nodeType: type).adding(edgeType: link)
+            .adding(node: Node("a"), type: type).adding(node: Node("b"), type: type)
+            .adding(edge: edge, edgeType: link)
+            .setting(edge: edge.id, attribute: Attributes.Edge.label(label))
+        for attribute in attributes { graph = try graph.setting(edge: edge.id, attribute: attribute) }
+        return try DisplayPipeline.applyTextWrapping(graph).get(edge: edge.id, attribute: Attributes.Edge.wrappedText)
+    }
+
+    @Test("Given a short edge label, then it stays on one line")
+    func shortEdgeLabelStaysOnOneLine() throws {
+        #expect(try wrappedEdgeLabel("led to") == ["led to"])
+    }
+
+    @Test("Given one text on a node and on an edge in one font, then both break at the same places")
+    func edgeLabelBreaksWhereANodeLabelDoes() throws {
+        let text = "Views account balances and makes payments using"
+        let (graph, node) = try makeGraph(label: text)
+        let onNode = try DisplayPipeline.applyTextWrapping(graph).get(node: node, attribute: Attributes.Node.wrappedText)
+
+        #expect(try wrappedEdgeLabel(text, [Attributes.Edge.fontsize(14)]) == onNode)
+        #expect(try wrappedEdgeLabel(text) == ["Views account balances", "and makes payments using"])
+    }
+
+    @Test("Given an edge label that just fits in DM Sans, when its font is wider or larger, then it breaks")
+    func edgeLabelBreaksByTheWidthOfItsFont() throws {
+        let text = "Requests statements from"
+        #expect(try wrappedEdgeLabel(text) == [text])
+        #expect(try wrappedEdgeLabel(text, [Attributes.Edge.fontname(.courier)]).count > 1)
+        #expect(try wrappedEdgeLabel(text, [Attributes.Edge.fontsize(14)]).count > 1)
+    }
+
     // MARK: - calculateNodeDimensions
 
     // A single-line label that is naturally wider than tall, so a square result

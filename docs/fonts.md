@@ -21,6 +21,12 @@ nor known to Graphviz, which is deliberate but has consequences:
   labels and the graph title — it sizes with Helvetica metrics. The SVG still
   names DM Sans. What remains is a warning for each non-ASCII character in
   those labels, which Graphviz measures byte by byte.
+- **An edge label is wrapped like a node's text**, to the same `maxNodeWidth`,
+  because Graphviz lays it out as a node of its own. It cannot be given a size as
+  a node is (that takes an HTML label, and our Graphviz is built without the XML
+  parser), so it gets the lines to measure, in the font they are drawn in. That
+  fits closely enough for the edge to run into its own label, hence the padding
+  in `DotExporter`.
 - **Getting it to a renderer is a delivery problem.** Browsers fetch it via the
   `@import` in `SVGBuilder.dmSansFontImportCSS()`. Rasterisers cannot — see
   `fonts/README.md` for what they need instead and why.

@@ -23,6 +23,7 @@ public struct DotExporter: ForExportAGraph {
         Attributes.Edge.headLabel.id: "headlabel",
         Attributes.Edge.tailLabel.id: "taillabel",
         Attributes.Edge.fontname.id: "fontname",
+        Attributes.Edge.fontsize.id: "fontsize",
         Attributes.Edge.penwidth.id: "penwidth",
         Attributes.Edge.style.id: "style",
         Attributes.Edge.dir.id: "dir",
@@ -56,6 +57,8 @@ public struct DotExporter: ForExportAGraph {
         Attributes.Node.fontname.id: "Times-Roman",
         Attributes.Node.fontsize.id: "14",
         Attributes.Node.shape.id: "ellipse",
+        Attributes.Edge.fontname.id: "Times-Roman",
+        Attributes.Edge.fontsize.id: "14",
         Attributes.Group.fontname.id: "Times-Roman",
     ]
 
@@ -245,10 +248,39 @@ public struct DotExporter: ForExportAGraph {
     }
 
     private func formatAttributes(graph: VGraph, edge: Edge.Id) throws(VError) -> String {
-        let attributes = translated(try graph.attributes(edge: edge), target: .edge, graph: graph) {
+        let explicit = try graph.attributes(edge: edge)
+        var attributes = translated(explicit, target: .edge, graph: graph) {
             try? graph.get(edge: edge, attribute: $0)
         }
-        return formatAttributeContainer(attributes, definitions: graph.attributeDefinitions)
+        var written: [String] = []
+        if let lines = explicit[Attributes.Edge.wrappedText.id].flatMap({ try? [String].fromString($0) }) {
+            attributes.removeAll { $0.0 == Attributes.Edge.label.id }
+            written.append(formatDotAttribute(name: "label", value: try paddedEdgeLabel(lines, in: graph)))
+        }
+        // Graphviz would measure an end label in the edge's font, which is the label's.
+        if attributes.contains(where: { $0.0 == Attributes.Edge.headLabel.id || $0.0 == Attributes.Edge.tailLabel.id }) {
+            let font = Attributes.Edge.endLabelFont
+            written.append(
+                formatDotAttribute(
+                    name: "labelfontname", value: Self.graphvizSpelling(name: "fontname", value: font.family.rawValue)))
+            written.append(formatDotAttribute(name: "labelfontsize", value: font.size.asString))
+        }
+        let base = formatAttributeContainer(attributes, definitions: graph.attributeDefinitions)
+        return (base.isEmpty ? written : [base] + written).joined(separator: ", ")
+    }
+
+    /// Graphviz starts a label right at its line and lets the line bend into it, so
+    /// the label is padded on the sides the line can pass: left and right, or above
+    /// and below where the ranks run sideways.
+    private func paddedEdgeLabel(_ lines: [String], in graph: VGraph) throws(VError) -> String {
+        let escaped = lines.map { escapeQuotesOnly($0) }
+        let direction: LayoutDirection = try graph.get(attribute: Attributes.Group.layoutDirection)
+        switch direction {
+        case .leftToRight, .rightToLeft:
+            return "\\n" + escaped.joined(separator: "\\n")
+        case .topToBottom, .bottomToTop:
+            return escaped.map { "  " + $0 + "  " }.joined(separator: "\\n")
+        }
     }
 
     /// One DOT line per array element.

@@ -61,9 +61,9 @@ struct VSVGNodeTests {
         )
         #expect(
             VSVGBuilder.multilineText(
-                x: 2, y: 3, lines: ["one", "two"], font: font, color: blue, lineHeight: 14
+                at: VPoint(x: 2, y: 3), lines: ["one", "two"], font: font, color: blue, lineHeight: 14, fontStyle: "italic"
             ).render()
-                == ##"<text x="2" y="3" text-anchor="middle" fill="#0b5fff" font-size="13" font-family="'DM Sans', Helvetica, sans-serif"><tspan x="2" dy="0">one</tspan><tspan x="2" dy="14">two</tspan></text>"##
+                == ##"<text transform="translate(2,3)" text-anchor="middle" fill="#0b5fff" font-size="13" font-family="'DM Sans', Helvetica, sans-serif" font-style="italic"><tspan x="0" dy="0">one</tspan><tspan x="0" dy="14">two</tspan></text>"##
         )
     }
 

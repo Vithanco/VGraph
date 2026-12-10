@@ -194,13 +194,32 @@ extension Attributes {
             target: .edge
         )
 
-        public static let fontname = TypedAttributeDefinition<String>(
+        public static let fontname = TypedAttributeDefinition<FontFamily>(
             id: "edge.fontname",
             name: "Fontname",
-            description: "The fontname used for the edge labels",
-            defaultValue: "Helvetica",
+            description: "The font of the label on the edge",
+            defaultValue: .default,
             target: .edge
         )
+
+        public static let fontsize = TypedAttributeDefinition<Double>(
+            id: "edge.fontsize",
+            name: "Fontsize",
+            description: "The size of the label on the edge",
+            defaultValue: 11.0,
+            target: .edge
+        )
+
+        public static let wrappedText = TypedAttributeDefinition<[String]>(
+            id: "edge.wrappedText",
+            name: "Wrapped Text",
+            description: "The edge label split into lines for display",
+            defaultValue: [],
+            target: .edge
+        )
+
+        /// Head and tail labels are signs and cardinalities, set larger than the label.
+        public static let endLabelFont = VFont(family: .dmSans, size: 15)
 
         public static let penwidth = TypedAttributeDefinition<Double>(
             id: "edge.penwidth",
@@ -365,6 +384,8 @@ extension Attributes {
             Edge.headLabel.asDefinition,
             Edge.tailLabel.asDefinition,
             Edge.fontname.asDefinition,
+            Edge.fontsize.asDefinition,
+            Edge.wrappedText.asDefinition,
             Edge.penwidth.asDefinition,
             Edge.style.asDefinition,
             Edge.dir.asDefinition,
@@ -376,5 +397,14 @@ extension Attributes {
             Edge.labelangle.asDefinition,
             Edge.labeldistance.asDefinition,
         ])
+    }
+}
+
+extension VGraph {
+    public func font(of edge: Edge) -> VFont {
+        guard let fontSize = try? get(edge: edge.id, attribute: Attributes.Edge.fontsize),
+            let fontFamily = try? get(edge: edge.id, attribute: Attributes.Edge.fontname)
+        else { return .default }
+        return VFont(family: fontFamily, size: fontSize)
     }
 }

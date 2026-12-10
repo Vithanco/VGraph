@@ -360,7 +360,7 @@ extension Attributes {
         public static let maxNodeWidth = TypedAttributeDefinition<Double>(
             id: "graph.maxNodeWidth",
             name: "Maximum Node Width",
-            description: "Maximum width in points for node text wrapping. Text will wrap to fit within this width.",
+            description: "Maximum width in points of node text and edge labels. Text will wrap to fit within this width.",
             defaultValue: 150.0,
             target: .group
         )

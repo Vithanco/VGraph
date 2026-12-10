@@ -326,21 +326,23 @@ public enum VSVGBuilder {
         return .element(.text, attributes, [.text(content)])
     }
 
+    /// One `<text>` however many lines, so a label that wraps differently after a
+    /// re-layout is still the same element and glides.
     public static func multilineText(
-        x: Double, y: Double, lines: [String], font: VFont, color: VColor, lineHeight: Double,
-        anchor: String = "middle"
+        at origin: VPoint, lines: [String], font: VFont, color: VColor, lineHeight: Double,
+        anchor: String = "middle", fontStyle: String = "normal"
     ) -> VSVGNode {
         let spans: [VSVGNode] = lines.enumerated().map { index, line in
             .element(
                 .tspan,
-                [VSVGAttribute("x", number(x)), VSVGAttribute("dy", number(index == 0 ? 0 : lineHeight))],
+                [VSVGAttribute("x", "0"), VSVGAttribute("dy", number(index == 0 ? 0 : lineHeight))],
                 [.text(line)])
         }
-        return .element(
-            .text,
-            textAttributes(
-                placement: [VSVGAttribute("x", number(x)), VSVGAttribute("y", number(y))], font: font,
-                color: color, anchor: anchor), spans)
+        var attributes = textAttributes(
+            placement: [VSVGAttribute("transform", translate(x: origin.x, y: origin.y))], font: font, color: color,
+            anchor: anchor)
+        if fontStyle != "normal" { attributes.append(VSVGAttribute("font-style", fontStyle)) }
+        return .element(.text, attributes, spans)
     }
 
     public static func style(css: String) -> VSVGNode {

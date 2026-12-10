@@ -258,6 +258,8 @@ struct DarkModeTests {
         layoutedGraph = try layoutedGraph.setting(
             edge: edge.id,
             attribute: Attributes.Edge.layoutData(edgeLayout))
+        layoutedGraph = try layoutedGraph.setting(
+            edge: edge.id, attribute: Attributes.Edge.wrappedText(["edge-label-here"]))
 
         let renderer = VSVGRenderer(logger: TestLogger())
         let lightSvg = try renderer.render(graph: layoutedGraph, darkMode: false)
