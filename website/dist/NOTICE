@@ -17,7 +17,7 @@ its own license.
 Graphviz — https://graphviz.org
   Compiled into the layout engine through swiftGraphviz
   (https://github.com/Vithanco/swiftGraphviz, EPL-2.0), currently Graphviz
-  16.1.0. Graphviz is licensed under the Eclipse Public License 2.0; its source
+  16.1.2. Graphviz is licensed under the Eclipse Public License 2.0; its source
   is available from graphviz.org.
 
 DM Sans — https://github.com/googlefonts/dm-fonts

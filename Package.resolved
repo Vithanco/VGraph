@@ -1,5 +1,5 @@
 {
-  "originHash" : "c3f996c8cfac07bc897dc792e48abfda3898a545091eed9e9ad2a17162e67c65",
+  "originHash" : "cf836fad52a4fa9cb0e869ba2c189e78adeb66a177f4183183d5d5244ac8712a",
   "pins" : [
     {
       "identity" : "swift-argument-parser",
@@ -15,8 +15,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Vithanco/swiftGraphviz.git",
       "state" : {
-        "revision" : "bc59ab63cb5f06b7d004720525ef69bf2367b8f5",
-        "version" : "0.9.0"
+        "revision" : "fb0aed13f0ee8f3806a43d0ffcc7d061278c66d9",
+        "version" : "0.9.2"
       }
     }
   ],
