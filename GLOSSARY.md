@@ -92,9 +92,10 @@ It has three parts. **Model findings** are what the checks said about the
 view rendered — how much of the model it shows, how many [[Derived edge]]s it
 drew, how many findings concern elements it hides, which of its rules name
 something the model does not have — and never judge the model. **Drawing
-findings** say what the layout made of that view, such as a [[Winding edge]]; no
-notation names them, so every diagram gets them, and the same document can have
-different ones after a layout change.
+findings** say what the layout made of that view: a [[Winding edge]], an edge it
+could not route, nodes drawn on top of each other. No notation names them, so
+every diagram gets them, and the same document can have different ones after a
+layout change.
 
 ### Dynamic notation
 A [[Notation]] declared in VGL with `vnotation` rather than built in, optionally

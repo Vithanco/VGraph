@@ -374,10 +374,12 @@ More quality warnings come from elsewhere: a node with no relationships at all, 
 [attribute](#attributes) whose value is not of its type (`fontsize: big`,
 `backgroundColor: chartreuse3`, `isFolded: maybe`), which is drawn as if it
 were not there, and an attribute [given twice](#attributes). A [view](#views)
-rule naming an id the model lacks is warned about when that view is drawn. And
-any diagram can get a warning about an edge whose line winds back and forth,
-usually around labels in its way: this one is about the drawing, so the same
-document can get it after one layout and not after another.
+rule naming an id the model lacks is warned about when that view is drawn.
+Three more are about the drawing, so the same document can get them after one
+layout and not after another: an edge whose line winds back and forth, usually
+around labels in its way; an edge the layout could not route, an *error*,
+because it is drawn as a plain straight line without arrowhead or label; and
+nodes drawn on top of each other.
 
 ### Extensions
 

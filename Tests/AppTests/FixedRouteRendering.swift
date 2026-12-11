@@ -4,8 +4,12 @@ import VGraph
 @testable import App
 
 /// Draws every edge along `corners`, so a test decides what the layout made of it.
+/// Edges named in `unrouted` (as `"from->to"`) get no route. Nodes stand well
+/// apart, except those `placing` puts at the given centres.
 struct FixedRouteLayout: ForLayoutAGraph {
     let corners: [(Double, Double)]
+    var unrouted: Set<String> = []
+    var placing: [String: (Double, Double)] = [:]
 
     func layout(graph: VGraph) throws(VError) -> VGraph {
         let points = corners.map { VPoint(x: $0.0, y: $0.1) }
@@ -14,7 +18,11 @@ struct FixedRouteLayout: ForLayoutAGraph {
             spline += [from, to, to]
         }
         var result = graph
-        for edge in graph.edges {
+        for (index, node) in graph.nodes.enumerated() {
+            let centre = placing[node.id] ?? (Double(index) * 1000, 0)
+            result = try result.setting(node: node, attribute: Attributes.Node.layoutedPos(VPoint(x: centre.0, y: centre.1)))
+        }
+        for edge in graph.edges where !unrouted.contains("\(edge.from.description)->\(edge.to.description)") {
             result = try result.setting(
                 edge: edge.id, attribute: Attributes.Edge.layoutData(EdgeLayoutData(splinePoints: spline)))
         }
@@ -39,10 +47,12 @@ struct FixedRoutePorts: AppPorts {
 }
 
 /// The report of rendering `source` with every edge drawn straight down unless
-/// `route` says otherwise.
+/// `route` or `unrouted` says otherwise.
 func renderedReport(
-    _ source: String, view: String? = nil, route: [(Double, Double)] = [(0, 0), (0, 100)]
+    _ source: String, view: String? = nil, route: [(Double, Double)] = [(0, 0), (0, 100)],
+    unrouted: Set<String> = [], placing: [String: (Double, Double)] = [:]
 ) throws -> QualityReport {
-    let app = VGraphApplication(ports: FixedRoutePorts(layoutEngine: FixedRouteLayout(corners: route)))
+    let layout = FixedRouteLayout(corners: route, unrouted: unrouted, placing: placing)
+    let app = VGraphApplication(ports: FixedRoutePorts(layoutEngine: layout))
     return try app.renderGraph(source, view: view).qualityReport
 }

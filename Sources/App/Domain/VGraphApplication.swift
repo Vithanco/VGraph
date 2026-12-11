@@ -108,7 +108,7 @@ public struct VGraphApplication<Ports: AppPorts> {
         let qualityReport = QualityReport(
             model: Notations.analyzeQuality(graph: graph).model,
             view: view.map { ViewFindings.unknownNames(in: graph, view: $0) } ?? [],
-            drawing: DrawingFindings.windingEdges(in: layoutedGraph))
+            drawing: DrawingFindings.all(in: layoutedGraph))
         return RenderResult(
             rendered: ports.renderer.serialize(drawing, sourceVGL: sourceVGL), drawing: drawing,
             qualityReport: qualityReport)
