@@ -87,11 +87,13 @@ collapse by accident. A report does not contain checks; it contains what checks
 said about one graph. Every render returns one alongside the image — the report
 is half of what the MCP server hands back, not a diagnostic afterthought.
 
-It has two parts. **Model findings** are what the checks said about the
+It has three parts. **Model findings** are what the checks said about the
 [[OriginGraph]], the same in every [[View]]. **View findings** describe the one
 view rendered — how much of the model it shows, how many [[Derived edge]]s it
 drew, how many findings concern elements it hides, which of its rules name
-nothing — and judge nothing.
+nothing — and judge nothing. **Drawing findings** say what the layout made of
+that view, such as a [[Winding edge]]; no notation names them, so every diagram
+gets them, and the same document can have different ones after a layout change.
 
 ### Dynamic notation
 A [[Notation]] declared in VGL with `vnotation` rather than built in, optionally
@@ -434,6 +436,13 @@ label, type or ends of its own to edit, so what it offers is to unfold the group
 A single edge into a folded box is not a bundle.
 *Avoid*: "implied relationship" — nothing is inferred; they are real edges drawn
 together.
+
+### Winding edge
+An edge whose drawn line turns back and forth across the drawing three times or
+more, most often to pass around the labels in its way. Only a drawing has one:
+the same graph laid out again, or with a label moved, may have none. Reported
+as a drawing finding in the [[Quality report]].
+*Avoid*: "snake", "wobbly line", "bent edge" — every curve bends.
 
 ### Neighbourhood
 The claims an element is part of — what stays lit while the pointer rests on

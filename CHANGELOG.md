@@ -5,6 +5,8 @@ What changes for people who draw with VGraph or build on it. Versions up to
 
 ## Unreleased
 
+- The quality report warns about an edge whose line winds back and forth across the diagram, usually around labels in its way.
+
 ## 1.4.0
 
 - Long edge labels wrap like the text in nodes, so they no longer widen the whole diagram.

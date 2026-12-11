@@ -81,8 +81,9 @@ public struct VGraphApplication<Ports: AppPorts> {
         try displayPipeline(try parseGraph(input))
     }
 
-    /// Quality analysis runs on the pre-transform parsed graph. Without a
-    /// `view` the model is shown, even in a document that declares views.
+    /// The checks run on the parsed graph, before any view or layout; drawing
+    /// findings on what was drawn. Without a `view` the model is shown, even in
+    /// a document that declares views.
     public func renderGraph(_ input: String, view: String? = nil, darkMode: Bool = false) throws(VError)
         -> RenderResult<Drawing>
     {
@@ -101,11 +102,12 @@ public struct VGraphApplication<Ports: AppPorts> {
     public func renderGraph(
         graph: VGraph, sourceVGL: String, view: String? = nil, darkMode: Bool = false, interactive: Bool = false
     ) throws(VError) -> RenderResult<Drawing> {
-        let qualityReport = Notations.analyzeQuality(graph: graph)
-
         let layoutedGraph = try displayPipeline(try graph.displaying(view: view))
         let drawing = try ports.renderer.draw(
             graph: layoutedGraph, darkMode: darkMode, interactive: interactive)
+        let qualityReport = QualityReport(
+            messages: Notations.analyzeQuality(graph: graph).messages
+                + DrawingFindings.windingEdges(in: layoutedGraph))
         return RenderResult(
             rendered: ports.renderer.serialize(drawing, sourceVGL: sourceVGL), drawing: drawing,
             qualityReport: qualityReport)
