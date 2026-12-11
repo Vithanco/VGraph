@@ -342,14 +342,14 @@ extension Notations {
         // checks judge diagrams: Stock → Stock twice is two edge types, not a
         // parallel edge, and one Goal Tree node of each type is not one CSF.
         guard !graph.isMetagraph else {
-            return QualityReport(messages: [])
+            return QualityReport(model: [])
         }
         let namedChecks = namedQualityChecks(of: graph).filter { !GenericQualityChecks.runsAlways($0) }
             .map(resolvedOrReported)
         // A `vnotation` that names its own checks replaces the compiled notation's.
         let notationChecks = compiledEntry(judging: graph).map { $0.qualityChecks.map { $0.findings } + $0.metrics } ?? []
         let checks = namedChecks + notationChecks
-        return QualityReport(messages: GenericQualityChecks.analyze(graph) + checks.flatMap { $0(graph) })
+        return QualityReport(model: GenericQualityChecks.analyze(graph) + checks.flatMap { $0(graph) })
     }
 
     /// A name that resolves to nothing is the author's mistake, not the diagram's:

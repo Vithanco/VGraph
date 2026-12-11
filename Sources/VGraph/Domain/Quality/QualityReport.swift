@@ -1,8 +1,30 @@
-public struct QualityReport {
-    public let messages: [MessageWithSeverity]
+/// The part of a [[Quality report]] a message belongs to.
+public enum QualityReportPart: String, VProtocol {
+    case model
+    case view
+    case drawing
+}
 
-    public init(messages: [MessageWithSeverity]) {
-        self.messages = messages
+public struct QualityReport {
+    /// What the checks said about the model, the same in every view.
+    public let model: [MessageWithSeverity]
+    /// About the one view rendered.
+    public let view: [MessageWithSeverity]
+    /// About what the layout made of that view.
+    public let drawing: [MessageWithSeverity]
+
+    public init(
+        model: [MessageWithSeverity], view: [MessageWithSeverity] = [], drawing: [MessageWithSeverity] = []
+    ) {
+        self.model = model
+        self.view = view
+        self.drawing = drawing
+    }
+
+    public var messages: [MessageWithSeverity] { model + view + drawing }
+
+    public var parts: [(part: QualityReportPart, messages: [MessageWithSeverity])] {
+        [(.model, model), (.view, view), (.drawing, drawing)]
     }
 
     public var errors: [MessageWithSeverity] {

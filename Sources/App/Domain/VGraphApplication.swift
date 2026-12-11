@@ -81,9 +81,9 @@ public struct VGraphApplication<Ports: AppPorts> {
         try displayPipeline(try parseGraph(input))
     }
 
-    /// The checks run on the parsed graph, before any view or layout; drawing
-    /// findings on what was drawn. Without a `view` the model is shown, even in
-    /// a document that declares views.
+    /// The checks run on the parsed graph, before any view or layout; view
+    /// findings on the view, drawing findings on what was drawn. Without a
+    /// `view` the model is shown, even in a document that declares views.
     public func renderGraph(_ input: String, view: String? = nil, darkMode: Bool = false) throws(VError)
         -> RenderResult<Drawing>
     {
@@ -106,8 +106,9 @@ public struct VGraphApplication<Ports: AppPorts> {
         let drawing = try ports.renderer.draw(
             graph: layoutedGraph, darkMode: darkMode, interactive: interactive)
         let qualityReport = QualityReport(
-            messages: Notations.analyzeQuality(graph: graph).messages
-                + DrawingFindings.windingEdges(in: layoutedGraph))
+            model: Notations.analyzeQuality(graph: graph).model,
+            view: view.map { ViewFindings.unknownNames(in: graph, view: $0) } ?? [],
+            drawing: DrawingFindings.windingEdges(in: layoutedGraph))
         return RenderResult(
             rendered: ports.renderer.serialize(drawing, sourceVGL: sourceVGL), drawing: drawing,
             qualityReport: qualityReport)

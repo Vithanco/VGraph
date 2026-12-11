@@ -79,8 +79,8 @@ A measurement of one graph — a count, a ratio — that judges nothing. It is n
 Map's concept-to-relation ratio is one.
 
 ### Quality report
-What one diagram got back: the messages every applicable [[Quality check]]
-emitted, plus the notation they were run for. It exists only after a render.
+What one diagram got back: its findings, in the three parts below, plus the
+notation the checks were run for. It exists only after a render.
 
 The distinction from a [[Quality check]] is rule versus result, and it is easy to
 collapse by accident. A report does not contain checks; it contains what checks
@@ -91,9 +91,10 @@ It has three parts. **Model findings** are what the checks said about the
 [[OriginGraph]], the same in every [[View]]. **View findings** describe the one
 view rendered — how much of the model it shows, how many [[Derived edge]]s it
 drew, how many findings concern elements it hides, which of its rules name
-nothing — and judge nothing. **Drawing findings** say what the layout made of
-that view, such as a [[Winding edge]]; no notation names them, so every diagram
-gets them, and the same document can have different ones after a layout change.
+something the model does not have — and never judge the model. **Drawing
+findings** say what the layout made of that view, such as a [[Winding edge]]; no
+notation names them, so every diagram gets them, and the same document can have
+different ones after a layout change.
 
 ### Dynamic notation
 A [[Notation]] declared in VGL with `vnotation` rather than built in, optionally

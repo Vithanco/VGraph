@@ -44,6 +44,12 @@ struct RenderViewJSONTests {
         #expect(try app.renderGraphJSON(noViews).hasPrefix("{\"svg\":\"<svg "))
     }
 
+    @Test("Given findings from the model and from the view, when rendered as JSON, then each says which part it is")
+    func eachFindingSaysItsPart() throws {
+        let json = try app.renderGraphJSON(twoViews + "\nvview named {\n include node customer, nobody;\n}\n", view: "named")
+        #expect(json.contains(#"{"part":"view","severity":"warning","message":"View \"named\" names \"nobody\", but there is no such node"}"#))
+    }
+
     @Test("Given an unknown view, when rendered as JSON, then the error lists the views")
     func unknownView() {
         #expect(throws: VError.unknownView("nope", available: ["context", "containers"])) {

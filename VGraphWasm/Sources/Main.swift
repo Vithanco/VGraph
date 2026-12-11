@@ -140,7 +140,7 @@ public func _vgraph_bjs_release_swift_closure(_ pointer: UnsafeMutableRawPointer
     }
 }
 
-/// SVG *and* the quality report, as `{"svg": …, "quality": [{severity, message}]}`.
+/// SVG *and* the quality report, as `{"svg": …, "quality": [{part, severity, message}]}`.
 ///
 /// Restored: this export existed as `renderGraphWithQuality` until 99c8d5c,
 /// where the Graphviz-decoupling refactor reused its body for a layout
