@@ -286,7 +286,7 @@
       },
       {
         "abiName" : "bjs_renderGraphWithQuality",
-        "documentation" : "SVG *and* the quality report, as `{\"svg\": …, \"quality\": [{severity, message}]}`.\n\nRestored: this export existed as `renderGraphWithQuality` until 99c8d5c,\nwhere the Graphviz-decoupling refactor reused its body for a layout\nvariant and dropped the quality half — leaving `App.renderGraphJSON`\n(\"the shape JavaScript callers read\") with no JavaScript caller.\n`renderGraph` discards the report the editor already displays.\n\nAn empty `view` is the default view: the model, shown even in a document\nthat declares views. An unknown name returns the error listing them.",
+        "documentation" : "SVG *and* the quality report, as `{\"svg\": …, \"quality\": [{part, severity, message}]}`.\n\nRestored: this export existed as `renderGraphWithQuality` until 99c8d5c,\nwhere the Graphviz-decoupling refactor reused its body for a layout\nvariant and dropped the quality half — leaving `App.renderGraphJSON`\n(\"the shape JavaScript callers read\") with no JavaScript caller.\n`renderGraph` discards the report the editor already displays.\n\nAn empty `view` is the default view: the model, shown even in a document\nthat declares views. An unknown name returns the error listing them.",
         "effects" : {
           "isAsync" : false,
           "isStatic" : false,
