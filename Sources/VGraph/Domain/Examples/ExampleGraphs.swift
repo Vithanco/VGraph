@@ -30,19 +30,19 @@ public let exampleGraphs: [ExampleGraph] = [
                 node enb3: Enabler "Training Materials & LMS";
                 node enb4: Enabler "Staffing & Scheduling System";
 
-                edge ben1 -> obj1: requires_benefit;
-                edge ben2 -> obj1: requires_benefit;
-                edge ben3 -> obj1: requires_benefit;
-                edge chg1 -> ben1: requires_business_change;
-                edge chg2 -> ben2: requires_business_change;
-                edge chg3 -> ben2: requires_business_change;
-                edge chg4 -> ben3: requires_business_change;
-                edge enb1 -> chg1: requires_enabler;
-                edge enb2 -> chg2: requires_enabler;
-                edge enb3 -> chg3: requires_enabler;
-                edge enb4 -> chg4: requires_enabler;
-                edge chg1 -> chg2: change_requires_change;
-                edge enb1 -> enb2: enabler_requires_enabler;
+                edge ben1 -> obj1;
+                edge ben2 -> obj1;
+                edge ben3 -> obj1;
+                edge chg1 -> ben1;
+                edge chg2 -> ben2;
+                edge chg3 -> ben2;
+                edge chg4 -> ben3;
+                edge enb1 -> chg1;
+                edge enb2 -> chg2;
+                edge enb3 -> chg3;
+                edge enb4 -> chg4;
+                edge chg1 -> chg2;
+                edge enb1 -> enb2;
             }
             """#),
     ExampleGraph(
