@@ -343,6 +343,9 @@ struct ArchitectureTest {
                 "layoutDirection", "setLayoutDirection",
                 "views", "activeView", "selectView", "createView", "duplicateActiveView", "renameView",
                 "deleteView",
+                // A view of a node and everything upstream of it, offered where
+                // something leads into the node.
+                "viewWhatLeads", "hasPredecessors",
             ],
             "ForManageADocument": [
                 "replaceDocument", "exportVGL", "canUndo", "canRedo", "undo", "redo",

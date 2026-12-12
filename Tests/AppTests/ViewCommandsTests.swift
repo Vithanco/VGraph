@@ -256,6 +256,47 @@ struct ViewManagementSessionTests {
     }
 }
 
+private let plan = """
+    vgraph plan: BBS "Plan" {
+      node o: InvestmentObjective "Grow by 25%";
+      node b: Benefit "Faster quotes";
+      node c: BusinessChange "Quote in the CRM";
+      node e: Enabler "CRM";
+      edge b -> o;
+      edge c -> b;
+      edge e -> c;
+    }
+    """
+
+@Suite("Viewing what leads to a node")
+struct WhatLeadsHereTests {
+
+    @Test("Given a Benefit, when what leads to it is viewed, then a view of it and everything upstream is made, labelled after it, and shown")
+    func makesTheView() throws {
+        let s = try session(plan)
+        try s.viewWhatLeads(to: "b")
+        #expect(
+            s.views() == [
+                ViewDeclaration(
+                    name: "what-leads-to-b", label: "What leads to Faster quotes",
+                    rules: [.include(Selector(.nodes(["b"]), reach: .upstream(.all)))])
+            ])
+        #expect(s.activeView() == "what-leads-to-b")
+        #expect(viewBlock("what-leads-to-b", in: try s.exportVGL()).contains("include node b upstream all"))
+    }
+
+    @Test("Given that view exists, relabelled, and not shown, when it is asked for again, then it is shown and no second view is made")
+    func showsTheViewThereIs() throws {
+        let s = try session(plan)
+        try s.viewWhatLeads(to: "b")
+        try s.renameView("what-leads-to-b", label: "Quotes")
+        try s.selectView(nil)
+        try s.viewWhatLeads(to: "b")
+        #expect(s.views().map { $0.name } == ["what-leads-to-b"])
+        #expect(s.activeView() == "what-leads-to-b")
+    }
+}
+
 @Suite("Switching is navigation, and a vanished view falls back")
 struct ViewNavigationTests {
 

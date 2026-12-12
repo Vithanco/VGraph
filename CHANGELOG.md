@@ -5,6 +5,9 @@ What changes for people who draw with VGraph or build on it. Versions up to
 
 ## Unreleased
 
+- A view rule can reach as far as the edges go: `upstream all`, `downstream all`, `+all` and `expand all`.
+- In the editor, right-clicking a node that something leads into offers **View what leads here**: it shows the node and everything upstream of it in a view of its own, or switches to that view if there is one already.
+
 ## 1.4.1
 
 - The quality report says when Graphviz could not route an edge, which is then drawn as a plain line without arrowhead or label, and when nodes are drawn on top of each other.

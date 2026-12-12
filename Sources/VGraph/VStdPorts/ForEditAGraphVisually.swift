@@ -53,6 +53,8 @@ public protocol VForEditAGraphVisually {
     /// Whether renaming would show the user anything — false for a node type
     /// that displays no text of its own (ADR-0009).
     func canRename(_ elementId: String) -> Bool
+    /// Whether an edge arrives at this node.
+    func hasPredecessors(_ nodeId: String) -> Bool
 
     func successorCandidates(from nodeId: String) -> [VCandidate]
     func predecessorCandidates(to nodeId: String) -> [VCandidate]
@@ -167,6 +169,8 @@ public protocol VForEditAGraphVisually {
     /// `nil` names the default view, which has no label to change and cannot be deleted.
     func renameView(_ name: String?, label: String) throws(VError)
     func deleteView(_ name: String?) throws(VError)
+    /// Shows the node and everything upstream of it, in a view labelled after the node.
+    func viewWhatLeads(to nodeId: String) throws(VError)
 
     /// Deletes a group's contents along with it. `ungroup` is how a caller keeps
     /// them (ADR-0018).

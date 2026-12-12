@@ -141,12 +141,11 @@ class Parser {
         let word = advance().lexeme
         markPrevious(.keyword)
         if word == "expand" {
-            guard check(.number), let steps = Int(peek().lexeme), steps >= 0 else {
-                throw VParserError.unexpectedToken("expand needs a whole number of steps, as in 'expand 1'")
+            guard let distance = distanceIfPresent() else {
+                throw VParserError.unexpectedToken("expand needs a whole number of steps or all, as in 'expand 1'")
             }
-            _ = advance()
             _ = match(.semicolon)
-            return .expand(steps)
+            return .expand(distance)
         }
         let selector = try selector(after: word)
         _ = match(.semicolon)
@@ -200,12 +199,22 @@ class Parser {
         return Selector(subject, reach: reach)
     }
 
-    private func distance(after word: String) throws(VParserError) -> Int {
-        guard check(.number), let steps = Int(peek().lexeme), steps >= 0 else {
-            throw VParserError.unexpectedToken("the distance is missing after '\(word)': a whole number of steps")
+    private func distance(after word: String) throws(VParserError) -> Distance {
+        guard let distance = distanceIfPresent() else {
+            throw VParserError.unexpectedToken("the distance is missing after '\(word)': a whole number of steps or all")
         }
+        return distance
+    }
+
+    private func distanceIfPresent() -> Distance? {
+        if check(.identifier), peek().lexeme == "all" {
+            _ = advance()
+            markPrevious(.keyword)
+            return .all
+        }
+        guard check(.number), let steps = Int(peek().lexeme), steps >= 0 else { return nil }
         _ = advance()
-        return steps
+        return .steps(steps)
     }
 
     private func notSupportedYet(_ what: String) -> VParserError {
