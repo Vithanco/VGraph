@@ -10,9 +10,9 @@ public struct Selector: VProtocol {
 
     /// Steps along edges, counted from what the subject names.
     public enum Reach: VProtocol {
-        case downstream(Int)
-        case upstream(Int)
-        case around(Int)
+        case downstream(Distance)
+        case upstream(Distance)
+        case around(Distance)
     }
 
     public let subject: Subject
@@ -24,12 +24,18 @@ public struct Selector: VProtocol {
     }
 }
 
+/// How far a rule reaches: a number of steps, or as far as the edges go.
+public enum Distance: VProtocol {
+    case steps(Int)
+    case all
+}
+
 /// A view chooses elements by ordered rules; each is applied to what the rules
 /// before it left.
 public enum ViewRule: VProtocol {
     case include(Selector)
     case exclude(Selector)
-    case expand(Int)
+    case expand(Distance)
 }
 
 extension ViewRule {

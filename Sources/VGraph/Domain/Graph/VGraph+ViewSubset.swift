@@ -30,8 +30,8 @@ extension VGraph {
                 let picked = try resolve(selector)
                 chosen.nodes.subtract(picked.nodes)
                 chosen.groups.subtract(picked.groups)
-            case .expand(let steps):
-                chosen.nodes.formUnion(try reach(from: chosen.nodes, .around(steps)))
+            case .expand(let distance):
+                chosen.nodes.formUnion(try reach(from: chosen.nodes, .around(distance)))
             }
         }
         return shown(chosen)
@@ -82,12 +82,12 @@ extension VGraph {
     /// at (ADR-0038). Direction picks only the edges an ordinary node is left
     /// by, and where the next round goes on from.
     private func reach(from start: Set<String>, _ reach: Selector.Reach) throws(VError) -> Set<String> {
-        let steps: Int
+        let distance: Distance
         let heading: Neighborhood.Heading?
         switch reach {
-        case .downstream(let n): (steps, heading) = (n, .along)
-        case .upstream(let n): (steps, heading) = (n, .against)
-        case .around(let n): (steps, heading) = (n, nil)
+        case .downstream(let n): (distance, heading) = (n, .along)
+        case .upstream(let n): (distance, heading) = (n, .against)
+        case .around(let n): (distance, heading) = (n, nil)
         }
         let topology = GraphTopology(edges: edges)
         let carriers = try Neighborhood.carriers(in: self)
@@ -101,7 +101,10 @@ extension VGraph {
         // A node first reached sideways, as another input of an AND, may be
         // reached in the reach's direction later, so this is not `reached`.
         var started = frontier
-        for _ in 0..<steps where !frontier.isEmpty {
+        var rounds = 0
+        while !frontier.isEmpty {
+            if case .steps(let steps) = distance, rounds == steps { break }
+            rounds += 1
             let round = Neighborhood(
                 from: frontier.map { node in .leaving(node, by: topology.incidentEdges(of: node).filter { leaves(node, by: $0) }) },
                 topology: topology, carriers: carriers)

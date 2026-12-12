@@ -180,6 +180,7 @@ struct GoldenMenuTest {
             menu(session, "o") == """
                 addSuccessor | Add successor (breaks notation) | greyed
                 addPredecessor | Add predecessor | enabled
+                viewWhatLeadsHere | View what leads here | enabled
                 changeType | Change type | enabled
                 setLabel | Rename | enabled
                 openURL | Open URL | greyed
@@ -192,6 +193,7 @@ struct GoldenMenuTest {
             menu(session, "o", .permitted) == """
                 addSuccessor | Add successor (breaks notation) | enabled
                 addPredecessor | Add predecessor | enabled
+                viewWhatLeadsHere | View what leads here | enabled
                 changeType | Change type | enabled
                 setLabel | Rename | enabled
                 openURL | Open URL | greyed
@@ -249,6 +251,7 @@ struct GoldenMenuTest {
             selectionMenu(try conceptMap(), ["r"]) == """
                 addSuccessor | Add successor | enabled
                 addPredecessor | Add predecessor | enabled
+                viewWhatLeadsHere | View what leads here | enabled
                 changeType | Change type (breaks notation) | greyed
                 setLabel | Rename | enabled
                 openURL | Open URL | greyed

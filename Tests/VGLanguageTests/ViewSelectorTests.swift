@@ -183,6 +183,30 @@ struct ViewSelectorShownTests {
         #expect(try nodesShown("include node customer downstream 99;") == everyNode)
     }
 
+    @Test("Given include node db upstream all, then db and every node that leads to it, however far back, are shown")
+    func upstreamAll() throws {
+        #expect(try nodesShown("include node db upstream all;") == ["db", "api", "web", "customer"])
+    }
+
+    @Test("Given a loop with a way into it and a way out, when include node c upstream all, then the loop and the way in are shown and the walk ends")
+    func upstreamAllAroundALoop() throws {
+        let loop = """
+            vgraph l: CLD "Loop" {
+                node a: Stock "A";
+                node b: Stock "B";
+                node c: Stock "C";
+                node into: Stock "Into";
+                node out: Stock "Out";
+                edge a -> b: same;
+                edge b -> c: same;
+                edge c -> a: same;
+                edge into -> a: same;
+                edge c -> out: same;
+            }
+            """
+        #expect(try nodesShown("include node c upstream all;", in: loop) == ["c", "b", "a", "into"])
+    }
+
     // MARK: expand
 
     @Test("Given include node customer then expand 2, then customer, web and api are shown")
@@ -276,6 +300,8 @@ struct ViewSelectorVGLTests {
             "include node api;\nexpand 1;", "include node customer;\nexpand 2;",
             "exclude node db;\nexpand 1;", "include node web;\nexclude node web;",
             "exclude node web;\ninclude node web;",
+            "include node db upstream all;", "include node customer downstream all;", "include node api +all;",
+            "include node api;\nexpand all;",
         ]
         for rule in rules {
             let first = try parse(document(rule))
@@ -294,6 +320,16 @@ struct ViewSelectorVGLTests {
         let rule = try #require(block.range(of: "include node web"))
         let attribute = try #require(block.range(of: "node db [fontsize: 20]"))
         #expect(rule.lowerBound < attribute.lowerBound)
+    }
+
+    @Test("Given rules reaching all, when exported, then each is written back with all, as it was read")
+    func allSurvives() throws {
+        let exported = try VGLExporter().export(
+            graph: parse(document("include node db upstream all;\ninclude node web +all;\nexpand all;")))
+        let block = viewBlock("v", in: exported)
+        #expect(block.contains("include node db upstream all"))
+        #expect(block.contains("include node web +all"))
+        #expect(block.contains("expand all"))
     }
 
     @Test("Given include node nothere, when exported, then the id is written back unchanged")

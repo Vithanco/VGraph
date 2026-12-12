@@ -118,7 +118,9 @@ lacks is kept and affects nothing.
 A view also chooses *what* it shows, with rules applied in order. `include` and
 `exclude` take a selector — `node`/`group` ids, `node type:`/`group type:`
 names, or `*` — optionally widened by `+n` (n neighbourhoods either way),
-`downstream n` or `upstream n`; `expand n` widens the result so far. A
+`downstream n` or `upstream n`; `expand n` widens the result so far. Writing
+`all` for n goes as far as the edges go: `upstream all` is everything that
+leads to the start, however far back. A
 neighbourhood is what hovering a node lights, so a claim is never cut in half:
 `downstream 1` from one input of an AND also brings its other inputs. A view whose
 first rule is `include` starts empty, any other starts with everything.
@@ -1721,11 +1723,13 @@ file         ::= vnotation* (document | metagraph) view*
 view         ::= "vview" identifier label? attributes? "{" (view_rule | view_statement)* "}"
 
 view_rule    ::= ("include" | "exclude") selector ";"?
-               | "expand" number ";"?
+               | "expand" distance ";"?
 
 selector     ::= ("*" | ("node" | "group") ("type" ":")? identifier ("," identifier)*) reach?
 
-reach        ::= "+" number | "downstream" number | "upstream" number
+reach        ::= "+" distance | "downstream" distance | "upstream" distance
+
+distance     ::= number | "all"
 
 view_statement ::= "folded"? ("node" | "group") ("type" ":")? identifier ("," identifier)*
                    attributes? ";"?

@@ -59,8 +59,9 @@ public func menu(
     for command in commands(on: kind) {
         let availability = availability(of: command, on: elementId, in: session)
         // Offered only where it runs: no break reaches a detailing the type
-        // does not have, so a greyed row would only be noise.
-        if command == .decompose, availability == .notApplicable { continue }
+        // does not have, and a node nothing leads to has nothing to view, so
+        // a greyed row would only be noise.
+        if command == .decompose || command == .viewWhatLeadsHere, availability == .notApplicable { continue }
         result.append(
             MenuItem(
                 id: command,
@@ -88,8 +89,8 @@ func commands(on kind: VItemKind) -> [VCommandID] {
     switch kind {
     case .node:
         return [
-            .addSuccessor, .addPredecessor, .changeType, .decompose, .setLabel, .openURL, .setURL,
-            .removeURL, .delete,
+            .addSuccessor, .addPredecessor, .viewWhatLeadsHere, .changeType, .decompose, .setLabel,
+            .openURL, .setURL, .removeURL, .delete,
         ]
     case .edge:
         // `changeType` sits next to `changeDirection` because the two are the
@@ -179,6 +180,8 @@ public func availability(
         return session.canRename(elementId) ? .available : .notApplicable
     case .decompose:
         return session.canDecompose(elementId) ? .available : .notApplicable
+    case .viewWhatLeadsHere:
+        return session.hasPredecessors(elementId) ? .available : .notApplicable
     case .openURL:
         return session.urlToOpen(of: elementId) != nil ? .available : .notApplicable
     case .removeURL:
@@ -214,6 +217,7 @@ public func title(
     case .removeURL: base = "Remove URL"
     case .ungroup: base = "Ungroup"
     case .decompose: base = "Decompose"
+    case .viewWhatLeadsHere: base = "View what leads here"
     case .delete: base = "Delete"
     default: base = command.raw
     }
