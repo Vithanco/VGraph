@@ -9,6 +9,9 @@ What changes for people who draw with VGraph or build on it. Versions up to
 - A view that names a node or group the diagram does not have gets a warning instead of being silently ignored.
 - Each finding in a rendered quality report says whether it is about the model, the view or the drawing (`part` in the JSON).
 - The quality report warns about an edge whose line winds back and forth across the diagram, usually around labels in its way.
+- An edge's labels, including those at its ends, turn blue with its line when it is hovered or lit by a hovered neighbour.
+- BBS (Benefit Breakdown Structure) uses necessary-condition logic, describes itself as the plan at the heart of a business case, and says for each edge type which end needs the other.
+- A notation's description (`describe`) ends with an example diagram in VGL.
 
 ## 1.4.0
 

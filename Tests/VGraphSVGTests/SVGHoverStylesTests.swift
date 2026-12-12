@@ -159,6 +159,32 @@ struct SVGHoverStylesTests {
         #expect(hoods["b"] == everything.subtracting(["b"]))
     }
 
+    /// The hover scopes that set `property` of `element` to the hover blue,
+    /// with the element dropped: `svg:has(#node-a:hover) #edge-1 path` gives
+    /// `svg:has(#node-a:hover) #edge-1`.
+    private func scopes(painting property: String, of element: String, in css: String) -> Set<String> {
+        var result = Set<String>()
+        for line in css.split(separator: "\n") {
+            let body = line.drop { $0 != "{" }.filter { $0 != " " }
+            guard body.contains("\(property):#3b82f6") else { continue }
+            for selector in line.prefix(while: { $0 != "{" }).split(separator: ",") {
+                let words = selector.split(separator: " ")
+                if words.last.map(String.init) == element { result.insert(words.dropLast().joined(separator: " ")) }
+            }
+        }
+        return result
+    }
+
+    /// Hovering the edge itself, and hovering a neighbour that lights it.
+    @Test("Given an edge's line turns blue on a hover, then its label, head label and tail label turn blue with it")
+    func anEdgesLabelsTurnBlueWithItsLine() throws {
+        for css in [SVGBuilder.hoverStylesCSS(), try rules(conceptMap)] {
+            let lines = scopes(painting: "stroke", of: "path", in: css)
+            #expect(!lines.isEmpty)
+            #expect(scopes(painting: "fill", of: "text", in: css) == lines)
+        }
+    }
+
     @Test func graphWithoutEdgesHasNoRules() throws {
         let source = """
             vgraph cld: CLD "Lonely" {

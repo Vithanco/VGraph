@@ -4,23 +4,24 @@ extension Notations {
 
         public static var namedQualityChecks: [QualityCheckSpec] { [.noParallelEdges] }
         public static let id: Identifier<Notation> = .init(rawValue: "BBS")
+        public static var diagramLogic: DiagramLogic { .necessaryCondition }
         public static let description =
-            "Plans project execution backwards from investment objectives through benefits and business changes to enabling deliverables."
+            "The plan at the heart of a business case: from the investment objectives back through the benefits and business changes they need to the enablers that make them possible."
 
         // MARK: - Self-description
 
         public static let purpose: String = """
-            The Benefits Breakdown Structure plans a project or investment backwards from the \
-            strategic outcomes you want. Starting with Investment Objectives (the why), it traces \
-            forward to Benefits (the value delivered), then to Business Changes (what the \
-            organisation must do differently), and finally to Enabling Deliverables (what the \
-            project builds). This chain makes every deliverable traceable to a benefit and every \
-            benefit traceable to a strategic objective — exposing deliverables that don't connect \
-            to real value.
+            The Benefit Breakdown Structure is the plan at the heart of a business case: it shows \
+            how an investment turns into the benefits it promises. It works backwards from the \
+            Investment Objectives (why invest) to the Benefits that achieve them (the value \
+            delivered), the Business Changes that realise each Benefit (what the organisation will \
+            do differently), and the Enablers that make those changes possible (what the project \
+            delivers). Every Enabler then traces to a Benefit and every Benefit to an Investment \
+            Objective, which exposes deliverables that create no value.
             """
 
         public static let whenToUse: [String] = [
-            "Justifying a project investment by making the path from deliverables to strategic outcomes explicit.",
+            "Structuring a business case: showing how the investment turns into the benefits it promises.",
             "Prioritising deliverables: those that don't connect to a benefit can be cut or deferred.",
             "Portfolio management: ensuring each initiative traces to an organisational objective.",
             "Post-project benefit reviews: checking whether promised benefits actually materialised.",
@@ -28,7 +29,7 @@ extension Notations {
         ]
 
         public static let history: String = """
-            The Benefits Breakdown Structure is based on Gerald Bradley's Benefits Dependency \
+            The Benefit Breakdown Structure is based on Gerald Bradley's Benefits Dependency \
             Network, introduced in his book "Benefit Realisation Management" (2006, 2nd ed. 2010). \
             It was adopted and popularised by the UK government's Managing Successful Programmes \
             (MSP) framework. The underlying idea — that projects should be justified by the \
@@ -111,25 +112,37 @@ extension Notations {
                 return [
                     EdgeTypeDefinition(
                         investmentObjectiveToBenefit,
-                        description: "A Benefit is necessary for achieving the Investment Objective."),
+                        description:
+                            "This Benefit is necessary for the Investment Objective. Read: 'In order to achieve the Investment Objective, we must have this Benefit.'"
+                    ),
                     EdgeTypeDefinition(
                         benefitToBusinessChange,
-                        description: "A Business Change enables the realisation of a Benefit."),
+                        description:
+                            "This Business Change realises the Benefit. Read: 'In order to have the Benefit, we must make this Business Change.'"
+                    ),
                     EdgeTypeDefinition(
                         businessChangeToEnabler,
-                        description: "An Enabler is a prerequisite for implementing the Business Change."),
+                        description:
+                            "This Enabler makes the Business Change possible. Read: 'In order to make the Business Change, we must have this Enabler.'"
+                    ),
                     EdgeTypeDefinition(
                         investmentObjectiveToInvestmentObjective,
-                        description: "One Investment Objective supports another."),
+                        description:
+                            "One Investment Objective is necessary for another. Read: 'In order to achieve the second, we must achieve the first.'"
+                    ),
                     EdgeTypeDefinition(
                         benefitToBenefit,
-                        description: "One Benefit depends on another Benefit."),
+                        description:
+                            "One Benefit is necessary for another. Read: 'In order to have the second, we must have the first.'"),
                     EdgeTypeDefinition(
                         businessChangeToBusinessChange,
-                        description: "One Business Change is a prerequisite for another."),
+                        description:
+                            "One Business Change is necessary for another. Read: 'In order to make the second, we must make the first.'"
+                    ),
                     EdgeTypeDefinition(
                         enablerToEnabler,
-                        description: "One Enabler is a prerequisite for another."),
+                        description:
+                            "One Enabler is necessary for another. Read: 'In order to have the second, we must have the first.'"),
                 ]
             }
 
@@ -170,8 +183,8 @@ extension Notations {
                 to: Notations.Bbs.NodeTypes.enabler)
         }
 
-        /// For BBS, the layout direction is set to left-to-right to better visualize the flow from
-        /// Investment Objectives → Benefits → Business Changes → Enablers.
+        /// Left to right, so the chain reads from the Enablers on the left to the Investment
+        /// Objectives on the right.
         public static var values: [TypeValues] {
             [
                 .badge(NodeTypes.investmentObjective, "IO", icon: "investment-objective", fill: ioFill, border: ioBorder, text: ioText),

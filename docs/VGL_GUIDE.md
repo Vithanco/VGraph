@@ -264,7 +264,7 @@ and a complete worked example.
 | Notation | For |
 |---|---|
 | [**IBIS**](#ibis) | decision-making and argumentation |
-| [**BBS**](#bbs) | benefit breakdown and analysis |
+| [**BBS**](#bbs) | the plan at the heart of a business case |
 | [**ImpactMapping**](#impact-mapping) | strategic planning and goal alignment |
 | [**ConceptMap**](#concept-map) | domain vocabulary as falsifiable propositions |
 | [**CRT**](#current-reality-tree-crt) | root cause analysis (Theory of Constraints) |
@@ -500,24 +500,29 @@ vgraph comprehensive: IBIS "Comprehensive Example" {
 
 ### BBS
 
-Benefit breakdown and analysis.
+Benefit Breakdown Structure: the plan at the heart of a business case, worked
+backwards from what the investment must achieve. Its diagram logic is
+`necessaryCondition`, so every arrow into a node is required.
 
 **Node types**
-- `InvestmentObjective` — high-level business objective
-- `Benefit` — expected benefit from the investment
-- `BusinessChange` — organisational or process change required
-- `Enabler` — technology or capability enabler
+- `InvestmentObjective` — why invest: the strategic intent the investment serves
+- `Benefit` — an advantage a stakeholder gains
+- `BusinessChange` — what the organisation will do differently to realise a Benefit
+- `Enabler` — a one-off deliverable that makes a Business Change possible
 
-**Edge types**
+**Edge types** — each points from what is needed to what needs it, toward the
+objective. An edge written without a type gets it from its two ends.
 - `requires_benefit` — Benefit → InvestmentObjective
 - `requires_business_change` — BusinessChange → Benefit
 - `requires_enabler` — Enabler → BusinessChange
+- `objective_requires_objective` — InvestmentObjective → InvestmentObjective
+- `benefit_requires_benefit` — Benefit → Benefit
 - `change_requires_change` — BusinessChange → BusinessChange
 - `enabler_requires_enabler` — Enabler → Enabler
 
-A benefit breakdown graph showing what an investment objective requires, read
-bottom-up: enablers make business changes possible, which deliver benefits,
-which satisfy the objective.
+Read every edge as "in order to have the second, we must have the first":
+enablers make business changes possible, which realise benefits, which achieve
+the objective.
 
 ```vgl
 vgraph customerSatisfaction: BBS "Customer Satisfaction Initiative" {
@@ -534,19 +539,19 @@ vgraph customerSatisfaction: BBS "Customer Satisfaction Initiative" {
     node enb3: Enabler "Training Materials & LMS";
     node enb4: Enabler "Staffing & Scheduling System";
 
-    edge ben1 -> obj1: requires_benefit;
-    edge ben2 -> obj1: requires_benefit;
-    edge ben3 -> obj1: requires_benefit;
-    edge chg1 -> ben1: requires_business_change;
-    edge chg2 -> ben2: requires_business_change;
-    edge chg3 -> ben2: requires_business_change;
-    edge chg4 -> ben3: requires_business_change;
-    edge enb1 -> chg1: requires_enabler;
-    edge enb2 -> chg2: requires_enabler;
-    edge enb3 -> chg3: requires_enabler;
-    edge enb4 -> chg4: requires_enabler;
-    edge chg1 -> chg2: change_requires_change;
-    edge enb1 -> enb2: enabler_requires_enabler;
+    edge ben1 -> obj1;
+    edge ben2 -> obj1;
+    edge ben3 -> obj1;
+    edge chg1 -> ben1;
+    edge chg2 -> ben2;
+    edge chg3 -> ben2;
+    edge chg4 -> ben3;
+    edge enb1 -> chg1;
+    edge enb2 -> chg2;
+    edge enb3 -> chg3;
+    edge enb4 -> chg4;
+    edge chg1 -> chg2;
+    edge enb1 -> enb2;
 }
 ```
 

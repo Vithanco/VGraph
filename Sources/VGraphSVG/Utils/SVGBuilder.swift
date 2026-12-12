@@ -138,6 +138,7 @@ public struct SVGBuilder {
             .vgraph-edge:hover { filter: drop-shadow(0 0 9px rgba(59,130,246,0.95)); }
             .vgraph-edge:hover path { stroke: #3b82f6; stroke-width: 4; }
             .vgraph-edge:hover polygon, .vgraph-edge:hover ellipse, .vgraph-edge:hover circle { fill: #3b82f6; stroke: #3b82f6; }
+            .vgraph-edge:hover text { fill: #3b82f6; }
             .vgraph-group:hover > rect { filter: drop-shadow(0 0 8px rgba(59,130,246,0.85)); stroke: #3b82f6; }
             .vgraph-url-badge { cursor: pointer; }
             .vgraph-url-badge:hover { opacity: 0.75; }
@@ -179,16 +180,19 @@ public struct SVGBuilder {
         var edgeSeen = Set<String>()
         var lineTargets: [String] = []
         var arrowTargets: [String] = []
+        var labelTargets: [String] = []
         for e in edgeIds where edgeSeen.insert(e).inserted {
             let sel = scope + "#\(cssEscapeIdent(SVGElementId.edge(e)))"
             lineTargets.append(sel + " path")
             arrowTargets.append(sel + " polygon")
             arrowTargets.append(sel + " ellipse")
             arrowTargets.append(sel + " circle")
+            labelTargets.append(sel + " text")
         }
         if !lineTargets.isEmpty {
             rule += lineTargets.joined(separator: ",") + "{stroke:#3b82f6;stroke-width:3;}\n"
             rule += arrowTargets.joined(separator: ",") + "{fill:#3b82f6;stroke:#3b82f6;}\n"
+            rule += labelTargets.joined(separator: ",") + "{fill:#3b82f6;}\n"
         }
         return rule
     }

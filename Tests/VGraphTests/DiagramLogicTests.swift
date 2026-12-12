@@ -17,7 +17,8 @@ struct DiagramLogicTests {
         ("CRT", DiagramLogic.sufficientCause), ("FRT", .sufficientCause), ("TRT", .sufficientCause),
         ("ADTree", .sufficientCause),
         ("PRT", .necessaryCondition), ("EC", .necessaryCondition), ("GoalTree", .necessaryCondition),
-        ("ConceptMap", .noLogic), ("IBIS", .noLogic), ("ImpactMapping", .noLogic), ("BBS", .noLogic),
+        ("BBS", .necessaryCondition),
+        ("ConceptMap", .noLogic), ("IBIS", .noLogic), ("ImpactMapping", .noLogic),
     ])
     func aNotationInstallsItsDiagramLogic(notation: String, expected: DiagramLogic) throws {
         let entry = try #require(NotationRegistry.entry(for: notation))
