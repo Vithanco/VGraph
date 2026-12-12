@@ -5,7 +5,7 @@ Date: 2026-09-25
 ## Status
 
 Accepted. Resolves OLD-137 with a narrower scope than that issue proposed.
-Amended on 2026-12-12 (#58): a notation's description ends with its first
+Amended on 2026-12-12 (Vithanco/VGraph#58): a notation's description ends with its first
 [example graph](../../GLOSSARY.md#example-graph), in VGL, next to the rules it
 states ([0041](./0041-notations-state-the-rules-they-check.md)). A guide for a
 tool or a skill reads its worked example and its rules from there: both already
