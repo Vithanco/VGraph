@@ -5,6 +5,8 @@ What changes for people who draw with VGraph or build on it. Versions up to
 
 ## Unreleased
 
+## 1.4.1
+
 - The quality report says when Graphviz could not route an edge, which is then drawn as a plain line without arrowhead or label, and when nodes are drawn on top of each other.
 - A view that names a node or group the diagram does not have gets a warning instead of being silently ignored.
 - Each finding in a rendered quality report says whether it is about the model, the view or the drawing (`part` in the JSON).
