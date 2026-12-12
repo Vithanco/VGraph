@@ -5,7 +5,8 @@ public enum NotationMarkdown {
 
     public static func render(
         entry: NotationEntry,
-        displayTitle: String? = nil
+        displayTitle: String? = nil,
+        exampleVGL: String? = nil
     ) -> String {
         let sections: [[String]?] = [
             ["# \(displayTitle ?? entry.id.id)"],
@@ -34,6 +35,7 @@ public enum NotationMarkdown {
                     [$0.nodeType.id, $0.detailTypes.map { $0.id }.joined(separator: ", ")]
                 }
             ).lines,
+            exampleVGL.map { ["## Example", "", "```vgl", $0.trimmingWhitespace(), "```"] },
             checksSection(Notations.rules(of: entry)),
             paragraph("History", entry.history),
             bulletList("References", entry.references.map(link)),

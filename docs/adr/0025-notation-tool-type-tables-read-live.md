@@ -5,12 +5,12 @@ Date: 2026-09-25
 ## Status
 
 Accepted. Resolves OLD-137 with a narrower scope than that issue proposed.
-Amended on 2026-12-11 (#58): a tool also reads its worked example and its rules
-live, from the notation's first [example graph](../../GLOSSARY.md#example-graph)
-and from the rules it states ([0041](./0041-notations-state-the-rules-they-check.md)).
-Both already live in the engine and are kept true by its tests, so a hand-written
-copy could only fall behind them, the drift this decision closed for type lists.
-The purpose sentence and the syntax walkthrough stay hand-written.
+Amended on 2026-12-12 (#58): a notation's description ends with its first
+[example graph](../../GLOSSARY.md#example-graph), in VGL, next to the rules it
+states ([0041](./0041-notations-state-the-rules-they-check.md)). A guide for a
+tool or a skill reads its worked example and its rules from there: both already
+live in the engine and are kept true by its tests, so a hand-written copy could
+only fall behind them, the drift this decision closed for type lists.
 
 ## Context
 

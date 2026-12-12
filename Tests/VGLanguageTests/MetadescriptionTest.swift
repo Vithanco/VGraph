@@ -181,6 +181,17 @@ struct MetadescriptionTest {
         #expect(markdown.contains("| Item | A thing |\n"))
     }
 
+    // MARK: - Example
+
+    @Test
+    func aDescriptionShowsTheNotationsExampleInVGL() throws {
+        let markdown = try #require(app.describeNotation("BBS"))
+        #expect(
+            markdown.contains(
+                "## Example\n\n```vgl\nvgraph customerSatisfaction: BBS \"Customer Satisfaction Initiative\" {\n"))
+        #expect(markdown.contains("    edge ben1 -> obj1;\n"))
+    }
+
     // MARK: - What Vithanco checks
 
     @Test

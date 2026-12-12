@@ -29,7 +29,8 @@ public struct VGraphApplication<Ports: AppPorts> {
     /// registry does not know. `title` replaces the notation's name as the H1.
     public func describeNotation(_ notation: String, title: String? = nil) -> String? {
         guard let entry = NotationRegistry.entry(for: notation) else { return nil }
-        return NotationMarkdown.render(entry: entry, displayTitle: title ?? notation)
+        let example = exampleGraphs.first { (try? parseGraph($0.vgl))?.notationName == entry.id.id }
+        return NotationMarkdown.render(entry: entry, displayTitle: title ?? notation, exampleVGL: example?.vgl)
     }
 
     /// The Markdown for the notation `source` is written in, a `vnotation` included:
