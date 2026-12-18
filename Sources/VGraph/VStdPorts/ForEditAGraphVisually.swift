@@ -53,7 +53,6 @@ public protocol VForEditAGraphVisually {
     /// Whether renaming would show the user anything — false for a node type
     /// that displays no text of its own (ADR-0009).
     func canRename(_ elementId: String) -> Bool
-    /// Whether an edge arrives at this node.
     func hasPredecessors(_ nodeId: String) -> Bool
 
     func successorCandidates(from nodeId: String) -> [VCandidate]

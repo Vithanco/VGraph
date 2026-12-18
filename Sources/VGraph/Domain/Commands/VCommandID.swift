@@ -42,7 +42,6 @@ extension VCommandID {
     public static let renameView = VCommandID("renameView")
     public static let deleteView = VCommandID("deleteView")
 
-    /// Makes, or shows, the view of a node and everything upstream of it.
     public static let viewWhatLeadsHere = VCommandID("viewWhatLeadsHere")
 
     /// Makes a group of the [[Effective selection]]. Named once for both the

@@ -624,7 +624,6 @@ public final class GraphSession<
             throw VError.commandUnavailable(.viewWhatLeadsHere, target: nodeId)
         }
         let rules: [ViewRule] = [.include(Selector(.nodes([node.id]), reach: .upstream(.all)))]
-        // Found by what it shows, not by name, so a relabelled one still counts.
         if let existing = origin.views.first(where: { $0.rules == rules }) {
             shownView = existing.name
             return

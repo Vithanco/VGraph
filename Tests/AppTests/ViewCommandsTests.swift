@@ -295,6 +295,14 @@ struct WhatLeadsHereTests {
         #expect(s.views().map { $0.name } == ["what-leads-to-b"])
         #expect(s.activeView() == "what-leads-to-b")
     }
+
+    @Test("Given a view of its own name showing the same, when what leads to b is viewed, then that view is shown and none is made")
+    func findsTheViewByWhatItShows() throws {
+        let s = try session(plan + "\nvview mine \"Mine\" {\n  include node b upstream all;\n}\n")
+        try s.viewWhatLeads(to: "b")
+        #expect(s.views().map { $0.name } == ["mine"])
+        #expect(s.activeView() == "mine")
+    }
 }
 
 @Suite("Switching is navigation, and a vanished view falls back")
