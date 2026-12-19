@@ -303,6 +303,14 @@ struct WhatLeadsHereTests {
         #expect(s.views().map { $0.name } == ["mine"])
         #expect(s.activeView() == "mine")
     }
+
+    @Test("Given a node nothing leads to, when what leads to it is viewed, then it is refused and no view is made")
+    func refusesWhereNothingLeads() throws {
+        let s = try session(plan)
+        #expect(throws: VError.commandUnavailable(.viewWhatLeadsHere, target: "e")) { try s.viewWhatLeads(to: "e") }
+        #expect(s.views().isEmpty)
+        #expect(s.activeView() == nil)
+    }
 }
 
 @Suite("Switching is navigation, and a vanished view falls back")

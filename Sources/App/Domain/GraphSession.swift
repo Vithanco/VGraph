@@ -620,7 +620,7 @@ public final class GraphSession<
     }
 
     public func viewWhatLeads(to nodeId: String) throws(VError) {
-        guard case .node(let node) = try target(nodeId, .viewWhatLeadsHere) else {
+        guard case .node(let node) = try target(nodeId, .viewWhatLeadsHere), hasPredecessors(nodeId) else {
             throw VError.commandUnavailable(.viewWhatLeadsHere, target: nodeId)
         }
         let rules: [ViewRule] = [.include(Selector(.nodes([node.id]), reach: .upstream(.all)))]

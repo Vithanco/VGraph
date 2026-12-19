@@ -133,10 +133,6 @@ struct ConversationTest {
         #expect(step == .perform(.addNode(in: root, ofType: NodeType(rawValue: "Stock"), notationBreak: .forbidden)))
     }
 
-    /// Reversing is a question only where more than one edge type could carry
-    /// the edge the other way. ConceptMap joins Relation to Concept exactly one
-    /// way, so `a -> r` reverses without asking — and `to: nil` is how the named
-    /// method is told to pick for itself.
     @Test("Viewing what leads to a node asks nothing and goes straight to the view")
     func whatLeadsHereAsksNothing() throws {
         let session = try conceptMap()
@@ -146,6 +142,10 @@ struct ConversationTest {
         #expect(started.step == .perform(.viewWhatLeads(to: "r")))
     }
 
+    /// Reversing is a question only where more than one edge type could carry
+    /// the edge the other way. ConceptMap joins Relation to Concept exactly one
+    /// way, so `a -> r` reverses without asking — and `to: nil` is how the named
+    /// method is told to pick for itself.
     @Test("An edge with one reversal is reversed unasked")
     func reversingWithNoChoiceRunsUnasked() throws {
         let session = try conceptMap()
