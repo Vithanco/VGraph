@@ -102,8 +102,7 @@ extension VGraph {
         // reached in the reach's direction later, so this is not `reached`.
         var started = frontier
         var rounds = 0
-        while !frontier.isEmpty {
-            if case .steps(let steps) = distance, rounds == steps { break }
+        while !frontier.isEmpty, distance != .steps(rounds) {
             rounds += 1
             let round = Neighborhood(
                 from: frontier.map { node in .leaving(node, by: topology.incidentEdges(of: node).filter { leaves(node, by: $0) }) },

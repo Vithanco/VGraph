@@ -133,13 +133,29 @@ struct ConversationTest {
         #expect(step == .perform(.addNode(in: root, ofType: NodeType(rawValue: "Stock"), notationBreak: .forbidden)))
     }
 
-    @Test("Viewing what leads to a node asks nothing and goes straight to the view")
+    @Test("Viewing what leads to a node asks nothing and goes straight to a view labelled after it")
     func whatLeadsHereAsksNothing() throws {
         let session = try conceptMap()
 
         let started = begin(.viewWhatLeadsHere, on: "r", forcingChoice: false, in: session)
 
-        #expect(started.step == .perform(.viewWhatLeads(to: "r")))
+        #expect(started.step == .perform(.viewWhatLeads(to: "r", label: "What leads to leads to")))
+    }
+
+    @Test("A view of what leads to a node without a label is labelled after its id")
+    func whatLeadsToAnUnlabelledNode() throws {
+        let session = try makeTestSession(
+            vgl: """
+                vgraph demo: ConceptMap "Demo" {
+                  node a: Concept "A";
+                  node r: Relation "";
+                  edge a -> r;
+                }
+                """)
+
+        let started = begin(.viewWhatLeadsHere, on: "r", forcingChoice: false, in: session)
+
+        #expect(started.step == .perform(.viewWhatLeads(to: "r", label: "What leads to r")))
     }
 
     /// Reversing is a question only where more than one edge type could carry

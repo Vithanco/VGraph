@@ -264,7 +264,7 @@ public final class GraphSession<
     }
 
     public func hasPredecessors(_ nodeId: String) -> Bool {
-        guard case .node(let node)? = origin.resolveCommandTarget(id: nodeId) else { return false }
+        guard let node = node(nodeId) else { return false }
         return origin.edges.contains { $0.to.id == node.id }
     }
 
@@ -619,7 +619,7 @@ public final class GraphSession<
         if shownView == name { shownView = nil }
     }
 
-    public func viewWhatLeads(to nodeId: String) throws(VError) {
+    public func viewWhatLeads(to nodeId: String, label: String) throws(VError) {
         guard case .node(let node) = try target(nodeId, .viewWhatLeadsHere), hasPredecessors(nodeId) else {
             throw VError.commandUnavailable(.viewWhatLeadsHere, target: nodeId)
         }
@@ -628,11 +628,8 @@ public final class GraphSession<
             shownView = existing.name
             return
         }
-        let label = self.label(of: nodeId).flatMap { $0.isEmpty ? nil : $0 } ?? node.id
-        guard let name = VGraph.viewName(forLabel: "what leads to \(node.id)", taken: origin.views.map { $0.name }) else {
-            throw VError.commandUnavailable(.viewWhatLeadsHere, target: nodeId)
-        }
-        try commit(origin.declaring(view: ViewDeclaration(name: name, label: "What leads to \(label)", rules: rules)))
+        let name = try newViewName(forLabel: "what leads to \(node.id)")
+        try commit(origin.declaring(view: ViewDeclaration(name: name, label: label, rules: rules)))
         shownView = name
     }
 

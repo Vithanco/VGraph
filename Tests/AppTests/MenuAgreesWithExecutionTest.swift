@@ -158,7 +158,7 @@ struct MenuAgreesWithExecutionTest {
                     case .decompose:
                         ran = didRun { try session.decompose(elementId) }
                     case .viewWhatLeadsHere:
-                        ran = didRun { try session.viewWhatLeads(to: elementId) }
+                        ran = didRun { try session.viewWhatLeads(to: elementId, label: "x") }
                     case .removeURL:
                         ran = didRun { try session.removeURL(from: elementId) }
                     case .setLabel:

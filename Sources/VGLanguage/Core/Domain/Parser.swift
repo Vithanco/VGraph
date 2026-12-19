@@ -190,8 +190,8 @@ class Parser {
         } else if check(.identifier), ["downstream", "upstream"].contains(peek().lexeme) {
             let direction = advance().lexeme
             markPrevious(.keyword)
-            let steps = try distance(after: direction)
-            reach = direction == "downstream" ? .downstream(steps) : .upstream(steps)
+            let distance = try distance(after: direction)
+            reach = direction == "downstream" ? .downstream(distance) : .upstream(distance)
         }
         if check(.leftBracket) {
             throw VParserError.unexpectedToken("\(word) only chooses elements; it sets no attribute")

@@ -271,10 +271,10 @@ private let plan = """
 @Suite("Viewing what leads to a node")
 struct WhatLeadsHereTests {
 
-    @Test("Given a Benefit, when what leads to it is viewed, then a view of it and everything upstream is made, labelled after it, and shown")
+    @Test("Given a Benefit, when what leads to it is viewed, then a view of it and everything upstream is made, labelled as asked, and shown")
     func makesTheView() throws {
         let s = try session(plan)
-        try s.viewWhatLeads(to: "b")
+        try s.viewWhatLeads(to: "b", label: "What leads to Faster quotes")
         #expect(
             s.views() == [
                 ViewDeclaration(
@@ -288,10 +288,10 @@ struct WhatLeadsHereTests {
     @Test("Given that view exists, relabelled, and not shown, when it is asked for again, then it is shown and no second view is made")
     func showsTheViewThereIs() throws {
         let s = try session(plan)
-        try s.viewWhatLeads(to: "b")
+        try s.viewWhatLeads(to: "b", label: "What leads to Faster quotes")
         try s.renameView("what-leads-to-b", label: "Quotes")
         try s.selectView(nil)
-        try s.viewWhatLeads(to: "b")
+        try s.viewWhatLeads(to: "b", label: "What leads to Faster quotes")
         #expect(s.views().map { $0.name } == ["what-leads-to-b"])
         #expect(s.activeView() == "what-leads-to-b")
     }
@@ -299,7 +299,7 @@ struct WhatLeadsHereTests {
     @Test("Given a view of its own name showing the same, when what leads to b is viewed, then that view is shown and none is made")
     func findsTheViewByWhatItShows() throws {
         let s = try session(plan + "\nvview mine \"Mine\" {\n  include node b upstream all;\n}\n")
-        try s.viewWhatLeads(to: "b")
+        try s.viewWhatLeads(to: "b", label: "What leads to Faster quotes")
         #expect(s.views().map { $0.name } == ["mine"])
         #expect(s.activeView() == "mine")
     }
@@ -307,7 +307,7 @@ struct WhatLeadsHereTests {
     @Test("Given a node nothing leads to, when what leads to it is viewed, then it is refused and no view is made")
     func refusesWhereNothingLeads() throws {
         let s = try session(plan)
-        #expect(throws: VError.commandUnavailable(.viewWhatLeadsHere, target: "e")) { try s.viewWhatLeads(to: "e") }
+        #expect(throws: VError.commandUnavailable(.viewWhatLeadsHere, target: "e")) { try s.viewWhatLeads(to: "e", label: "What leads to CRM") }
         #expect(s.views().isEmpty)
         #expect(s.activeView() == nil)
     }
