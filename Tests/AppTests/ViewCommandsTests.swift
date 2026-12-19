@@ -285,7 +285,7 @@ struct WhatLeadsHereTests {
         #expect(viewBlock("what-leads-to-b", in: try s.exportVGL()).contains("include node b upstream all"))
     }
 
-    @Test("Given that view exists, relabelled, and not shown, when it is asked for again, then it is shown and no second view is made")
+    @Test("Given that view exists, relabelled, and not shown, when asked for again, then it is shown, keeps its label, and none is made")
     func showsTheViewThereIs() throws {
         let s = try session(plan)
         try s.viewWhatLeads(to: "b", label: "What leads to Faster quotes")
@@ -293,6 +293,7 @@ struct WhatLeadsHereTests {
         try s.selectView(nil)
         try s.viewWhatLeads(to: "b", label: "What leads to Faster quotes")
         #expect(s.views().map { $0.name } == ["what-leads-to-b"])
+        #expect(s.views().map { $0.label } == ["Quotes"])
         #expect(s.activeView() == "what-leads-to-b")
     }
 

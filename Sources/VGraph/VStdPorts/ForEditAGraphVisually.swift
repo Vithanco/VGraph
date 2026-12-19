@@ -168,8 +168,6 @@ public protocol VForEditAGraphVisually {
     /// `nil` names the default view, which has no label to change and cannot be deleted.
     func renameView(_ name: String?, label: String) throws(VError)
     func deleteView(_ name: String?) throws(VError)
-    /// Shows the node and everything upstream of it. A view that already shows
-    /// that keeps its own label.
     func viewWhatLeads(to nodeId: String, label: String) throws(VError)
 
     /// Deletes a group's contents along with it. `ungroup` is how a caller keeps

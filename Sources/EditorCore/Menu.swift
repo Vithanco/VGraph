@@ -58,9 +58,8 @@ public func menu(
     var result: [MenuItem] = []
     for command in commands(on: kind) {
         let availability = availability(of: command, on: elementId, in: session)
-        // Offered only where it runs: no break reaches a detailing the type
-        // does not have, and a node nothing leads to has nothing to view, so
-        // a greyed row would only be noise.
+        // Hidden, not greyed: no notation break could make either run, so the
+        // row would only be noise.
         if command == .decompose || command == .viewWhatLeadsHere, availability == .notApplicable { continue }
         result.append(
             MenuItem(

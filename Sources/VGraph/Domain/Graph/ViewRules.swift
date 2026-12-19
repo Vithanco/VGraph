@@ -24,7 +24,6 @@ public struct Selector: VProtocol {
     }
 }
 
-/// How far a rule reaches: a number of steps, or as far as the edges go.
 public enum Distance: VProtocol {
     case steps(Int)
     case all
