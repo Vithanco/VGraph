@@ -58,6 +58,12 @@ struct ViewRuleHighlightTests {
         #expect(html.contains("<span class=\"vg-num\">2</span>"))
     }
 
+    @Test("Given include node db upstream all and expand all, when highlighted semantically, then all is a keyword both times")
+    func allIsAKeyword() {
+        let html = semantic(banking("include node db upstream all;\nexpand all;"))
+        #expect(html.components(separatedBy: keyword("all")).count == 3)
+    }
+
     @Test("Given a node named include, when highlighted semantically, then it is not a keyword")
     func aNodeMayBeCalledInclude() throws {
         let html = semantic(

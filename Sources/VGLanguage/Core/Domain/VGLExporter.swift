@@ -142,7 +142,7 @@ public struct VGLExporter: ForExportAGraph {
 
     private func format(_ rule: ViewRule) -> String {
         switch rule {
-        case .expand(let steps): return "expand \(steps)"
+        case .expand(let distance): return "expand \(format(distance))"
         case .include(let selector): return "include \(format(selector))"
         case .exclude(let selector): return "exclude \(format(selector))"
         }
@@ -158,12 +158,19 @@ public struct VGLExporter: ForExportAGraph {
         case .groupTypes(let names): text = "group type: " + names.joined(separator: ", ")
         }
         switch selector.reach {
-        case .downstream(let steps)?: text += " downstream \(steps)"
-        case .upstream(let steps)?: text += " upstream \(steps)"
-        case .around(let steps)?: text += " +\(steps)"
+        case .downstream(let distance)?: text += " downstream \(format(distance))"
+        case .upstream(let distance)?: text += " upstream \(format(distance))"
+        case .around(let distance)?: text += " +\(format(distance))"
         case nil: break
         }
         return text
+    }
+
+    private func format(_ distance: Distance) -> String {
+        switch distance {
+        case .steps(let steps): return "\(steps)"
+        case .all: return "all"
+        }
     }
 
     private func bracketed(_ values: AttributeContainer, in graph: VGraph) -> String {

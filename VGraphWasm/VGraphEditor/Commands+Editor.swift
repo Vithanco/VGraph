@@ -182,6 +182,9 @@ private func perform(_ action: EditorAction) {
     case .deleteView(let name):
         runNamed { s throws(VError) in try s.deleteView(name) }
 
+    case .viewWhatLeads(let node, let label):
+        runNamed { s throws(VError) in try s.viewWhatLeads(to: node, label: label) }
+
     case .changeEdgeType(let edge, let using):
         runNamed { s throws(VError) in try s.changeType(of: edge, using: using) }
 

@@ -387,7 +387,8 @@ result, not the recipe.
 ### Selector
 The one language that picks elements: `node`, `group`, `node type:`,
 `group type:`, lists, `*`, and a reach (`+n`, `downstream n`, `upstream n`)
-that adds n rounds of [[Neighbourhood]]s. A direction chooses only which edges
+that adds n rounds of [[Neighbourhood]]s, or with `all` for n as many as add
+anything. A direction chooses only which edges
 an ordinary node is left by and where the next round goes on from; a node that
 carries the neighbourhood brings all of it. It is always evaluated on the [[OriginGraph]], never on a graph
 earlier rules have thinned out, so `downstream 1` means what the model says

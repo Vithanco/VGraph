@@ -71,6 +71,7 @@ public enum EditorAction: Sendable, Equatable {
     case duplicateView(label: String)
     case renameView(name: String, label: String)
     case deleteView(name: String)
+    case viewWhatLeads(to: String, label: String)
 }
 
 public enum ConversationStep: Sendable, Equatable {
@@ -157,6 +158,12 @@ public func begin(
     case .removeURL: return (.perform(.removeURL(element: target)), conversation)
     case .openURL: return (.perform(.openURL(element: target)), conversation)
     case .setLabel: return (.perform(.rename(element: target)), conversation)
+    case .viewWhatLeadsHere:
+        let label = session.label(of: target) ?? ""
+        return (
+            .perform(.viewWhatLeads(to: target, label: "What leads to \(label.isEmpty ? target : label)")),
+            conversation
+        )
 
     case .addSuccessor, .addPredecessor:
         let end = newNodeEnd(of: command)

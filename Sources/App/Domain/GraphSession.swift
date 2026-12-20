@@ -263,6 +263,11 @@ public final class GraphSession<
         return groups.count + nodes.count
     }
 
+    public func hasPredecessors(_ nodeId: String) -> Bool {
+        guard let node = node(nodeId) else { return false }
+        return origin.edges.contains { $0.to.id == node.id }
+    }
+
     /// Whether renaming this element would show the user anything. False for a
     /// node type that displays no text of its own — an icon-only type has a
     /// label in the model and nowhere to type it (ADR-0009).
@@ -612,6 +617,20 @@ public final class GraphSession<
         guard let name else { throw VError.defaultViewIsFixed }
         try commit(origin.removing(view: name))
         if shownView == name { shownView = nil }
+    }
+
+    public func viewWhatLeads(to nodeId: String, label: String) throws(VError) {
+        guard case .node(let node) = try target(nodeId, .viewWhatLeadsHere), hasPredecessors(nodeId) else {
+            throw VError.commandUnavailable(.viewWhatLeadsHere, target: nodeId)
+        }
+        let rules: [ViewRule] = [.include(Selector(.nodes([node.id]), reach: .upstream(.all)))]
+        if let existing = origin.views.first(where: { $0.rules == rules }) {
+            shownView = existing.name
+            return
+        }
+        let name = try newViewName(forLabel: "what leads to \(node.id)")
+        try commit(origin.declaring(view: ViewDeclaration(name: name, label: label, rules: rules)))
+        shownView = name
     }
 
     public func delete(_ elementId: String) throws(VError) {

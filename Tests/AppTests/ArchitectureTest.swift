@@ -343,6 +343,7 @@ struct ArchitectureTest {
                 "layoutDirection", "setLayoutDirection",
                 "views", "activeView", "selectView", "createView", "duplicateActiveView", "renameView",
                 "deleteView",
+                "viewWhatLeads", "hasPredecessors",
             ],
             "ForManageADocument": [
                 "replaceDocument", "exportVGL", "canUndo", "canRedo", "undo", "redo",

@@ -256,6 +256,64 @@ struct ViewManagementSessionTests {
     }
 }
 
+private let plan = """
+    vgraph plan: BBS "Plan" {
+      node o: InvestmentObjective "Grow by 25%";
+      node b: Benefit "Faster quotes";
+      node c: BusinessChange "Quote in the CRM";
+      node e: Enabler "CRM";
+      edge b -> o;
+      edge c -> b;
+      edge e -> c;
+    }
+    """
+
+@Suite("Viewing what leads to a node")
+struct WhatLeadsHereTests {
+
+    @Test("Given a Benefit, when what leads to it is viewed, then a view of it and everything upstream is made, labelled as asked, and shown")
+    func makesTheView() throws {
+        let s = try session(plan)
+        try s.viewWhatLeads(to: "b", label: "What leads to Faster quotes")
+        #expect(
+            s.views() == [
+                ViewDeclaration(
+                    name: "what-leads-to-b", label: "What leads to Faster quotes",
+                    rules: [.include(Selector(.nodes(["b"]), reach: .upstream(.all)))])
+            ])
+        #expect(s.activeView() == "what-leads-to-b")
+        #expect(viewBlock("what-leads-to-b", in: try s.exportVGL()).contains("include node b upstream all"))
+    }
+
+    @Test("Given that view exists, relabelled, and not shown, when asked for again, then it is shown, keeps its label, and none is made")
+    func showsTheViewThereIs() throws {
+        let s = try session(plan)
+        try s.viewWhatLeads(to: "b", label: "What leads to Faster quotes")
+        try s.renameView("what-leads-to-b", label: "Quotes")
+        try s.selectView(nil)
+        try s.viewWhatLeads(to: "b", label: "What leads to Faster quotes")
+        #expect(s.views().map { $0.name } == ["what-leads-to-b"])
+        #expect(s.views().map { $0.label } == ["Quotes"])
+        #expect(s.activeView() == "what-leads-to-b")
+    }
+
+    @Test("Given a view of its own name showing the same, when what leads to b is viewed, then that view is shown and none is made")
+    func findsTheViewByWhatItShows() throws {
+        let s = try session(plan + "\nvview mine \"Mine\" {\n  include node b upstream all;\n}\n")
+        try s.viewWhatLeads(to: "b", label: "What leads to Faster quotes")
+        #expect(s.views().map { $0.name } == ["mine"])
+        #expect(s.activeView() == "mine")
+    }
+
+    @Test("Given a node nothing leads to, when what leads to it is viewed, then it is refused and no view is made")
+    func refusesWhereNothingLeads() throws {
+        let s = try session(plan)
+        #expect(throws: VError.commandUnavailable(.viewWhatLeadsHere, target: "e")) { try s.viewWhatLeads(to: "e", label: "What leads to CRM") }
+        #expect(s.views().isEmpty)
+        #expect(s.activeView() == nil)
+    }
+}
+
 @Suite("Switching is navigation, and a vanished view falls back")
 struct ViewNavigationTests {
 
