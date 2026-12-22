@@ -241,7 +241,8 @@ public protocol VForEditAGraphVisually {
     /// The new node's id, when the command made one worth naming.
     @discardableResult
     func addSuccessor(from nodeId: String, using edge: EdgeType.Id) throws(VError) -> String?
-    /// The [[Notation break]] path: any node type, joined by an unknown edge type.
+    /// The [[Notation break]] path: any node type, joined by an unknown edge type
+    /// where the notation declares none for the pair.
     @discardableResult
     func addSuccessor(from nodeId: String, ofType node: NodeType) throws(VError) -> String?
     @discardableResult

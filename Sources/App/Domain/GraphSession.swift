@@ -914,9 +914,6 @@ public final class GraphSession<
         try addRelated(nodeId, using: edge, newNodeAt: .to)
     }
 
-    /// The [[Notation break]] path: any node type, joined by an unknown edge
-    /// type. Asking for it *is* permitting the break, so nothing greys it out —
-    /// which is what makes it reachable on a type the notation leads nowhere from.
     @discardableResult
     public func addSuccessor(from nodeId: String, ofType node: NodeType) throws(VError) -> String? {
         try addRelated(nodeId, ofType: node, newNodeAt: .to)

@@ -87,26 +87,25 @@ extension VGraph {
         try adding(edge: newEdge(from: from, to: to), edgeType: edgeType)
     }
 
-    /// Create a node at the far end of a new edge.
-    ///
-    /// `edgeType` is the relationship the notation offered; `nil` mints an
-    /// unknown one for the pair, which is the [[Notation break]] and renders as
-    /// such. `newNodeAt` is the only difference between adding a successor
-    /// (`.to`) and adding a predecessor (`.from`).
+    /// `offered` is `nil` when the user went past the notation, which is a
+    /// [[Notation break]] only where no known type joins the pair.
     ///
     /// The returned node is the one to open an [[Inline edit]] on, or `nil` for
     /// a type that displays no text of its own.
     public func addingRelated(
-        to source: Node, ofType newType: NodeType, using edgeType: EdgeType?, newNodeAt end: VEdgeEnd
+        to source: Node, ofType newType: NodeType, using offered: EdgeType?, newNodeAt end: VEdgeEnd
     ) throws(VError) -> (VGraph, Node?) {
         let newNode = newNodeId(for: newType)
+        let sourceType = try nodeType(for: source)
+        let (from, to, known) =
+            switch end {
+            case .to: (source, newNode, knownEdgeType(from: sourceType, to: newType))
+            case .from: (newNode, source, knownEdgeType(from: newType, to: sourceType))
+            }
+        let edgeType = offered ?? known
         let withNode = try adding(
             placeholder: newNode, ofType: newType, in: newNodeGroup(relatedTo: source, by: edgeType))
-        let (result, _) =
-            switch end {
-            case .to: try withNode.connecting(source, to: newNode, offeredOrUnknown: edgeType)
-            case .from: try withNode.connecting(newNode, to: source, offeredOrUnknown: edgeType)
-            }
+        let (result, _) = try withNode.connecting(from, to: to, offeredOrUnknown: edgeType)
         return (result, nodeForInlineEdit(newNode, ofType: newType))
 
         /// Beside what the source counts for: on a gained pair that is the
