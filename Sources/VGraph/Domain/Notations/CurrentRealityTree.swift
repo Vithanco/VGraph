@@ -6,10 +6,7 @@ extension Notations {
     public struct CurrentRealityTree: SufficientCauseTree {
 
         public static var step: TransformStep? {
-            VGraph.recordBackLinksStep(leadingTo: [NodeTypes.undesirableEffect]) { graph in
-                let tree = CausalTree(graph)
-                return tree.lasting(without: tree.rootCauses)
-            }
+            VGraph.recordBackLinksStep(leadingTo: [NodeTypes.undesirableEffect], describing: whatEachMarkerStandsFor)
         }
         public static let id: Identifier<Notation> = .init(rawValue: "CRT")
         public static let description =
@@ -237,6 +234,19 @@ extension Notations.CurrentRealityTree {
                 + (stopping.isEmpty ? "only when several root causes go" : listed(stopping, joinedBy: "or"))
         }
         return (fed + dependent).map { MessageWithSeverity(message: $0, severity: .info) }
+    }
+
+    private static func whatEachMarkerStandsFor(_ graph: VGraph) -> [String] {
+        let tree = CausalTree(graph)
+        let lasting = tree.lasting(without: tree.rootCauses)
+        return graph.edgesByLoop.sorted { $0.key < $1.key }.map { loop in
+            switch tree.sustenance(ofLoopsAlong: loop.value, within: lasting) {
+            case .itself: return "It is self-sustaining: it goes on without any root cause."
+            case .rootCauses: return "It is dependent: it stops without a root cause outside it."
+            case .mixed: return "It stands for several loops, self-sustaining and dependent ones."
+            case nil: return ""
+            }
+        }
     }
 }
 

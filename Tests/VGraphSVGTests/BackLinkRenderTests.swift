@@ -140,6 +140,44 @@ struct BackLinkRenderTests {
         #expect(svg.contains("Loop 1 is drawn as closing here. It stands for several loops, self-sustaining and dependent ones."))
     }
 
+    private func notes(_ body: String) throws -> [String] {
+        let svg = try VGraphTestApp().renderGraph("vgraph t: CRT \"T\" {\n\(body)\n}").rendered
+        return svg.components(separatedBy: "<title>").dropFirst().compactMap { $0.components(separatedBy: "</title>").first }
+            .filter { $0.contains("drawn as closing here") }.sorted()
+    }
+
+    /// The report calls this one loop, which X only feeds.
+    @Test func aSecondWayRoundDoesNotMakeALoopDependent() throws {
+        let sustained = "is drawn as closing here. It is self-sustaining: it goes on without any root cause."
+        #expect(
+            try notes(
+                """
+                node x: Changeable "X"; node both: AndJunctor;
+                node a: IntermediateEffect "A"; node b: UndesirableEffect "B";
+                edge a -> b; edge b -> a; edge b -> both; edge x -> both; edge both -> a;
+                """) == ["Loop 1 \(sustained)", "Loop 2 \(sustained)"])
+    }
+
+    @Test func aSecondWayRoundThatAlsoStopsLeavesTheLoopDependent() throws {
+        let found = try notes(
+            """
+            node x: Changeable "X"; node y: Changeable "Y"; node p: AndJunctor; node q: AndJunctor;
+            node a: IntermediateEffect "A"; node b: UndesirableEffect "B";
+            edge a -> b; edge b -> p; edge x -> p; edge p -> a; edge b -> q; edge y -> q; edge q -> a;
+            """)
+        #expect(!found.isEmpty)
+        #expect(found.allSatisfy { $0.hasSuffix("It is dependent: it stops without a root cause outside it.") })
+    }
+
+    @Test func aLoopOfJunctorsIsOfNeitherKind() throws {
+        #expect(
+            try notes(
+                """
+                node x: Changeable "X"; node u: UndesirableEffect "U"; node p: AndJunctor; node q: AndJunctor;
+                edge x -> u; edge x -> p; edge p -> q; edge q -> p;
+                """) == ["Loop 1 is drawn as closing here"])
+    }
+
     @Test func aFutureRealityTreeSaysNothingOfRootCauses() throws {
         let svg = try VGraphTestApp().renderGraph(
             "vgraph t: FRT \"T\" {\nnode a: IntermediateEffect \"A\"\nnode b: DesirableEffect \"B\"\nedge a -> b\nedge b -> a\n}"

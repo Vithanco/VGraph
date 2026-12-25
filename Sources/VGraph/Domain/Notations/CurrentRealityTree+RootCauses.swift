@@ -109,13 +109,37 @@ struct CausalTree {
         }
     }
 
-    /// Several junctors between the same two nodes are ways round one loop.
     private func runs(_ loop: [Node], within lasting: Set<Node>) -> Bool {
-        let passable = junctors.intersection(lasting)
-        return lasting.isSuperset(of: loop)
-            && zip(loop, loop[1...] + loop[..<1]).allSatisfy { cause, effect in
-                topology.reachable(from: [cause], past: { passable.contains($0) }).contains(effect)
-            }
+        zip(loop, loop[1...] + loop[..<1]).allSatisfy { runs(from: $0, to: $1, within: lasting) }
+    }
+
+    /// Several junctors between the same two nodes are ways round one loop.
+    private func runs(from cause: Node, to effect: Node, within lasting: Set<Node>) -> Bool {
+        lasting.contains(cause) && lasting.contains(effect)
+            && topology.reachable(from: [cause], past: { junctors.contains($0) && lasting.contains($0) }).contains(effect)
+    }
+
+    enum Sustenance { case itself, rootCauses, mixed }
+
+    /// What keeps the loops along `edges` going, judged like the report's by the nodes
+    /// between junctors; nil for a loop of junctors alone.
+    func sustenance(ofLoopsAlong edges: [Edge], within lasting: Set<Node>) -> Sustenance? {
+        let along = GraphTopology(edges: edges)
+        let onLoop = Set(edges.map { $0.from }).subtracting(junctors)
+        guard !onLoop.isEmpty else { return nil }
+        let effects = onLoop.reduce(into: [Node: Set<Node>]()) { result, cause in
+            result[cause] = along.reachable(from: [cause], past: { junctors.contains($0) }).intersection(onLoop)
+        }
+        let running = effects.reduce(into: [Node: Set<Node>]()) { result, step in
+            result[step.key] = step.value.filter { runs(from: step.key, to: $0, within: lasting) }
+        }
+        guard running != effects else { return .itself }
+
+        var goingRound = onLoop
+        while let end = goingRound.first(where: { running[$0]?.isDisjoint(with: goingRound) ?? true }) {
+            goingRound.remove(end)
+        }
+        return goingRound.isEmpty ? .rootCauses : .mixed
     }
 
     /// `node` must be on a loop.

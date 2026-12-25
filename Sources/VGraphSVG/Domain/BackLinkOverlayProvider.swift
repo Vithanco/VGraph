@@ -20,7 +20,7 @@ public struct BackLinkOverlayProvider: NotationOverlayProvider {
     public func hoverStyleRules(graph: VGraph) -> String {
         let links = markedLinks(in: graph)
         guard !links.isEmpty else { return "" }
-        let edgesOfLoop = Self.edgesByLoop(in: graph)
+        let edgesOfLoop = graph.edgesByLoop
         return links.map { edge, number in
             let lit = edgesOfLoop[number] ?? []
             let id = Self.markerId(edge)
@@ -47,7 +47,7 @@ public struct BackLinkOverlayProvider: NotationOverlayProvider {
     private func markers(in graph: VGraph) -> [LoopMarkerDrawing] {
         let links = markedLinks(in: graph)
         guard !links.isEmpty else { return [] }
-        let edgesOfLoop = Self.edgesByLoop(in: graph)
+        let edgesOfLoop = graph.edgesByLoop
         var obstacles = SVGRenderQueries.collectNodeRects(graph: graph) + Self.labelRects(in: graph)
         return links.compactMap { edge, number in
             guard let layout = try? graph.get(edge: edge.id, attribute: Attributes.Edge.layoutData),
@@ -123,11 +123,5 @@ public struct BackLinkOverlayProvider: NotationOverlayProvider {
         let nodes = loop.flatMap { [$0.from, $0.to] }.uniqued()
         let centres = nodes.compactMap { try? graph.get(node: $0, attribute: Attributes.Node.layoutedPos) }
         return centres.reduce(0.0) { $0 + place.offset(of: $1).y } >= 0
-    }
-
-    private static func edgesByLoop(in graph: VGraph) -> [Int: [Edge]] {
-        graph.edges.reduce(into: [:]) { result, edge in
-            for number in graph.loopNumbers(of: edge.id) { result[number, default: []].append(edge) }
-        }
     }
 }

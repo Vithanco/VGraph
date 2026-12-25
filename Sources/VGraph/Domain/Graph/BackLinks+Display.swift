@@ -59,10 +59,17 @@ extension VGraph {
         (try? get(edge: edge, attribute: Attributes.Edge.loopNumbers)) ?? []
     }
 
-    /// None where the notation does not tell its loops apart.
+    /// The edges on the loops that close at each back link, by its number.
+    public var edgesByLoop: [Int: [Edge]] {
+        edges.reduce(into: [:]) { result, edge in
+            for number in loopNumbers(of: edge.id) { result[number, default: []].append(edge) }
+        }
+    }
+
+    /// None where the notation has nothing to say about the loops.
     public func loopNote(of number: Int) -> String? {
         let notes = (try? get(attribute: Attributes.Group.loopNotes)) ?? []
-        return notes.indices.contains(number - 1) ? notes[number - 1] : nil
+        return notes.indices.contains(number - 1) && !notes[number - 1].isEmpty ? notes[number - 1] : nil
     }
 
     private func isOnLoop(_ edge: Edge.Id) -> Bool {
@@ -80,9 +87,9 @@ extension VGraph {
             .setting(edge: edge, attribute: Attributes.Edge.loopNumbers(loops))
     }
 
-    /// `lasting` finds the nodes that need no root cause, which only some notations have.
+    /// `describing` says what the loops recorded in a graph are, in the order of their numbers.
     static func recordBackLinksStep(
-        leadingTo effects: [NodeType], lasting: ((VGraph) -> Set<Node>)? = nil
+        leadingTo effects: [NodeType], describing: ((VGraph) -> [String])? = nil
     ) -> TransformStep {
         TransformStep(.recordBackLinks) { (graph: VGraph) throws(VError) in
             if graph.completedSteps.contains(.recordBackLinks) { return graph }
@@ -90,15 +97,14 @@ extension VGraph {
             guard links.haveLoop else { return graph }
             let found = BackLinks(
                 among: links, choices: graph.chosenBackLinks, effects: effects.flatMap { graph.nodes(ofType: $0) })
-            let noted = try lasting.map { (lasting) throws(VError) in
-                try graph.setting(graphAttribute: Attributes.Group.loopNotes(found.notes(lasting: lasting(graph))))
-            }
-            return try graph.edges.folding(noted ?? graph) { (result, edge) throws(VError) in
+            let recorded = try graph.edges.folding(graph) { (result, edge) throws(VError) in
                 guard found.isOnLoop(from: edge.from, to: edge.to) else { return result }
                 return try result.recording(
                     edge.id, backLink: found.number(from: edge.from, to: edge.to),
                     loops: found.loops(from: edge.from, to: edge.to))
             }
+            guard let describing else { return recorded }
+            return try recorded.setting(graphAttribute: Attributes.Group.loopNotes(describing(recorded)))
         }
     }
 
