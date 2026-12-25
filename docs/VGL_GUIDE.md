@@ -709,6 +709,11 @@ Root cause analysis (Theory of Constraints), showing how causes lead to
 undesirable effects. Sufficient-cause logic, so multiple unjoined causes feeding
 one effect are implicitly OR; only AND is explicit.
 
+The quality report names the root cause that accounts for the most undesirable
+effects. A loop that keeps itself going without any root cause counts as one, as a
+whole. What a loop needs from outside must therefore join it through an
+`AndJunctor`: a cause that enters it without one only adds to it.
+
 **Node types**
 - `UndesirableEffect` — an unwanted outcome requiring investigation
 - `IntermediateEffect` — a neutral outcome in the causal chain

@@ -46,8 +46,8 @@ has no bottom, so where it is cut must not decide what counts as a root cause.
   to" and the letter would never change. Numbers follow the order of the back links
   in the document and are not stored, so they can shift when a loop is added.
 - Hovering a marker lights up every loop that closes there and fades the rest. In
-  a Current Reality Tree its text is to say whether they are self-sustaining, once
-  that is built ([0046](./0046-a-self-sustaining-loop-can-be-the-core-problem.md)).
+  a Current Reality Tree its text says whether they are self-sustaining
+  ([0046](./0046-a-self-sustaining-loop-can-be-the-core-problem.md)).
 - `loopMarkers` is on (`all`) or off (`none`) here; `independent` picks among
   loops, not back links, so it is not offered. Off removes the markers and the
   tint. The back link stays highlighted, since the reader still has to notice that

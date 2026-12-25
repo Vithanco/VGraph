@@ -5,7 +5,12 @@ extension Notations {
     /// relationships between undesirable effects and their root causes.
     public struct CurrentRealityTree: SufficientCauseTree {
 
-        public static var step: TransformStep? { VGraph.recordBackLinksStep(leadingTo: [NodeTypes.undesirableEffect]) }
+        public static var step: TransformStep? {
+            VGraph.recordBackLinksStep(leadingTo: [NodeTypes.undesirableEffect]) { graph in
+                let tree = CausalTree(graph)
+                return tree.lasting(without: tree.rootCauses)
+            }
+        }
         public static let id: Identifier<Notation> = .init(rawValue: "CRT")
         public static let description =
             "Reveals root causes of problems by tracing cause-and-effect links from Undesirable Effects down to core drivers, answering 'What to change?'"
@@ -183,55 +188,58 @@ extension Notations.CurrentRealityTree {
         ]
     }
 
-    public static var metrics: [GraphAnalysis<[MessageWithSeverity]>] { [coreProblemCandidates] }
+    public static var metrics: [GraphAnalysis<[MessageWithSeverity]>] { [coreProblemCandidates, whatKeepsLoopsGoing] }
 
     /// Dettmer's threshold: below it, the tree more likely misses a link than has
     /// several independent problems.
     static func noCoreProblem(_ graph: VGraph) -> [MessageWithSeverity] {
-        let tally = RootCauseTally(graph)
-        guard tally.undesirableEffects > 0, tally.most * 10 < tally.undesirableEffects * 7 else { return [] }
+        let found = RootCauses(graph)
+        guard found.undesirableEffects > 0, found.most * 10 < found.undesirableEffects * 7 else { return [] }
         return [
             MessageWithSeverity(
                 message:
-                    "No root cause accounts for 70% of the \(tally.undesirableEffects) undesirable effects — a link or a deeper cause may be missing",
+                    "No root cause accounts for 70% of the \(found.undesirableEffects) undesirable effects — a link or a deeper cause may be missing",
                 severity: .warning)
         ]
     }
 
     static func coreProblemCandidates(_ graph: VGraph) -> [MessageWithSeverity] {
-        let tally = RootCauseTally(graph)
-        guard tally.most > 0 else { return [] }
-        return tally.rootCauses.filter { $0.effects == tally.most }.map { root in
+        let found = RootCauses(graph)
+        guard found.most > 0 else { return [] }
+        let loops = found.selfSustaining.filter { $0.effects == found.most }.map { root in
             MessageWithSeverity(
                 message:
-                    "Core problem candidate \"\(graph.name(of: root.cause))\" accounts for \(root.effects) of \(tally.undesirableEffects) undesirable effects",
+                    "Core problem candidate: the self-sustaining loop through \(graph.names(on: root.loop)) accounts for \(root.effects) of \(found.undesirableEffects) undesirable effects",
+                severity: .info)
+        }
+        let causes = found.causes.filter { $0.effects == found.most }.map { root in
+            MessageWithSeverity(
+                message:
+                    "Core problem candidate \"\(graph.name(of: root.cause))\" accounts for \(root.effects) of \(found.undesirableEffects) undesirable effects",
                 severity: .info, target: .node(root.cause.description))
         }
+        return loops + causes
+    }
+
+    static func whatKeepsLoopsGoing(_ graph: VGraph) -> [MessageWithSeverity] {
+        let found = RootCauses(graph)
+        let fed = found.selfSustaining.map { $0.loop }.filter { !$0.causes.isEmpty }.map { loop in
+            let causes = listed(loop.causes.map { "\"\(graph.name(of: $0))\"" }, joinedBy: "and")
+            return
+                "\(causes) \(loop.causes.count == 1 ? "feeds" : "feed") the self-sustaining loop through \(graph.names(on: loop)), which goes on without \(loop.causes.count == 1 ? "it" : "them")"
+        }
+        let dependent = found.dependent.map { loop in
+            let stopping = loop.causes.map { "without \"\(graph.name(of: $0))\"" }
+            return "The loop through \(graph.names(on: loop)) stops "
+                + (stopping.isEmpty ? "only when several root causes go" : listed(stopping, joinedBy: "or"))
+        }
+        return (fed + dependent).map { MessageWithSeverity(message: $0, severity: .info) }
     }
 }
 
-/// How many undesirable effects each root cause is or leads to; see [[Core problem]].
-private struct RootCauseTally {
-    let undesirableEffects: Int
-    /// In the order the graph lists its nodes.
-    let rootCauses: [(cause: Node, effects: Int)]
-
-    var most: Int { rootCauses.map { $0.effects }.max() ?? 0 }
-
-    init(_ graph: VGraph) {
-        typealias Types = Notations.CurrentRealityTree.NodeTypes
-        let topology = GraphTopology(edges: graph.edges)
-        let undesirable = Set(graph.nodes(ofType: Types.undesirableEffect))
-
-        func isRootCause(_ node: Node) -> Bool {
-            guard topology.incomingSources[node] == nil, let type = try? graph.nodeType(for: node) else { return false }
-            return type != Types.given && type != Types.andJunctor
-        }
-
-        undesirableEffects = undesirable.count
-        rootCauses = graph.nodes.filter(isRootCause).map { cause in
-            (cause, undesirable.intersection(topology.reachable(from: cause).union([cause])).count)
-        }
+extension VGraph {
+    fileprivate func names(on loop: RootCauses.Loop) -> String {
+        loop.nodes.filter { !isJunctor($0) }.map { "\"\(name(of: $0))\"" }.joined(separator: ", ")
     }
 }
 

@@ -53,8 +53,14 @@ public struct BackLinkOverlayProvider: NotationOverlayProvider {
             return LoopMarkerDrawing(
                 id: Self.markerId(edge), center: place.point,
                 clockwise: Self.turnsClockwise(from: place, around: number, in: graph), text: "\(number)",
-                note: "Loop \(number) is drawn as closing here")
+                note: Self.note(on: number, in: graph))
         }
+    }
+
+    private static func note(on number: Int, in graph: VGraph) -> String {
+        let closing = "Loop \(number) is drawn as closing here"
+        let kind = graph.loopNote(of: number)
+        return kind.isEmpty ? closing : "\(closing). \(kind)"
     }
 
     private static func labelRects(in graph: VGraph) -> [VRect] {

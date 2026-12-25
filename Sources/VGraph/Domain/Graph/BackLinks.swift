@@ -97,6 +97,24 @@ struct BackLinks {
     }
 }
 
+extension BackLinks {
+    /// One for each back link, on the loops that close there and nowhere else.
+    func notes(lasting: Set<Node>) -> [String] {
+        let isLasting = Set(lasting.compactMap { links.position[$0] })
+        return zip(cut, reaches).map { index, reach in
+            let link = network.links[index]
+            let nodes = (0..<network.nodeCount).filter { reach.ahead[$0] && reach.behind[$0] }
+            if nodes.allSatisfy({ isLasting.contains($0) }) {
+                return "It is self-sustaining: it goes on without any root cause."
+            }
+            let within = isLasting.contains(link.to) && isLasting.contains(link.from)
+            return within && network.reachable(from: link.to, without: Set(cut), within: isLasting)[link.from]
+                ? "It stands for several loops, self-sustaining and dependent ones."
+                : "It is dependent: it stops without a root cause outside it."
+        }
+    }
+}
+
 private struct Link: Hashable {
     let from: Int
     let to: Int

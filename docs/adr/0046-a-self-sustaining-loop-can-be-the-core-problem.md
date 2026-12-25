@@ -4,7 +4,7 @@ Date: 2026-12-25
 
 ## Status
 
-Accepted. Not built yet. Changes what counts as a root cause in a Current Reality Tree. How a
+Accepted. Changes what counts as a root cause in a Current Reality Tree. How a
 loop is drawn is [0042](./0042-a-loop-in-a-tree-is-drawn-with-a-back-link.md), and
 neither reads the other's choices.
 
@@ -46,7 +46,8 @@ the loop would go on without it. The report lists it as feeding the loop.
 
 **A dependent loop is not a root cause.** The report names the causes that would
 each stop it alone. If there is none, because either of two would keep it going,
-it says that several have to go.
+it says that several have to go. Dependent loops that share a node are listed one
+by one, since different causes can stop them.
 
 **A finding names a loop by its nodes, not by its marker's number.** The number
 belongs to a view, and judging never reads one

@@ -106,6 +106,47 @@ struct BackLinkRenderTests {
         for node in ["x", "d"] { #expect(!rule.contains("#node-\(node)"), "\(node)") }
     }
 
+    @Test func inACurrentRealityTreeTheTooltipSaysWhetherTheLoopKeepsItselfGoing() throws {
+        let sustained = try VGraphTestApp().renderGraph(tree()).rendered
+        #expect(sustained.contains("Loop 1 is drawn as closing here. It is self-sustaining: it goes on without any root cause."))
+
+        let dependent = try VGraphTestApp().renderGraph(
+            tree("node and1: AndJunctor\nedge c -> and1\nedge x -> and1\nedge and1 -> a").replacingOccurrences(
+                of: "edge x -> a\n", with: "")
+        ).rendered
+        #expect(dependent.contains("Loop 1 is drawn as closing here. It is dependent: it stops without a root cause outside it."))
+    }
+
+    @Test func aMarkerForBothKindsSaysSo() throws {
+        let svg = try VGraphTestApp().renderGraph(
+            """
+            vgraph t: CRT "T" {
+                node x: Changeable "X"
+                node a: IntermediateEffect "A"
+                node b: IntermediateEffect "B"
+                node d: IntermediateEffect "D"
+                node c: UndesirableEffect "C"
+                node both: AndJunctor
+                edge a -> b
+                edge b -> c
+                edge a -> both
+                edge x -> both
+                edge both -> d
+                edge d -> c
+                edge c -> a [backLink: true]
+            }
+            """
+        ).rendered
+        #expect(svg.contains("Loop 1 is drawn as closing here. It stands for several loops, self-sustaining and dependent ones."))
+    }
+
+    @Test func aFutureRealityTreeSaysNothingOfRootCauses() throws {
+        let svg = try VGraphTestApp().renderGraph(
+            "vgraph t: FRT \"T\" {\nnode a: IntermediateEffect \"A\"\nnode b: DesirableEffect \"B\"\nedge a -> b\nedge b -> a\n}"
+        ).rendered
+        #expect(svg.contains("is drawn as closing here</title>"))
+    }
+
     @Test func turnedOffThereIsNoMarker() throws {
         let svg = try VGraphTestApp().renderGraph(tree(settings: "loopMarkers: none")).rendered
         #expect(!svg.contains("class=\"loop-indicator\""))

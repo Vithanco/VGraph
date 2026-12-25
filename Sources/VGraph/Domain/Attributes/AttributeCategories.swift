@@ -23,13 +23,13 @@ extension Attributes {
         Edge.wrappedText.id, Edge.layoutData.id, Edge.foldedDescription.id, Edge.bundledEdges.id,
         Edge.bundleMembers.id, Edge.backLinkNumber.id, Edge.loopNumbers.id,
         Group.labelLayoutedPos.id, Group.labelLayoutedSize.id, Group.layoutedBounds.id,
-        Group.completedSteps.id, Group.recordedLoops.id,
+        Group.completedSteps.id, Group.recordedLoops.id, Group.loopNotes.id,
     ]
 
     /// Means something only for the whole diagram, so only the root may hold it.
     static let diagramOnly: Set<Attribute.Id> = [
         Group.layoutDirection.id, Group.layoutEngine.id,
-        Group.maxNodeWidth.id, Group.completedSteps.id, Group.recordedLoops.id,
+        Group.maxNodeWidth.id, Group.completedSteps.id, Group.recordedLoops.id, Group.loopNotes.id,
         Group.diagramLogic.id, Group.overlap.id, Group.sep.id, Group.loopMarkers.id, Group.derivedEdges.id,
     ]
 }
