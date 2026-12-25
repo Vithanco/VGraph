@@ -40,6 +40,19 @@ struct MenuAgreesWithExecutionTest {
             """
         ),
         (
+            "CRT with a loop, one link chosen",
+            """
+            vgraph t: CRT "Demo" {
+              node x: Changeable "X";
+              node a: IntermediateEffect "A";
+              node b: UndesirableEffect "B";
+              edge x -> a;
+              edge a -> b [backLink: true];
+              edge b -> a;
+            }
+            """
+        ),
+        (
             "DecisionTree",
             """
             vgraph dt: DecisionTree "Demo" {
@@ -152,7 +165,9 @@ struct MenuAgreesWithExecutionTest {
                     case .toggleFolding:
                         ran = didRun { try session.toggleFolding(of: elementId) }
                     case .loopMarkers:
-                        ran = didRun { try session.setLoopMarkers(.independent) }
+                        ran = didRun { try session.setLoopMarkers(.none) }
+                    case .toggleBackLink:
+                        ran = didRun { try session.toggleBackLink(elementId) }
                     case .delete:
                         ran = didRun { try session.delete(elementId) }
                     case .decompose:

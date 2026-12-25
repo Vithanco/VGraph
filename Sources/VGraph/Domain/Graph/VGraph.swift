@@ -774,12 +774,14 @@ extension VGraph {
 }
 
 extension VGraph {
+    func isDerived(_ edge: Edge.Id) -> Bool { (try? edgeType(for: edge))?.isDerived == true }
+
     /// The graph's loops, shortest first and capped (ADR-0028).
     ///
     /// A derived edge is drawing, not the model: it could close a loop that the
     /// model does not have.
     public func findLoops() -> TypedGraph.Graph.LoopSearch {
-        let derived = edges.filter { (try? edgeType(for: $0))?.isDerived == true }
+        let derived = edges.filter { isDerived($0.id) }
         let modelOnly = derived.reduce(graph) { judged, edge in (try? judged.deleting(edge: edge.id)) ?? judged }
         return modelOnly.findLoops()
     }

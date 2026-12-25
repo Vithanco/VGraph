@@ -147,8 +147,19 @@ public protocol VForEditAGraphVisually {
     /// so the canvas menu offers the choice only where it means something.
     func loopMarkers() -> LoopMarkers?
 
+    /// What there is to choose between: a tree marks its back links or does not.
+    func loopMarkerChoices() -> [LoopMarkers]
+
     /// A document edit like any other: written to the file and undoable.
     func setLoopMarkers(_ markers: LoopMarkers) throws(VError)
+
+    /// Whether a loop could be drawn as closing at this edge (ADR-0042).
+    func canBeBackLink(_ edgeId: String) -> Bool
+    /// Whether the author chose it, in the shown view: a default is not a choice.
+    func isChosenBackLink(_ edgeId: String) -> Bool
+    /// Makes it the author's choice, or gives that choice back.
+    func toggleBackLink(_ edgeId: String) throws(VError)
+
     /// The layout direction the shown view gives, through the notation's default.
     func layoutDirection() -> LayoutDirection
     func setLayoutDirection(_ direction: LayoutDirection) throws(VError)

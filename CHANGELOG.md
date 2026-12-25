@@ -14,6 +14,8 @@ What changes for people who draw with VGraph or build on it. Versions up to
 - A CRT, FRT or TRT can keep reservations in the diagram: `causeSufficiency: (open "Is that enough?")` on an edge or a node, one attribute per category, and `reviewed` for the wording last looked at. Versions before this one cannot open such a file.
 - `vgraph review` prints a review report as Markdown: open and accepted reservations, and what changed since it was reviewed. In JavaScript it is `reviewReport`.
 - For Swift: a `Report` holds headings, text, lists, tables and figures made from a diagram, and `VGraphApplication.write` turns it into Markdown with its pictures. A wiring of your own (`AppPorts`) now needs a `reportWriter`, such as `MarkdownReportWriter` from the new `VGraphMarkdown` library.
+- CRT, FRT and TRT show their loops: the link that closes a loop is a thick, dashed, purple back link with a numbered marker, the rest of the loop is tinted, and hovering the marker lights the loop. The back link no longer pulls an effect down to the bottom of the tree. `loopMarkers: none` turns the markers and the tint off.
+- In the editor, right-clicking a link on a loop in one of these trees offers **Make this the back link**, which decides where the loop is drawn as closing, and **Let Vithanco choose the back link** to undo that choice. In VGL it is `backLink: true` on the edge. Versions before this one cannot open such a file.
 
 ## 1.4.1
 

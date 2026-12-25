@@ -57,6 +57,12 @@ public struct EdgeLayoutData: AttributeType {
         self.tailLabel = tailLabel
     }
 
+    var turnedRound: EdgeLayoutData {
+        EdgeLayoutData(
+            splinePoints: splinePoints.reversed(), arrowHead: arrowTail, arrowTail: arrowHead, color: color,
+            style: style, penwidth: penwidth, label: label, headLabel: tailLabel, tailLabel: headLabel)
+    }
+
     // MARK: - AttributeType conformance
 
     public static var typeName: String { "EdgeLayoutData" }

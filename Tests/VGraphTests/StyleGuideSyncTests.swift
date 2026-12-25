@@ -74,7 +74,7 @@ struct StyleGuideSyncTests {
     @Test func chromeTokensMatchTheGuide() {
         let tokens: [SemanticColor] = [
             .page, .edgeEndFill, .edge, .edgeBold, .junctor, .ink2, .groupFill, .groupBorder,
-            .groupText, .loopMarker,
+            .groupText, .loopMarker, .backLink, .loopTint,
             .ghostPillFill, .ghostPillText, .foldedBadgeFill, .linkBadgeFill,
         ]
         for token in tokens {

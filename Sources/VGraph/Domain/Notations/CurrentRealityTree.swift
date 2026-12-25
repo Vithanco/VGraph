@@ -6,6 +6,7 @@ extension Notations {
     public struct CurrentRealityTree: NotationDeclaration {
 
         public static var namedQualityChecks: [QualityCheckSpec] { [.noParallelEdges, .junctorsJoinSeveral, .nodesHaveText, .noRepeatedText] }
+        public static var step: TransformStep? { VGraph.recordBackLinksStep(leadingTo: [NodeTypes.undesirableEffect]) }
         public static let id: Identifier<Notation> = .init(rawValue: "CRT")
         public static let description =
             "Reveals root causes of problems by tracing cause-and-effect links from Undesirable Effects down to core drivers, answering 'What to change?'"

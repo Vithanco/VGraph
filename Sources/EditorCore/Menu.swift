@@ -60,7 +60,11 @@ public func menu(
         let availability = availability(of: command, on: elementId, in: session)
         // Hidden, not greyed: no notation break could make either run, so the
         // row would only be noise.
-        if command == .decompose || command == .viewWhatLeadsHere, availability == .notApplicable { continue }
+        if [.decompose, .viewWhatLeadsHere, .toggleBackLink].contains(command),
+            availability == .notApplicable
+        {
+            continue
+        }
         result.append(
             MenuItem(
                 id: command,
@@ -96,7 +100,7 @@ func commands(on kind: VItemKind) -> [VCommandID] {
         // same question about one edge — what it is, and which way it runs —
         // and after it so that no existing entry moves (ADR-0023).
         return [
-            .changeDirection, .changeType, .split, .setLabel, .openURL, .setURL, .removeURL,
+            .changeDirection, .changeType, .toggleBackLink, .split, .setLabel, .openURL, .setURL, .removeURL,
             .delete,
         ]
     case .group:
@@ -181,6 +185,8 @@ public func availability(
         return session.canDecompose(elementId) ? .available : .notApplicable
     case .viewWhatLeadsHere:
         return session.hasPredecessors(elementId) ? .available : .notApplicable
+    case .toggleBackLink:
+        return session.isChosenBackLink(elementId) || session.canBeBackLink(elementId) ? .available : .notApplicable
     case .openURL:
         return session.urlToOpen(of: elementId) != nil ? .available : .notApplicable
     case .removeURL:
@@ -217,6 +223,8 @@ public func title(
     case .ungroup: base = "Ungroup"
     case .decompose: base = "Decompose"
     case .viewWhatLeadsHere: base = "View what leads here"
+    case .toggleBackLink:
+        base = session.isChosenBackLink(elementId) ? "Let Vithanco choose the back link" : "Make this the back link"
     case .delete: base = "Delete"
     default: base = command.raw
     }

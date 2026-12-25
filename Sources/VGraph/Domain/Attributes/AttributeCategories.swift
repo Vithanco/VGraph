@@ -8,6 +8,7 @@ extension Attributes {
         Node.fixedsize.id, Node.iconInfo.id, Node.alignGroup.id,
         Edge.arrowHead.id, Edge.arrowTail.id, Edge.color.id, Edge.fontname.id, Edge.fontsize.id, Edge.penwidth.id,
         Edge.style.id, Edge.dir.id, Edge.len.id, Edge.weight.id, Edge.constraint.id, Edge.labelangle.id, Edge.labeldistance.id,
+        Edge.backLink.id,
         Group.backgroundColor.id, Group.border.id, Group.borderColor.id, Group.borderDash.id, Group.borderWidth.id,
         Group.cornerRadius.id, Group.fontcolor.id, Group.fontsize.id, Group.fontname.id,
         Group.groupStyle.id, Group.frame.id, Group.isFolded.id, Group.labelLocation.id, Group.labeljust.id,
@@ -20,7 +21,7 @@ extension Attributes {
         Node.wrappedText.id, Node.nodeTextSize.id, Node.layoutedPos.id, Node.layoutedSize.id,
         Node.foldedNodeCount.id, Node.standsForGroup.id,
         Edge.wrappedText.id, Edge.layoutData.id, Edge.foldedDescription.id, Edge.bundledEdges.id,
-        Edge.bundleMembers.id,
+        Edge.bundleMembers.id, Edge.backLinkNumber.id, Edge.loopNumbers.id,
         Group.labelLayoutedPos.id, Group.labelLayoutedSize.id, Group.layoutedBounds.id,
         Group.completedSteps.id, Group.recordedLoops.id,
     ]

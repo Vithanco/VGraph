@@ -21,6 +21,7 @@ import VGraph
 /// is what a test asserts; the adapter performs it against its own session.
 public enum EditorAction: Sendable, Equatable {
     case toggleFolding(group: String)
+    case toggleBackLink(edge: String)
     case ungroup(group: String)
     case decompose(node: String)
     case delete(element: String)
@@ -152,6 +153,7 @@ public func begin(
 
     switch command {
     case .toggleFolding: return (.perform(.toggleFolding(group: target)), conversation)
+    case .toggleBackLink: return (.perform(.toggleBackLink(edge: target)), conversation)
     case .ungroup: return (.perform(.ungroup(group: target)), conversation)
     case .decompose: return (.perform(.decompose(node: target)), conversation)
     case .delete: return (.perform(.delete(element: target)), conversation)
@@ -282,7 +284,7 @@ public func begin(
 
     case .loopMarkers:
         guard let current = session.loopMarkers() else { return (.dismiss, conversation) }
-        let options = LoopMarkers.allCases.map { markers in
+        let options = session.loopMarkerChoices().map { markers in
             VCommandOption(
                 id: markers.value, title: markers.readableName + (markers == current ? " ✓" : ""))
         }

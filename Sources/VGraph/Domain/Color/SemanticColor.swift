@@ -94,6 +94,9 @@ extension SemanticColor {
     public static let groupText = SemanticColor(id: "group.text", lightHex: "#505048", darkHex: "#c8c4bc")
 
     public static let loopMarker = SemanticColor(id: "loop.marker", lightHex: "#808078", darkHex: "#a8a49a")
+    /// The link a loop is drawn as closing at, and the rest of the loop (ADR-0042).
+    public static let backLink = SemanticColor(id: "back.link", lightHex: "#7c3aed", darkHex: "#a78bfa")
+    public static let loopTint = SemanticColor(id: "loop.tint", lightHex: "#b590f1", darkHex: "#7a66b3")
 
     /// An icon on a node type badge's coloured background. Dark mode brightens that
     /// background, and white on it falls below 3:1 for most types.
@@ -129,7 +132,7 @@ extension SemanticColor {
     /// A notation colour whose dark is its own rather than derived belongs here too,
     /// or it loses that dark the first time it passes through a string.
     static let chrome: [SemanticColor] = [
-        edge, edgeBold, ink2, groupFill, groupBorder, groupText, loopMarker, ghostPillFill, ghostPillText,
+        edge, edgeBold, ink2, groupFill, groupBorder, groupText, loopMarker, backLink, loopTint, ghostPillFill, ghostPillText,
         Notations.ConceptMap.conceptBorder,
     ]
 }

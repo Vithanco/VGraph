@@ -542,12 +542,32 @@ public final class GraphSession<
     }
 
     public func loopMarkers() -> LoopMarkers? {
-        origin.marksLoops ? shown.loopMarkers : nil
+        origin.loopMarkerChoices.isEmpty ? nil : shown.loopMarkers
     }
 
+    public func loopMarkerChoices() -> [LoopMarkers] { origin.loopMarkerChoices }
+
     public func setLoopMarkers(_ markers: LoopMarkers) throws(VError) {
-        guard origin.marksLoops else { throw VError.commandUnavailable(.loopMarkers, target: Group.rootId) }
+        guard origin.loopMarkerChoices.contains(markers) else {
+            throw VError.commandUnavailable(.loopMarkers, target: Group.rootId)
+        }
         try setPresentation(Attributes.Group.loopMarkers(markers))
+    }
+
+    public func canBeBackLink(_ edgeId: String) -> Bool {
+        edge(edgeId).map { origin.canBeBackLink($0) } ?? false
+    }
+
+    public func isChosenBackLink(_ edgeId: String) -> Bool {
+        edge(edgeId).map { origin.isChosenBackLink($0, inView: shownView) } ?? false
+    }
+
+    public func toggleBackLink(_ edgeId: String) throws(VError) {
+        let edge = try edge(edgeId, for: .toggleBackLink)
+        try commit(
+            origin.isChosenBackLink(edge, inView: shownView)
+                ? origin.forgettingBackLink(edge, inView: shownView)
+                : origin.choosingBackLink(edge, inView: shownView))
     }
 
     /// A setting of the whole diagram goes to the shown view, or to the model.

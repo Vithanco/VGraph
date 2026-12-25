@@ -15,91 +15,14 @@ public struct CLDOverlayProvider: NotationOverlayProvider {
 
     public var notationName: String { Notations.CausalLoopDiagram.id.id }
 
-    private static let markerSize: Double = 40.0
-
     // MARK: - Render slot (above nodes, beneath label)
 
     public func renderBetweenNodesAndLabel(ctx: RenderContext) throws(VError) -> VSVGNode {
         let markers = computeMarkers(graph: ctx.graph)
         guard !markers.isEmpty else { return .empty }
 
-        let size = Self.markerSize
-        let r = size * 0.43
-        let sw = size * 0.055
-        let ah = sw * 4.2
-        let aw = sw * 3.2
-        let fontSize = size * 0.44
-        let textOffsetY = size * 0.16
-
-        let color = SemanticColor.loopMarker.resolve(darkMode: ctx.darkMode).hexString
-
-        let cos30 = 0.8660254037844387
-        let sin30 = 0.5
-
-        var children: [VSVGNode] = []
-        for marker in markers {
-            let cx = marker.center.x
-            let cy = marker.center.y
-            let clockwise = marker.clockwise
-
-            let sx = clockwise ? cx + r * cos30 : cx - r * cos30
-            let sy = cy + r * sin30
-            let ex = cx
-            let ey = cy - r
-            let sweepFlag = clockwise ? 1 : 0
-
-            // Tangent at top: CW → (1,0) so rotate −90°; CCW → (−1,0) so rotate +90°.
-            let arrowRotDeg = clockwise ? -90.0 : 90.0
-            let arrowTx = clockwise ? ex + ah : ex - ah
-            let arrowTy = ey
-
-            // Transparent hit disc so the whole circle (not just the thin arc) is
-            // hoverable — the arc itself is `fill="none"` and would ignore the centre.
-            let hitDisc: VSVGNode = .element(
-                .circle,
-                [
-                    VSVGAttribute("cx", "\(cx)"), VSVGAttribute("cy", "\(cy)"), VSVGAttribute("r", "\(r)"),
-                    VSVGAttribute("fill", "transparent"), VSVGAttribute("pointer-events", "all"),
-                ])
-            let arc: VSVGNode = .element(
-                .path,
-                [
-                    VSVGAttribute("d", "M \(sx),\(sy) A \(r),\(r) 0 1,\(sweepFlag) \(ex),\(ey)"),
-                    VSVGAttribute("fill", "none"), VSVGAttribute("stroke", color),
-                    VSVGAttribute("stroke-width", "\(sw)"), VSVGAttribute("stroke-linecap", "round"),
-                ])
-            let arrow: VSVGNode = .element(
-                .g,
-                [VSVGAttribute("transform", "translate(\(arrowTx),\(arrowTy)) rotate(\(arrowRotDeg))")],
-                [
-                    .element(
-                        .path,
-                        [
-                            VSVGAttribute("d", "M 0,0 L \(-aw / 2),\(-ah) L \(aw / 2),\(-ah) Z"),
-                            VSVGAttribute("fill", color),
-                        ])
-                ])
-            // Its own font-family, not `VFont.svgName`: the marker letter asks
-            // for bare "DM Sans, sans-serif" where node labels quote the family.
-            let letter: VSVGNode = .element(
-                .text,
-                [
-                    VSVGAttribute("x", "\(cx)"), VSVGAttribute("y", "\(cy + textOffsetY)"),
-                    VSVGAttribute("text-anchor", "middle"),
-                    VSVGAttribute("font-family", "DM Sans, sans-serif"),
-                    VSVGAttribute("font-size", "\(fontSize)"), VSVGAttribute("font-weight", "800"),
-                    VSVGAttribute("fill", color),
-                ],
-                [.text(marker.letter)])
-
-            children.append(
-                .element(
-                    .g,
-                    [VSVGAttribute("id", marker.id), VSVGAttribute("class", "loop-indicator")],
-                    (marker.note.map { [VSVGNode.element(.title, [], [.text($0)])] } ?? [])
-                        + [hitDisc, arc, arrow, letter]))
-        }
-        return .fragment(children)
+        let color = SemanticColor.loopMarker.resolve(darkMode: ctx.darkMode)
+        return .fragment(markers.map { $0.svg(color: color) })
     }
 
     // MARK: - Hover contribution
@@ -130,25 +53,16 @@ public struct CLDOverlayProvider: NotationOverlayProvider {
     /// viewbox so near-edge cycles aren't clipped (matches the pre-migration
     /// SVGRenderer behavior).
     public func boundsContributions(graph: VGraph) -> [VRect] {
-        computeMarkers(graph: graph).map { Self.box(around: $0.center) }
+        computeMarkers(graph: graph).map { LoopMarkerDrawing.box(around: $0.center) }
     }
 
-    // MARK: - Private marker model + computation
-
-    private struct LoopMarker {
-        let clockwise: Bool
-        let letter: String
-        let center: VPoint
-        let id: String
-        /// A tooltip, for a marker whose letter needs explaining.
-        let note: String?
-    }
+    // MARK: - Marker computation
 
     /// Compute loop markers for the graph's cycles. Returns empty for
     /// graphs with no cycles (or no styled cycles).
-    private func computeMarkers(graph: VGraph) -> [LoopMarker] {
+    private func computeMarkers(graph: VGraph) -> [LoopMarkerDrawing] {
         let loops = graph.loopsToMark
-        var markers: [LoopMarker] = []
+        var markers: [LoopMarkerDrawing] = []
         var obstacles = SVGRenderQueries.collectNodeRects(graph: graph) + Self.polaritySignRects(graph: graph)
 
         for loop in loops {
@@ -181,21 +95,17 @@ public struct CLDOverlayProvider: NotationOverlayProvider {
 
             let centroid = Self.freeSpot(
                 near: VPoint(x: sumX / Double(count), y: sumY / Double(count)), avoiding: obstacles)
-            obstacles.append(Self.box(around: centroid))
+            obstacles.append(LoopMarkerDrawing.box(around: centroid))
 
             markers.append(
-                LoopMarker(
-                    clockwise: clockwise, letter: letter, center: centroid, id: Self.loopId(loop),
+                LoopMarkerDrawing(
+                    id: Self.loopId(loop), center: centroid, clockwise: clockwise, text: letter,
                     note: loop.ambiguousLinks.isEmpty
                         ? nil
                         : "Polarity unknown: \(loop.ambiguousLinks.joined(separator: ", ")) is drawn with both polarities"
                 ))
         }
         return markers
-    }
-
-    private static func box(around center: VPoint) -> VRect {
-        VRect(center: center, size: VSize(width: markerSize, height: markerSize))
     }
 
     private static func polaritySignRects(graph: VGraph) -> [VRect] {
@@ -217,12 +127,12 @@ public struct CLDOverlayProvider: NotationOverlayProvider {
     /// sign; past three marker widths the marker would leave its loop, so it
     /// stays put instead.
     private static func freeSpot(near preferred: VPoint, avoiding obstacles: [VRect]) -> VPoint {
-        let step = markerSize / 4
+        let step = LoopMarkerDrawing.size / 4
         let candidates = gridOffsets.lazy.map { offset in
             VPoint(x: preferred.x + Double(offset.dx) * step, y: preferred.y + Double(offset.dy) * step)
         }
         return candidates.first { candidate in
-            let marker = box(around: candidate)
+            let marker = LoopMarkerDrawing.box(around: candidate)
             return !obstacles.contains { marker.intersects($0) }
         } ?? preferred
     }

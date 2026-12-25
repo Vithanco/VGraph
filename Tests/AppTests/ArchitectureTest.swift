@@ -337,7 +337,9 @@ struct ArchitectureTest {
                 "node",
                 // Which loops a CLD marks, a setting of the whole diagram offered
                 // on the canvas menu (ADR-0028).
-                "loopMarkers", "setLoopMarkers",
+                "loopMarkers", "loopMarkerChoices", "setLoopMarkers",
+                // Where a tree's loop is drawn as closing (ADR-0042).
+                "canBeBackLink", "isChosenBackLink", "toggleBackLink",
                 // The same for the layout direction, and the views: which one is
                 // shown, and making, relabelling and deleting them (ADR-0029).
                 "layoutDirection", "setLayoutDirection",

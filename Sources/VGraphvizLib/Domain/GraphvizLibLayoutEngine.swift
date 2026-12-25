@@ -53,7 +53,8 @@ public struct GraphvizLibLayoutEngine<Logger: ForLogMessages>: ForLayoutAGraph {
         let engine: String = (try? graph.get(graphAttribute: Attributes.Group.layoutEngine)) ?? "dot"
         let layoutData = try computeLayout(dot: dotSource, engine: engine)
 
-        return try applyLayoutData(layoutData, to: graph, logger: logger)
+        let backLinks = Set(graph.edges.filter { graph.isBackLink($0.id) }.map { $0.id.description })
+        return try applyLayoutData(layoutData.turningRound(edges: backLinks), to: graph, logger: logger)
     }
 
     // MARK: - Layout computation

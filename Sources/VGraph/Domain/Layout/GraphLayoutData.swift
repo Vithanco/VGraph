@@ -50,4 +50,12 @@ public struct GraphLayoutData: VProtocol {
         self.rootLayout = rootLayout
         self.groupLayouts = groupLayouts
     }
+
+    /// Some edges were given to the engine head to tail, so their lines come back that way.
+    public func turningRound(edges: Set<String>) -> GraphLayoutData {
+        var turned = edgeLayouts
+        for id in edges { turned[id] = turned[id]?.turnedRound }
+        return GraphLayoutData(
+            nodePositions: nodePositions, edgeLayouts: turned, rootLayout: rootLayout, groupLayouts: groupLayouts)
+    }
 }

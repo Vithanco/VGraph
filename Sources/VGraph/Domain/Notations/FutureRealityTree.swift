@@ -8,6 +8,7 @@ extension Notations {
     public struct FutureRealityTree: NotationDeclaration {
 
         public static var namedQualityChecks: [QualityCheckSpec] { [.noParallelEdges, .junctorsJoinSeveral, .nodesHaveText, .noRepeatedText] }
+        public static var step: TransformStep? { VGraph.recordBackLinksStep(leadingTo: [NodeTypes.desirableEffect]) }
         public static let id: Identifier<Notation> = .init(rawValue: "FRT")
         public static let description =
             "Validates proposed solutions by projecting their cause-and-effect consequences forward to confirm they produce Desirable Effects without new problems, answering 'To what should we change?'"

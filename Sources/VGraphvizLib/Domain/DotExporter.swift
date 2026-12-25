@@ -136,7 +136,8 @@ public struct DotExporter: ForExportAGraph {
         let attributes = try formatAttributes(graph: graph, edge: edge)
         let idAttr = "id=\(DotText.quoted(edge.id.description))"
         let combined = attributes.isEmpty ? idAttr : "\(idAttr), \(attributes)"
-        return "\t\(DotText.quoted(edge.from.id)) -> \(DotText.quoted(edge.to.id)) [\(combined)];\n"
+        let (tail, head) = graph.isBackLink(edge.id) ? (edge.to, edge.from) : (edge.from, edge.to)
+        return "\t\(DotText.quoted(tail.id)) -> \(DotText.quoted(head.id)) [\(combined)];\n"
     }
 
     public func export(graph: VGraph) throws(VError) -> String {
@@ -250,6 +251,7 @@ public struct DotExporter: ForExportAGraph {
             let label = try paddedEdgeLabel(lines, in: graph)
             attributes = attributes.map { $0.0 == Attributes.Edge.label.id ? ($0.0, label) : $0 }
         }
+        if graph.isBackLink(edge.id) { attributes = turnedRound(attributes, of: edge, in: graph) }
         let base = formatAttributeContainer(attributes, definitions: graph.attributeDefinitions)
         // Graphviz would measure an end label in the edge's font, which is the label's.
         guard attributes.contains(where: { $0.0 == Attributes.Edge.headLabel.id || $0.0 == Attributes.Edge.tailLabel.id })
@@ -259,6 +261,21 @@ public struct DotExporter: ForExportAGraph {
             base, formatDotAttribute(name: "labelfontname", value: font.family.rawValue),
             formatDotAttribute(name: "labelfontsize", value: font.size.asString),
         ].joined(separator: ", ")
+    }
+
+    /// A back link is written head to tail, so that Graphviz ranks it like the links
+    /// it runs against (ADR-0042), and each thing said about one end moves to the other.
+    private func turnedRound(_ attributes: [(Attribute.Id, String)], of edge: Edge, in graph: VGraph) -> [(Attribute.Id, String)] {
+        let otherEnd: [Attribute.Id: Attribute.Id] = [
+            Attributes.Edge.arrowHead.id: Attributes.Edge.arrowTail.id,
+            Attributes.Edge.arrowTail.id: Attributes.Edge.arrowHead.id,
+            Attributes.Edge.headLabel.id: Attributes.Edge.tailLabel.id,
+            Attributes.Edge.tailLabel.id: Attributes.Edge.headLabel.id,
+        ]
+        let dir = (try? graph.get(edge: edge.id, attribute: Attributes.Edge.dir)) ?? "forward"
+        let turned = ["forward": "back", "back": "forward"][dir.lowercased()] ?? dir
+        return attributes.filter { $0.0 != Attributes.Edge.dir.id }.map { (otherEnd[$0.0] ?? $0.0, $0.1) }
+            + [(Attributes.Edge.dir.id, turned)]
     }
 
     /// Graphviz starts a label right at its line and lets the line bend into it.

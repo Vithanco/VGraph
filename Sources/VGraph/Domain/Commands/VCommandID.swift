@@ -33,6 +33,8 @@ extension VCommandID {
     /// offered on the canvas menu (ADR-0028).
     public static let loopMarkers = VCommandID("loopMarkers")
 
+    public static let toggleBackLink = VCommandID("toggleBackLink")
+
     /// A setting of the whole diagram, written to the shown view (or the model).
     public static let layoutDirection = VCommandID("layoutDirection")
 

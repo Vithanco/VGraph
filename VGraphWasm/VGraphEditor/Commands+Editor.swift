@@ -90,6 +90,9 @@ private func perform(_ action: EditorAction) {
     case .toggleFolding(let group):
         runNamed { s throws(VError) in try s.toggleFolding(of: group) }
 
+    case .toggleBackLink(let edge):
+        runNamed { s throws(VError) in try s.toggleBackLink(edge) }
+
     case .ungroup(let group):
         runNamed { s throws(VError) in try s.ungroup(group) }
 

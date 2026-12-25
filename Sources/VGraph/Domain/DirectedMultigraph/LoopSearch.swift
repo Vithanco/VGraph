@@ -135,50 +135,6 @@ extension DirectedMultigraph {
         }
     }
 
-    /// A component number per vertex (Kosaraju, iteratively).
-    private func stronglyConnectedComponents(_ successors: [[Int]]) -> [Int] {
-        let count = successors.count
-        var predecessors = [[Int]](repeating: [], count: count)
-        for (v, targets) in successors.enumerated() {
-            for w in targets { predecessors[w].append(v) }
-        }
-
-        var finished: [Int] = []
-        var visited = [Bool](repeating: false, count: count)
-        for root in 0..<count where !visited[root] {
-            visited[root] = true
-            var frames: [(vertex: Int, next: Int)] = [(root, 0)]
-            while let top = frames.last {
-                if top.next < successors[top.vertex].count {
-                    let w = successors[top.vertex][top.next]
-                    frames[frames.count - 1].next += 1
-                    if !visited[w] {
-                        visited[w] = true
-                        frames.append((w, 0))
-                    }
-                } else {
-                    finished.append(top.vertex)
-                    frames.removeLast()
-                }
-            }
-        }
-
-        var component = [Int](repeating: -1, count: count)
-        var label = 0
-        for root in finished.reversed() where component[root] < 0 {
-            var pending = [root]
-            component[root] = label
-            while let v = pending.popLast() {
-                for w in predecessors[v] where component[w] < 0 {
-                    component[w] = label
-                    pending.append(w)
-                }
-            }
-            label += 1
-        }
-        return component
-    }
-
     // MARK: - Shortest first
 
     /// Loops in order of length, breadth first from each start, never below it:
@@ -209,7 +165,7 @@ extension DirectedMultigraph {
 }
 
 extension DirectedMultigraph.LoopSearch {
-    /// A set of loops that together cover every feedback link, shortest where
+    /// A set of loops that together cover every link on a loop, shortest where
     /// possible — the `independent` loop markers (ADR-0028). Oliva's selection
     /// (2004): of the loops still bringing an uncovered link, take the one
     /// bringing the fewest, the shorter on a tie, until none brings any. In the
@@ -241,4 +197,48 @@ extension DirectedMultigraph.LoopSearch {
         let from: DirectedMultigraph.V
         let to: DirectedMultigraph.V
     }
+}
+
+/// A component number per vertex (Kosaraju, iteratively).
+func stronglyConnectedComponents(_ successors: [[Int]]) -> [Int] {
+    let count = successors.count
+    var predecessors = [[Int]](repeating: [], count: count)
+    for (v, targets) in successors.enumerated() {
+        for w in targets { predecessors[w].append(v) }
+    }
+
+    var finished: [Int] = []
+    var visited = [Bool](repeating: false, count: count)
+    for root in 0..<count where !visited[root] {
+        visited[root] = true
+        var frames: [(vertex: Int, next: Int)] = [(root, 0)]
+        while let top = frames.last {
+            if top.next < successors[top.vertex].count {
+                let w = successors[top.vertex][top.next]
+                frames[frames.count - 1].next += 1
+                if !visited[w] {
+                    visited[w] = true
+                    frames.append((w, 0))
+                }
+            } else {
+                finished.append(top.vertex)
+                frames.removeLast()
+            }
+        }
+    }
+
+    var component = [Int](repeating: -1, count: count)
+    var label = 0
+    for root in finished.reversed() where component[root] < 0 {
+        var pending = [root]
+        component[root] = label
+        while let v = pending.popLast() {
+            for w in predecessors[v] where component[w] < 0 {
+                component[w] = label
+                pending.append(w)
+            }
+        }
+        label += 1
+    }
+    return component
 }

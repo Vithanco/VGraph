@@ -9,6 +9,7 @@ extension Notations {
     public struct TransitionTree: NotationDeclaration {
 
         public static var namedQualityChecks: [QualityCheckSpec] { [.noParallelEdges, .junctorsJoinSeveral, .nodesHaveText, .noRepeatedText] }
+        public static var step: TransformStep? { VGraph.recordBackLinksStep(leadingTo: [NodeTypes.desirableEffect]) }
         public static let id: Identifier<Notation> = .init(rawValue: "TRT")
         public static let description =
             "Provides a step-by-step action plan for implementing change by linking concrete actions to their expected effects, answering 'How to cause the change?'"

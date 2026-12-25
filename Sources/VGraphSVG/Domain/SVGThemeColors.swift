@@ -34,7 +34,8 @@ enum SVGThemeColor {
         guard let raw = try? VColor.fromString(hex), raw.hexString.lowercased() != "#000000" else {
             return SemanticColor.edge.resolve(darkMode: darkMode)
         }
-        return raw
+        let loopTokens = [SemanticColor.backLink, SemanticColor.loopTint]
+        return loopTokens.reduce(raw) { group($0, semantic: $1, darkMode: darkMode) }
     }
 
     /// `IconInfo` stores one concrete colour, so — as with groups — an icon in the
