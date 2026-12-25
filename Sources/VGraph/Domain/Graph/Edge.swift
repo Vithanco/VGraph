@@ -396,7 +396,7 @@ extension Attributes {
             Edge.len.asDefinition,
             Edge.labelangle.asDefinition,
             Edge.labeldistance.asDefinition,
-        ])
+        ]).merging(AttributeDefContainer(ofReview)) { first, _ in first }
     }
 }
 

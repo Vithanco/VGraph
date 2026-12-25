@@ -2161,6 +2161,10 @@ struct AttributeRoundTripTests {
         case "String":
             if def.defaultValue.isEmpty { return "test_value" }
             return "custom_string"
+        case "Reservation":
+            return #"(open "test")"#
+        case "ReviewedWording":
+            return #"("test")"#
         case "Double":
             return "42.00"
         case "Bool":
@@ -2182,6 +2186,10 @@ struct AttributeRoundTripTests {
             return "compress"
         case LoopMarkers.typeName:
             return LoopMarkers.none.asString
+        case Connective.typeName:
+            return Connective.or.asString
+        case ResultEnd.typeName:
+            return ResultEnd.tail.asString
         case AddsToNeighborhood.typeName:
             return AddsToNeighborhood.onward.asString
         case NodeShape.typeName:

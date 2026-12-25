@@ -67,7 +67,7 @@ public struct VGLExporter: ForExportAGraph {
             except: CommentAttributes.group.union([Attributes.Group.id.id, Attributes.Group.label.id]))
 
         for (key, value) in sortedForOutput(authoredGraphAttrs, in: graph) {
-            output += "\t\(pair(graph.attributeDefinitions[key]!, value))\n"
+            output += "\t\(pair(graph.attributeDefinitions[key]!, value, indentation: "\t"))\n"
         }
 
         if !authoredGraphAttrs.isEmpty {
@@ -175,7 +175,7 @@ public struct VGLExporter: ForExportAGraph {
 
     private func bracketed(_ values: AttributeContainer, in graph: VGraph) -> String {
         let pairs = sortedForOutput(values, in: graph).map { key, value -> String in
-            pair(graph.attributeDefinitions[key]!, value)
+            pair(graph.attributeDefinitions[key]!, value, indentation: "\t")
         }
         return "[\(pairs.joined(separator: ", "))]"
     }
@@ -206,7 +206,7 @@ public struct VGLExporter: ForExportAGraph {
         if !nonDefaultAttrs.isEmpty {
             output += " ["
             let attrStrings = sortedForOutput(nonDefaultAttrs, in: graph).map { key, value in
-                pair(graph.attributeDefinitions[key]!, value)
+                pair(graph.attributeDefinitions[key]!, value, indentation: indentation)
             }
             output += attrStrings.joined(separator: ", ")
             output += "]"
@@ -250,7 +250,7 @@ public struct VGLExporter: ForExportAGraph {
         let nonDefaultAttrs = authored(attributes, in: graph, except: excluded)
 
         for (key, value) in sortedForOutput(nonDefaultAttrs, in: graph) {
-            output += "\(indentation)\t\(pair(graph.attributeDefinitions[key]!, value))\n"
+            output += "\(indentation)\t\(pair(graph.attributeDefinitions[key]!, value, indentation: "\(indentation)\t"))\n"
         }
 
         return output
@@ -284,7 +284,7 @@ public struct VGLExporter: ForExportAGraph {
         if !nonDefaultAttrs.isEmpty {
             output += " ["
             let attrStrings = sortedForOutput(nonDefaultAttrs, in: graph).map { key, value in
-                pair(graph.attributeDefinitions[key]!, value)
+                pair(graph.attributeDefinitions[key]!, value, indentation: indentation)
             }
             output += attrStrings.joined(separator: ", ")
             output += "]"
@@ -474,6 +474,10 @@ public struct VGLExporter: ForExportAGraph {
         let baseAdds = (isInBase ? base?.value(Attributes.Node.addsToNeighborhood, of: key) : nil) ?? .none
         if adds != baseAdds { attrs.append(("addsToNeighborhood", adds.asString)) }
 
+        let connective = (try? graph.get(nodeType: nodeType, attribute: Attributes.Node.connective)) ?? .none
+        let baseConnective = (isInBase ? base?.value(Attributes.Node.connective, of: key) : nil) ?? .none
+        if connective != baseConnective { attrs.append(("connective", connective.asString)) }
+
         attrs.append(
             contentsOf: boundAttrs(
                 Bound.nodeBounds,
@@ -610,8 +614,11 @@ public struct VGLExporter: ForExportAGraph {
         needsQuoting(value) ? "\"\(StringEscaping.escape(value))\"" : value
     }
 
-    private func pair(_ def: AttributeDefinition, _ storedValue: String) -> String {
-        "\(def.camelCaseKey): \(quoteIfNeeded(written(storedValue, for: def)))"
+    private func pair(_ def: AttributeDefinition, _ storedValue: String, indentation: String) -> String {
+        if def.holdsAList, let list = VGLList(storedValue) {
+            return "\(def.camelCaseKey): \(list.laidOut(indentation: indentation))"
+        }
+        return "\(def.camelCaseKey): \(quoteIfNeeded(written(storedValue, for: def)))"
     }
 
     /// A direction has several spellings (`LR`, `"Left to Right"`); one that is

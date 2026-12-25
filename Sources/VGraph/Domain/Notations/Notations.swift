@@ -90,6 +90,8 @@ public struct NotationEntry: @unchecked Sendable {
     public let id: Identifier<Notation>
     public let notation: Notation
     public let diagramLogic: DiagramLogic
+    /// `nil` for dynamic notations, which read like the one they extend.
+    public let sentenceForm: SentenceForm?
     public let description: String
     public let purpose: String
     public let whenToUse: [String]
@@ -129,6 +131,8 @@ public protocol NotationDeclaration: AddNotationBase {
     static var id: Identifier<Notation> { get }
     static var notation: Notation { get }
     static var diagramLogic: DiagramLogic { get }
+    static var resultEnd: ResultEnd { get }
+    static var sentenceForm: SentenceForm? { get }
 
     // The self-description fields below are prose lifted from the notation's own
     // authoritative documentation, not written here; `metadescription` assembles
@@ -157,6 +161,7 @@ extension NotationDeclaration {
             id: id,
             notation: notation,
             diagramLogic: diagramLogic,
+            sentenceForm: sentenceForm,
             description: description,
             purpose: purpose,
             whenToUse: whenToUse,
@@ -191,7 +196,7 @@ extension NotationDeclaration {
             detailings: NodeTypes.allDefinitions.filter { !$0.detailedBy.isEmpty }.map {
                 Detailing(nodeType: $0.nodeType, detailTypes: $0.detailedBy)
             },
-            values: [.diagram([Attributes.Group.diagramLogic(diagramLogic)])] + values)
+            values: [.diagram([Attributes.Group.diagramLogic(diagramLogic), Attributes.Group.resultEnd(resultEnd)])] + values)
     }
 
     public static var notation: Notation {
@@ -199,6 +204,10 @@ extension NotationDeclaration {
     }
 
     public static var diagramLogic: DiagramLogic { .noLogic }
+
+    public static var resultEnd: ResultEnd { .head }
+
+    public static var sentenceForm: SentenceForm? { nil }
 
     public static var qualityChecks: [QualityCheck] { [] }
 
@@ -277,7 +286,7 @@ extension Notations {
     }
 
     /// The compiled notation `graph` is written in, or the one its `vnotation` extends.
-    private static func compiledEntry(of graph: VGraph) -> NotationEntry? {
+    static func compiledEntry(of graph: VGraph) -> NotationEntry? {
         NotationRegistry.entry(for: graph.notationName)
             ?? graph.notationDefinition.extends.flatMap { NotationRegistry.entry(for: $0) }
     }

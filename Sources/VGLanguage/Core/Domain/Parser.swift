@@ -735,9 +735,39 @@ class Parser {
     private func attribute() throws(VParserError) -> ASTNode {
         let id = try identifier(.attrKey)
         try consume(.colon, "Expected ':' after attribute id")
-        let value = try value()
+        let isList = check(.leftParen) && Attributes.listKeys.contains(id.lowercased())
+        let value = isList ? try list().asString : try value()
 
         return .attribute(id: id, value: value)
+    }
+
+    private func list() throws(VParserError) -> VGLList {
+        try consume(.leftParen, "Expected '(' before the list")
+        var entries: [[VGLList.Word]] = []
+        while !check(.rightParen) && !isAtEnd() {
+            entries.append(try listEntry())
+            if !match(.comma) { break }
+        }
+        try consume(.rightParen, "Expected ',' or ')' in the list")
+        return VGLList(entries)
+    }
+
+    private func listEntry() throws(VParserError) -> [VGLList.Word] {
+        var words: [VGLList.Word] = []
+        while true {
+            if check(.label) {
+                words.append(.text(text(of: advance())))
+            } else if check(.identifier) {
+                words.append(.name(try identifier(words.isEmpty ? .attrValue : .keyword)))
+            } else if match(.leftParen) {
+                words.append(.nested(try listEntry()))
+                try consume(.rightParen, "Expected ')' in the list")
+            } else if words.isEmpty {
+                throw VParserError.expectedValue
+            } else {
+                return words
+            }
+        }
     }
 
     /// The lexeme of a `.label` token still carries its quotes and its escape

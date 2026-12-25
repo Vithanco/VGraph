@@ -12,6 +12,7 @@ extension Notations {
         public static let description =
             "Surfaces and resolves conflicts by exposing the hidden assumptions behind competing Wants, enabling win-win solutions that dissolve the conflict entirely."
         public static var diagramLogic: DiagramLogic { .necessaryCondition }
+        public static var resultEnd: ResultEnd { .tail }
 
         // MARK: - Self-description
 
@@ -288,7 +289,7 @@ extension Notations {
                 .badge(NodeTypes.need, "Need", icon: "need", fill: needFill, border: needBorder, text: needText),
                 .badge(NodeTypes.want, "Want", icon: "want", fill: wantFill, border: wantBorder, text: wantText),
                 .icon(NodeTypes.conflict, "conflict"),
-                .junctor(NodeTypes.orJunctor, "or"),
+                .junctor(NodeTypes.orJunctor, .or),
                 .badge(NodeTypes.assumption, "Assumption", icon: "assumption", fill: asmFill, border: asmBorder, text: asmText),
                 .badge(NodeTypes.solution, "Solution", icon: "solution", fill: solFill, border: solBorder, text: solText),
                 // Left-to-right layout: Common Objective on left, Conflict on right

@@ -144,8 +144,10 @@ extension TypeValues {
     }
 
     /// An AND or OR junctor, drawn as its icon alone.
-    public static func junctor(_ type: NodeType, _ iconName: String) -> TypeValues {
-        .nodeType(type, [Attributes.Node.addsToNeighborhood(.all)] + iconAlone(iconName))
+    public static func junctor(_ type: NodeType, _ connective: Connective) -> TypeValues {
+        .nodeType(
+            type,
+            [Attributes.Node.addsToNeighborhood(.all), Attributes.Node.connective(connective)] + iconAlone(connective.value))
     }
 
     private static func iconAlone(_ iconName: String) -> [Attribute] {

@@ -8,7 +8,7 @@ enum VNotationKeys {
         case .node:
             return [
                 Attributes.Node.backgroundColor.name, "icon", "iconColor", "iconSize", "category", "fontsize",
-                Attributes.Node.addsToNeighborhood.name,
+                Attributes.Node.addsToNeighborhood.name, Attributes.Node.connective.name,
             ] + GroupFrame.vnotationKeys + Bound.nodeBounds.map { $0.name }
         case .edge:
             return [

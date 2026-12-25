@@ -112,6 +112,12 @@ describe('views', () => {
     ]);
   });
 
+  test('reviewReport lists what is open, and says so where there is nothing to review', () => {
+    const crt = 'vgraph t: CRT "T" { node a: Changeable "A" [clarity: (open "Which A?")]; }';
+    expect(api.reviewReport(crt)).toContain('- Clarity\n  - open: Which A?');
+    expect(api.reviewReport(fixtures.ConceptMap)).toMatch(/^Error/);
+  });
+
   test('listViews is empty for a document without views', () => {
     expect(JSON.parse(api.listViews(fixtures.ConceptMap))).toEqual([]);
   });

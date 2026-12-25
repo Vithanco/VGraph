@@ -869,6 +869,44 @@ independent problems.
 *Avoid*: "root cause" for the core problem; every node without a cause beneath
 it is one.
 
+### Logical edge
+An edge together with every [[Junctor]] it passes through, so it joins one or
+more boxes to one result. A plain edge between two boxes is the simplest one; "A
+and B lead to C" is three drawn edges and one logical edge. An AND leading to two
+results makes two. It is a reading of what is drawn and is never stored, and what
+is set on it is held by the one edge at its result
+([[0043-a-junctor-is-part-of-a-logical-edge]]).
+
+Its notation can read it aloud: If "I work long hours" and "my time is limited",
+then "I am exhausted". That sentence is what a person agrees with or disputes.
+*Avoid*: "claim"; "hyperedge"; "connection", which is an [[Assistant]]'s.
+
+### Reservation
+A challenge to one box of a Theory of Constraints diagram, or to one [[Logical edge]],
+in one of Goldratt's eight Categories of Legitimate Reservation: "is that cause
+enough on its own?". A person or an [[Assistant]] raises it, and it is open to an
+answer, because it questions whether the diagram is *true*.
+It holds any number of [[Hunch]]es.
+
+That is what separates it from a finding in the [[Quality report]]. The engine
+sees form only, so it reports an AND with a single input, which is a mistake and
+not a matter of debate, and it never raises a reservation.
+*Avoid*: "CLR" for a single reservation; the CLRs are the eight categories.
+
+### Hunch
+One guess at what is behind a [[Reservation]]: "too many interruptions" may be why
+a cause is not enough on its own. A reservation often starts with several, and only
+some turn out to matter, so each is settled by itself: it is open, accepted,
+answered or dismissed. Only a person settles one.
+
+### Review report
+Where the review of a diagram stands, as Markdown: which [[Hunch]]es are open or
+accepted but not fixed yet, and which boxes and [[Logical edge]]s changed since a
+person last looked at them, or were never looked at. It is made on request and
+never stored. "Nothing open" does not mean the logic is proven.
+*Avoid*: "review sheet"; "report" alone, since the [[Quality report]] says what the
+[[Quality check]]s found.
+
 ### Notation break
 A deliberate deviation from the notation's rules. The user must reach for it
 explicitly — it is never among the offered [[Candidate]]s — because the

@@ -273,13 +273,14 @@ public struct DynamicNotation {
         return result + (try sharedValues(spec, nodeType, frameOver: currentFrame))
     }
 
-    /// What a new type and an override read the same way: font size, frame, bounds, neighbourhood.
+    /// What a new type and an override read the same way: font size, frame, bounds, neighbourhood, connective.
     private func sharedValues(_ spec: NodeTypeSpec, _ nodeType: NodeType, frameOver inherited: GroupFrame) throws(VError)
         -> [Attribute]
     {
         let fontsize = spec.rawAttributes["fontsize"].flatMap { Double($0) }.map { [Attributes.Node.fontsize($0)] } ?? []
         let frame = try GroupFrame.declared(in: spec.rawAttributes, over: inherited).map { [Attributes.Group.frame($0)] } ?? []
         return fontsize + frame + (try boundValues(spec.rawAttributes, nodeType)) + (try neighborhoodValues(spec.rawAttributes))
+            + (try connectiveValues(spec.rawAttributes))
     }
 
     private static func defaultIconColorHex(for style: NodeStyle) -> String {
@@ -321,6 +322,11 @@ public struct DynamicNotation {
     private func neighborhoodValues(_ rawAttributes: [String: String]) throws(VError) -> [Attribute] {
         guard let raw = rawAttributes[Attributes.Node.addsToNeighborhood.name] else { return [] }
         return [Attributes.Node.addsToNeighborhood(try AddsToNeighborhood.fromString(raw))]
+    }
+
+    private func connectiveValues(_ rawAttributes: [String: String]) throws(VError) -> [Attribute] {
+        guard let raw = rawAttributes[Attributes.Node.connective.name] else { return [] }
+        return [Attributes.Node.connective(try Connective.fromString(raw))]
     }
 
     private func boundValues(_ rawAttributes: [String: String], _ nodeType: NodeType) throws(VError) -> [Attribute] {

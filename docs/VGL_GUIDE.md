@@ -188,6 +188,51 @@ colour of its own. A name you write is kept as you
 wrote it when the document is exported; it is never derived back from a colour,
 since `grey` and `gray` are the same value.
 
+### Reservations
+
+A CRT, FRT or TRT can keep what a review with the eight Categories of Legitimate
+Reservation brought up. Each category is an attribute that holds a list of
+hunches, and each hunch has its own state:
+
+```vgl
+edge time -> progress [causeSufficiency: (
+    accepted "Too much to do",
+    open "Working on the wrong things",
+    dismissed "Too many interruptions" because "Hardly any since we moved"
+)];
+```
+
+| On a node | On an edge |
+|---|---|
+| `clarity`, `entityExistence`, `additionalCause` | `clarity`, `causalityExistence`, `causeSufficiency`, `causeEffectReversal`, `predictedEffectExistence`, `tautology` |
+
+| State | Meaning |
+|---|---|
+| `open` | nobody has decided yet; `open` alone is a doubt nobody can explain yet |
+| `accepted` | it is right, and the tree still has to be fixed; delete it once it is |
+| `answered` | a fair doubt, but the tree is right; `because` says why |
+| `dismissed` | not relevant; kept so that it is not raised again |
+
+Causes joined by an `AndJunctor` make one statement, so its reservations go on
+the edge from the junctor to the result. On an edge into a junctor, or in another
+notation, they are a quality warning.
+
+`reviewed` holds the wording a person last looked at. When it no longer says the
+same as the diagram, that part needs another look:
+
+```vgl
+node tired: UndesirableEffect "I am exhausted" [
+    reviewed: ("I am exhausted", from "I work long hours" and "I need rest", from "I sleep badly")
+];
+edge j -> tired [reviewed: (if "I work long hours" and "I need rest", then "I am exhausted")];
+```
+
+A box lists its text and then every cause that leads into it, one `from` each. An
+AND within an OR goes in brackets: `if "A" or ("B" and "C")`. The order of causes
+and a full stop at the end make no difference.
+
+`vgraph-cli review --input tree.vgl` prints all of it as a Markdown report.
+
 ### Links
 
 Any node, edge or group may carry a `url` pointing at whatever the element
@@ -306,7 +351,7 @@ together"; in necessary-condition ones (EC, PRT, GoalTree) declare an
 `OrJunctor` only for "any one of these alternatives". Adding the implicit
 junctor raises a `redundantJunctor` warning, since direct edges already say the
 same thing with less noise. The same applies to notations you declare with
-`vnotation`.
+`vnotation`, once the node type has a [`connective:`](#user-defined-notations-vnotation).
 
 ### Quality checks
 
@@ -320,6 +365,10 @@ thresholds are fixed, so they are worth knowing before you argue with one.
 **Shared by most notations:** `noParallelEdges` — *error* — two edges between
 the same two nodes in the same direction. The editor does not offer to draw the
 second one. C4 and Arithmetic do without it.
+
+**CRT, FRT and TRT**, all *warning* — `junctorsJoinSeveral`, an `AndJunctor` with
+fewer than two inputs; `nodesHaveText`, a node that shows only its id;
+`noRepeatedText`, two nodes with the same text.
 
 The notation-specific checks below were current when written; there may be more
 by now.
@@ -1521,6 +1570,12 @@ further, for a node that is part of how a claim is written rather than a thing:
 
 Without the key, the highlight stops at the node.
 
+**Junctors.** `connective: and` or `connective: or` on a node type makes it a
+junctor: what leads into it is read as one, and `redundantJunctor` and
+`junctorsJoinSeveral` judge it. Edges normally point at the result; a notation
+whose edges run from an objective to what it needs, as in EC and BBS, says
+`resultEnd: tail` next to its `diagramLogic`.
+
 A `vgraph` then references it by name exactly like a built-in notation.
 **`vnotation` blocks must appear before any `vgraph` or `metagraph` that
 references them**, which allows single-pass parsing.
@@ -1770,7 +1825,12 @@ node         ::= "node" identifier ":" identifier label? attributes? ";"?
 
 edge         ::= "edge" identifier "->" identifier (":" identifier)? label? attributes? ";"?
 
-attribute    ::= identifier ":" value ";"?
+attribute    ::= identifier ":" (value | list) ";"?
+
+list         ::= "(" (list_entry ("," list_entry)* ","?)? ")"
+                 // only where the attribute holds one, see Reservations
+
+list_entry   ::= (identifier | quoted_string | "(" list_entry ")")+
 
 attributes   ::= "[" (attribute (";" | ",")?)* "]"
 

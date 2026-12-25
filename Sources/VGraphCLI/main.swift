@@ -11,7 +11,7 @@ struct VGraphCLI: ParsableCommand {
         abstract: "Convert a VGL model to DOT, SVG, or VGL.",
         discussion: "Reads a VGL model from --input <file> or stdin. Writes result to --output <file> or stdout.",
         version: EngineVersion.current,
-        subcommands: [Dot.self, Svg.self, Vgl.self, Debug.self, Describe.self]
+        subcommands: [Dot.self, Svg.self, Vgl.self, Debug.self, Describe.self, Review.self]
     )
 }
 
@@ -219,6 +219,28 @@ struct Describe: ParsableCommand {
                 print(markdown)
             }
         } catch {
+            FileHandle.standardError.write(Data("Error: \(error)\n".utf8))
+            throw ExitCode.failure
+        }
+    }
+}
+
+struct Review: ParsableCommand {
+    static let configuration = CommandConfiguration(
+        abstract: "Print the review report of a CRT, FRT or TRT as Markdown: its reservations and what still needs a look"
+    )
+
+    @OptionGroup var io: IOOptions
+
+    func run() throws {
+        let graph = try io.readInput()
+        do {
+            guard let report = try VGraphCLIApp().reviewReport(graph) else {
+                FileHandle.standardError.write(Data("Error: only a CRT, FRT or TRT can be reviewed so far\n".utf8))
+                throw ExitCode.failure
+            }
+            try io.writeOutput(report)
+        } catch let error as VError {
             FileHandle.standardError.write(Data("Error: \(error)\n".utf8))
             throw ExitCode.failure
         }

@@ -58,6 +58,11 @@ public struct VGraphApplication<Ports: AppPorts> {
         GenericQualityChecks.all.map { StatedRule(rule: $0.rule, check: $0.name, counterexample: nil) }
     }
 
+    /// The [[Review report]] as Markdown, or `nil` in a notation that has no sentences to review.
+    public func reviewReport(_ input: String) throws(VError) -> String? {
+        Review(of: try parseGraph(input))?.markdown
+    }
+
     /// Render targets only — `VGLExporter` refuses the transformed graph this produces.
     public func exportGraph(_ input: String, using exporter: some ForExportAGraph) throws(VError)
         -> String

@@ -5,11 +5,12 @@ extension Notations {
     /// relationships between undesirable effects and their root causes.
     public struct CurrentRealityTree: NotationDeclaration {
 
-        public static var namedQualityChecks: [QualityCheckSpec] { [.noParallelEdges] }
+        public static var namedQualityChecks: [QualityCheckSpec] { [.noParallelEdges, .junctorsJoinSeveral, .nodesHaveText, .noRepeatedText] }
         public static let id: Identifier<Notation> = .init(rawValue: "CRT")
         public static let description =
             "Reveals root causes of problems by tracing cause-and-effect links from Undesirable Effects down to core drivers, answering 'What to change?'"
         public static var diagramLogic: DiagramLogic { .sufficientCause }
+        public static var sentenceForm: SentenceForm? { .ifThen }
 
         // MARK: - Self-description
 
@@ -347,7 +348,7 @@ extension Notations {
                 .badge(NodeTypes.desirableEffect, "DE", icon: "desirable-effect", fill: deFill, border: deBorder, text: deText),
                 .badge(NodeTypes.given, "Given", icon: "given", fill: givFill, border: givBorder, text: givText),
                 .badge(NodeTypes.changeable, "CHG", icon: "changeable", fill: chgFill, border: chgBorder, text: chgText),
-                .junctor(NodeTypes.andJunctor, "and"),
+                .junctor(NodeTypes.andJunctor, .and),
                 // Bottom-to-top layout: causes at bottom, effects flow upward
                 .diagram([Attributes.Group.layoutDirection(.bottomToTop)]),
             ]
@@ -423,6 +424,37 @@ private struct RootCauseTally {
 extension Notations.CurrentRealityTree {
     public static var counterexamples: [Counterexample] {
         [
+            Counterexample(
+                "junctorsJoinSeveral",
+                """
+                vgraph overtime: CRT "Overtime" {
+                    node late: Changeable "Orders arrive late in the week";
+                    node both: AndJunctor;
+                    node overtime: UndesirableEffect "People work overtime";
+                    edge late -> both: changeable_to_and_junctor;
+                    edge both -> overtime: and_junctor_causes_undesirable;
+                }
+                """),
+            Counterexample(
+                "nodesHaveText",
+                """
+                vgraph overtime: CRT "Overtime" {
+                    node late: Changeable "";
+                    node overtime: UndesirableEffect "People work overtime";
+                    edge late -> overtime: changeable_causes_undesirable;
+                }
+                """),
+            Counterexample(
+                "noRepeatedText",
+                """
+                vgraph overtime: CRT "Overtime" {
+                    node late: Changeable "Orders arrive late in the week";
+                    node overtime: UndesirableEffect "People work overtime";
+                    node again: UndesirableEffect "People work overtime";
+                    edge late -> overtime: changeable_causes_undesirable;
+                    edge late -> again: changeable_causes_undesirable;
+                }
+                """),
             Counterexample(
                 "coreProblem",
                 """

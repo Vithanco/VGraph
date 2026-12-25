@@ -191,7 +191,7 @@ extension Notations {
             [
                 .badge(NodeTypes.attack, "Attack", icon: "attack", fill: attackFill, border: attackBorder, text: attackText),
                 .badge(NodeTypes.defense, "Defense", icon: "defense", fill: defenseFill, border: defenseBorder, text: defenseText),
-                .junctor(NodeTypes.andJunctor, "and"),
+                .junctor(NodeTypes.andJunctor, .and),
                 .edgeType(EdgeTypes.defenseCountersAttack, [Attributes.Edge.style(.dotted)]),
                 .edgeType(EdgeTypes.attackCountersDefense, [Attributes.Edge.style(.dotted)]),
                 // Bottom-to-top layout: leaf actions at bottom, root goal at top

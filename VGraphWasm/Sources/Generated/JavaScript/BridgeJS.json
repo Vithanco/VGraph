@@ -372,6 +372,32 @@
         }
       },
       {
+        "abiName" : "bjs_reviewReport",
+        "documentation" : "The review report of a CRT, FRT or TRT as Markdown, or `Error: …`.",
+        "effects" : {
+          "isAsync" : false,
+          "isStatic" : false,
+          "isThrows" : false
+        },
+        "name" : "reviewReport",
+        "parameters" : [
+          {
+            "label" : "graph",
+            "name" : "graph",
+            "type" : {
+              "string" : {
+
+              }
+            }
+          }
+        ],
+        "returnType" : {
+          "string" : {
+
+          }
+        }
+      },
+      {
         "abiName" : "bjs_engineVersion",
         "effects" : {
           "isAsync" : false,

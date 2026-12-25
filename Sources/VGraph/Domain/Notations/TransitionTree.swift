@@ -8,11 +8,12 @@ extension Notations {
     /// implementing those changes through concrete action steps.
     public struct TransitionTree: NotationDeclaration {
 
-        public static var namedQualityChecks: [QualityCheckSpec] { [.noParallelEdges] }
+        public static var namedQualityChecks: [QualityCheckSpec] { [.noParallelEdges, .junctorsJoinSeveral, .nodesHaveText, .noRepeatedText] }
         public static let id: Identifier<Notation> = .init(rawValue: "TRT")
         public static let description =
             "Provides a step-by-step action plan for implementing change by linking concrete actions to their expected effects, answering 'How to cause the change?'"
         public static var diagramLogic: DiagramLogic { .sufficientCause }
+        public static var sentenceForm: SentenceForm? { .ifThen }
 
         // MARK: - Self-description
 
@@ -336,7 +337,7 @@ extension Notations {
                 .badge(NodeTypes.desirableEffect, "DE", icon: "desirable-effect", fill: deFill, border: deBorder, text: deText),
                 .badge(NodeTypes.given, "Given", icon: "given", fill: givFill, border: givBorder, text: givText),
                 .badge(NodeTypes.changeable, "CHG", icon: "changeable", fill: chgFill, border: chgBorder, text: chgText),
-                .junctor(NodeTypes.andJunctor, "and"),
+                .junctor(NodeTypes.andJunctor, .and),
                 // Bottom-to-top layout: actions at bottom, desired effects flow upward
                 .diagram([Attributes.Group.layoutDirection(.bottomToTop)]),
             ]
@@ -349,6 +350,37 @@ extension Notations.TransitionTree {
     public static var counterexamples: [Counterexample] {
         [
             Counterexample(
+                "junctorsJoinSeveral",
+                """
+                vgraph standups: TRT "Daily standups" {
+                    node act: Changeable "Introduce daily standups";
+                    node both: AndJunctor;
+                    node better: DesirableEffect "Better team collaboration";
+                    edge act -> both: changeable_to_and_junctor;
+                    edge both -> better: and_junctor_causes_desirable;
+                }
+                """),
+            Counterexample(
+                "nodesHaveText",
+                """
+                vgraph standups: TRT "Daily standups" {
+                    node act: Changeable "";
+                    node better: DesirableEffect "Better team collaboration";
+                    edge act -> better: changeable_causes_desirable;
+                }
+                """),
+            Counterexample(
+                "noRepeatedText",
+                """
+                vgraph standups: TRT "Daily standups" {
+                    node act: Changeable "Introduce daily standups";
+                    node step: IntermediateEffect "Better team collaboration";
+                    node better: DesirableEffect "Better team collaboration";
+                    edge act -> step: changeable_causes_intermediate;
+                    edge step -> better: intermediate_causes_desirable;
+                }
+                """),
+            Counterexample(
                 "noParallelEdges",
                 """
                 vgraph standups: TRT "Daily standups" {
@@ -359,7 +391,7 @@ extension Notations.TransitionTree {
                     edge talk -> together: intermediate_causes_desirable;
                     edge talk -> together: intermediate_causes_desirable;
                 }
-                """)
+                """),
         ]
     }
 }

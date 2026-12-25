@@ -7,11 +7,12 @@ extension Notations {
     /// how those solutions lead to desirable effects.
     public struct FutureRealityTree: NotationDeclaration {
 
-        public static var namedQualityChecks: [QualityCheckSpec] { [.noParallelEdges] }
+        public static var namedQualityChecks: [QualityCheckSpec] { [.noParallelEdges, .junctorsJoinSeveral, .nodesHaveText, .noRepeatedText] }
         public static let id: Identifier<Notation> = .init(rawValue: "FRT")
         public static let description =
             "Validates proposed solutions by projecting their cause-and-effect consequences forward to confirm they produce Desirable Effects without new problems, answering 'To what should we change?'"
         public static var diagramLogic: DiagramLogic { .sufficientCause }
+        public static var sentenceForm: SentenceForm? { .ifThen }
 
         // MARK: - Self-description
 
@@ -338,7 +339,7 @@ extension Notations {
                 .badge(NodeTypes.desirableEffect, "DE", icon: "desirable-effect", fill: deFill, border: deBorder, text: deText),
                 .badge(NodeTypes.given, "Given", icon: "given", fill: givFill, border: givBorder, text: givText),
                 .badge(NodeTypes.changeable, "CHG", icon: "changeable", fill: chgFill, border: chgBorder, text: chgText),
-                .junctor(NodeTypes.andJunctor, "and"),
+                .junctor(NodeTypes.andJunctor, .and),
                 // Bottom-to-top layout: solutions at bottom, desired effects flow upward
                 .diagram([Attributes.Group.layoutDirection(.bottomToTop)]),
             ]
@@ -351,6 +352,37 @@ extension Notations.FutureRealityTree {
     public static var counterexamples: [Counterexample] {
         [
             Counterexample(
+                "junctorsJoinSeveral",
+                """
+                vgraph support: FRT "Faster support" {
+                    node act: Changeable "Hire two support staff";
+                    node both: AndJunctor;
+                    node better: DesirableEffect "Customers stay with us";
+                    edge act -> both: changeable_to_and_junctor;
+                    edge both -> better: and_junctor_causes_desirable;
+                }
+                """),
+            Counterexample(
+                "nodesHaveText",
+                """
+                vgraph support: FRT "Faster support" {
+                    node act: Changeable "";
+                    node better: DesirableEffect "Customers stay with us";
+                    edge act -> better: changeable_causes_desirable;
+                }
+                """),
+            Counterexample(
+                "noRepeatedText",
+                """
+                vgraph support: FRT "Faster support" {
+                    node act: Changeable "Hire two support staff";
+                    node step: IntermediateEffect "Customers stay with us";
+                    node better: DesirableEffect "Customers stay with us";
+                    edge act -> step: changeable_causes_intermediate;
+                    edge step -> better: intermediate_causes_desirable;
+                }
+                """),
+            Counterexample(
                 "noParallelEdges",
                 """
                 vgraph support: FRT "Faster support" {
@@ -361,7 +393,7 @@ extension Notations.FutureRealityTree {
                     edge hire -> quick: changeable_causes_intermediate;
                     edge quick -> happy: intermediate_causes_desirable;
                 }
-                """)
+                """),
         ]
     }
 }

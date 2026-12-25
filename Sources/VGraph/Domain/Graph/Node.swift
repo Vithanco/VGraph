@@ -135,6 +135,14 @@ extension Attributes {
             target: .node
         )
 
+        public static let connective = TypedAttributeDefinition<Connective>(
+            id: "node.connective",
+            name: "connective",
+            description: "Makes the node type a junctor, which joins what leads into it: and, or, or none",
+            defaultValue: .none,
+            target: .node
+        )
+
         public static let position = TypedAttributeDefinition<String>(
             id: "node.position",
             name: "Position of the node",
@@ -334,6 +342,7 @@ extension Attributes {
             Node.nodeTextSize.asDefinition,
             Node.shape.asDefinition,
             Node.addsToNeighborhood.asDefinition,
+            Node.connective.asDefinition,
             Node.minWidth.asDefinition,
             Node.alignGroup.asDefinition,
             Node.foldedNodeCount.asDefinition,
@@ -345,7 +354,7 @@ extension Attributes {
             Node.fontColor.asDefinition,
             Node.comment.asDefinition,
             Node.trailingComment.asDefinition,
-        ])
+        ]).merging(AttributeDefContainer(ofReview)) { first, _ in first }
     }
 }
 

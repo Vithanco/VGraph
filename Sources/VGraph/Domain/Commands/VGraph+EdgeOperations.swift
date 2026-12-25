@@ -64,9 +64,10 @@ extension VGraph {
 
         let withNode = try deleting(edge: edgeId).adding(placeholder: newNode, ofType: newType, in: group)
         let (withIncoming, incomingHalf) = try withNode.connectingHalf(from: edge.from, to: newNode, offered: incoming)
-        let (result, _) = try withIncoming.restoring(written, onto: incomingHalf)
-            .connectingHalf(from: newNode, to: edge.to, offered: outgoing)
-        return (result, nodeForInlineEdit(newNode, ofType: newType))
+        let (split, outgoingHalf) = try withIncoming.connectingHalf(from: newNode, to: edge.to, offered: outgoing)
+        // A junctor leaves one [[Logical edge]], held by the half at its result.
+        let holdsWriting = split.connective(of: newNode) != .none && split.resultEnd == .head ? outgoingHalf : incomingHalf
+        return (try split.restoring(written, onto: holdsWriting), nodeForInlineEdit(newNode, ofType: newType))
     }
 
     private func connectingHalf(

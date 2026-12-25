@@ -179,6 +179,15 @@ public func _vgraph_bjs_release_swift_closure(_ pointer: UnsafeMutableRawPointer
         ?? "Error: notation '\(notation)' has no self-description content yet."
 }
 
+/// The review report of a CRT, FRT or TRT as Markdown, or `Error: …`.
+@JS public func reviewReport(graph: String) -> String {
+    do {
+        return try VGraphWasmApp().reviewReport(graph) ?? "Error: only a CRT, FRT or TRT can be reviewed so far."
+    } catch let error {
+        return "Error: \(error)"
+    }
+}
+
 @JS public func engineVersion() -> String {
     EngineVersion.current
 }

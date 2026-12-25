@@ -5,6 +5,7 @@ extension Notations {
         public static var namedQualityChecks: [QualityCheckSpec] { [.noParallelEdges] }
         public static let id: Identifier<Notation> = .init(rawValue: "BBS")
         public static var diagramLogic: DiagramLogic { .necessaryCondition }
+        public static var resultEnd: ResultEnd { .tail }
         public static let description =
             "The plan at the heart of a business case: from the investment objectives back through the benefits and business changes they need to the enablers that make them possible."
 

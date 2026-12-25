@@ -90,27 +90,19 @@ public enum GenericQualityChecks {
     public static func redundantJunctor(graph: VGraph) -> [MessageWithSeverity] {
         guard let logic = try? graph.get(attribute: Attributes.Group.diagramLogic) else { return [] }
 
-        // Notations spell junctor node-type IDs differently (e.g. CRT uses "OrJunctor",
-        // PrerequisiteTree uses "OR"). Match both spellings for each connective.
-        let redundantTypeIds: Set<String>
-        let implicitConnective: String
+        let redundant: Connective
         switch logic {
-        case .noLogic:
-            return []
-        case .sufficientCause:
-            redundantTypeIds = ["OrJunctor", "OR"]
-            implicitConnective = "OR"
-        case .necessaryCondition:
-            redundantTypeIds = ["AndJunctor", "AND"]
-            implicitConnective = "AND"
+        case .noLogic: return []
+        case .sufficientCause: redundant = .or
+        case .necessaryCondition: redundant = .and
         }
 
         return graph.nodes.compactMap { node in
-            guard let nodeType = try? graph.nodeType(for: node), redundantTypeIds.contains(nodeType.id.description)
+            guard let nodeType = try? graph.nodeType(for: node), graph.connective(of: node) == redundant
             else { return nil }
             return MessageWithSeverity(
                 message:
-                    "Node \"\(graph.name(of: node))\" is a \(nodeType.id.description), but \(logic.readableName) logic already treats multiple unjoined inputs as implicit \(implicitConnective). Replace the junctor with direct edges.",
+                    "Node \"\(graph.name(of: node))\" is a \(nodeType.id.description), but \(logic.readableName) logic already treats multiple unjoined inputs as implicit \(redundant.readableName). Replace the junctor with direct edges.",
                 severity: .warning,
                 target: .node(node.description)
             )
@@ -160,6 +152,23 @@ public enum GenericQualityChecks {
         }
     }
 
+    /// A review reads them only where there is a sentence to doubt, so anywhere else
+    /// they would be lost without a word.
+    public static func misplacedReservations(graph: VGraph) -> [MessageWithSeverity] {
+        let written = ((try? graph.attributeStore.attributes(in: .model)) ?? []).filter { $0.attribute.definition.holdsAList }
+        guard !written.isEmpty else { return [] }
+        let subjects = Review(of: graph).map { Set($0.items.map { $0.subject.key }) }
+        return written.filter { subjects?.contains($0.key) != true }.map { key, attribute in
+            let (owner, target) = graph.owner(of: key)
+            let reason =
+                subjects == nil
+                ? "but this notation has no reviews yet"
+                : key.kind == .edge ? "but only the edge that ends at the result can hold it" : "but only a box can hold it"
+            return MessageWithSeverity(
+                message: "\(owner) has \(attribute.definition.camelCaseKey), \(reason)", severity: .warning, target: target)
+        }
+    }
+
     /// The document still loads, with the current spelling's value; this says
     /// which value it overruled, since saving drops it for good.
     public static func keysGivenTwice(graph: VGraph) -> [MessageWithSeverity] {
@@ -197,6 +206,10 @@ public enum GenericQualityChecks {
             QualityCheck(
                 "badlyTypedValues", rule: "Every attribute value has the type its attribute expects, such as a number where a number belongs.",
                 findings: badlyTypedValues),
+            QualityCheck(
+                "misplacedReservations",
+                rule: "Reservations are on a box, or on the edge that ends at a result, in a CRT, FRT or TRT.",
+                findings: misplacedReservations),
             QualityCheck("keysGivenTwice", rule: "No attribute is given twice for the same item.", findings: keysGivenTwice),
             QualityCheck("unknownNodeTypes", rule: "Every node has a node type of the notation.", findings: unknownNodeTypes),
             QualityCheck("unknownEdgeTypes", rule: "Every edge has an edge type of the notation.", findings: unknownEdgeTypes),
