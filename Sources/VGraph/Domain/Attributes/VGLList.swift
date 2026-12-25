@@ -14,7 +14,6 @@ public struct VGLList: Hashable, Sendable {
 
     public var asString: String { "(" + entries.map(Self.written).joined(separator: ", ") + ")" }
 
-    /// Several entries take a line each, or a review would be one unreadable line.
     public func laidOut(indentation: String) -> String {
         guard entries.count > 1 else { return asString }
         let lines = entries.map { "\(indentation)\t\(Self.written($0))" }
@@ -96,13 +95,10 @@ private struct ListReader {
         return StringEscaping.unescape(String(characters[start..<position - 1]))
     }
 
-    private static func isInName(_ character: Character) -> Bool {
-        character.isLetter || character.isNumber || character == "_" || character == "." || character == "-"
-    }
-
     private mutating func name() -> String? {
         let start = position
-        while position < characters.count, Self.isInName(characters[position]) { position += 1 }
-        return position > start ? String(characters[start..<position]) : nil
+        while position < characters.count, VGraph.isVGLIdentifierCharacter(characters[position]) { position += 1 }
+        let name = String(characters[start..<position])
+        return VGraph.isVGLIdentifier(name) && !VGraph.isVGLKeyword(name) ? name : nil
     }
 }

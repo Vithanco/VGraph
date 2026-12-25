@@ -281,7 +281,6 @@ public struct DynamicNotation {
         let fontsize = spec.rawAttributes["fontsize"].flatMap { Double($0) }.map { [Attributes.Node.fontsize($0)] } ?? []
         let frame = try GroupFrame.declared(in: spec.rawAttributes, over: inherited).map { [Attributes.Group.frame($0)] } ?? []
         return fontsize + frame + (try boundValues(spec.rawAttributes, nodeType)) + (try neighborhoodValues(spec.rawAttributes))
-            + (try connectiveValues(spec.rawAttributes))
     }
 
     private func edgeValues(_ spec: EdgeTypeSpec) throws(VError) -> [Attribute] {
@@ -319,11 +318,6 @@ public struct DynamicNotation {
     private func neighborhoodValues(_ rawAttributes: [String: String]) throws(VError) -> [Attribute] {
         guard let raw = rawAttributes[Attributes.Node.addsToNeighborhood.name] else { return [] }
         return [Attributes.Node.addsToNeighborhood(try AddsToNeighborhood.fromString(raw))]
-    }
-
-    private func connectiveValues(_ rawAttributes: [String: String]) throws(VError) -> [Attribute] {
-        guard let raw = rawAttributes[Attributes.Node.connective.name] else { return [] }
-        return [Attributes.Node.connective(try Connective.fromString(raw))]
     }
 
     private func boundValues(_ rawAttributes: [String: String], _ nodeType: NodeType) throws(VError) -> [Attribute] {

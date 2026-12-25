@@ -1,25 +1,12 @@
-public enum ReviewSubject: Hashable, Sendable {
-    case box(Node)
-    case logicalEdge(LogicalEdge)
-
-    var key: ItemKey {
-        switch self {
-        case .box(let node): return ItemKey(node)
-        case .logicalEdge(let logicalEdge): return ItemKey(logicalEdge.edge)
-        }
-    }
-}
-
 public enum ReviewState: Hashable, Sendable {
     case never
     case outdated
     case current
 }
 
-/// Where the review of a diagram stands, read from the diagram and never stored (ADR-0044).
+/// Never stored (ADR-0044).
 public struct Review: Sendable {
     public struct Item: Sendable {
-        public let subject: ReviewSubject
         public let name: String
         public let reservations: [(category: String, hunches: [Hunch])]
         public let lastReviewed: ReviewedWording
@@ -34,7 +21,6 @@ public struct Review: Sendable {
     public let title: String
     public let items: [Item]
 
-    /// Nil in a notation whose logical edges have no sentence yet (Vithanco/VGraph#170).
     public init?(of graph: VGraph) {
         guard let (boxes, logicalEdges) = Self.boxesAndLogicalEdges(of: graph) else { return nil }
         let spoken = logicalEdges.compactMap { edge in graph.sentence(of: edge).map { (edge: edge, sentence: $0) } }
@@ -44,24 +30,23 @@ public struct Review: Sendable {
         items =
             boxes.map { box in
                 Item(
-                    subject: .box(box), name: graph.clause(box),
+                    name: graph.clause(box),
                     reservations: Self.reservations(ReservationCategory.ofBoxes) { try? graph.get(node: box, attribute: $0) },
                     lastReviewed: (try? graph.get(node: box, attribute: Attributes.Node.reviewed)) ?? .never,
                     today: ReviewedWording(of: box, causes: causes[box] ?? [], in: graph))
             }
             + spoken.map { edge, sentence in
                 Item(
-                    subject: .logicalEdge(edge), name: sentence,
+                    name: sentence,
                     reservations: Self.reservations(ReservationCategory.ofLogicalEdges) { try? graph.get(logicalEdge: edge, attribute: $0) },
                     lastReviewed: (try? graph.get(logicalEdge: edge, attribute: Attributes.Edge.reviewed)) ?? .never,
                     today: ReviewedWording(of: edge, in: graph))
             }
     }
 
-    /// For the quality check on misplaced reservations, which needs none of them read.
-    static func subjects(of graph: VGraph) -> [ReviewSubject]? {
+    static func reviewable(in graph: VGraph) -> Set<ItemKey>? {
         boxesAndLogicalEdges(of: graph).map { boxes, logicalEdges in
-            boxes.map { .box($0) } + logicalEdges.map { .logicalEdge($0) }
+            Set(boxes.map { ItemKey($0) } + logicalEdges.map { ItemKey($0.edge) })
         }
     }
 
@@ -72,10 +57,10 @@ public struct Review: Sendable {
     }
 
     private static func reservations(
-        _ categories: [ReservationCategory], read: (TypedAttributeDefinition<Reservation>) -> Reservation?
+        _ categories: [TypedAttributeDefinition<Reservation>], read: (TypedAttributeDefinition<Reservation>) -> Reservation?
     ) -> [(category: String, hunches: [Hunch])] {
         categories.compactMap { category in
-            let hunches = read(category.attribute)?.hunches ?? []
+            let hunches = read(category)?.hunches ?? []
             return hunches.isEmpty ? nil : (category.name, hunches)
         }
     }

@@ -137,10 +137,10 @@ extension TypeValues {
     }
 
     /// An AND or OR junctor, drawn as its icon alone.
-    public static func junctor(_ type: NodeType, _ connective: Connective) -> TypeValues {
+    public static func junctor(_ type: NodeType) -> TypeValues {
         .nodeType(
             type,
-            [Attributes.Node.addsToNeighborhood(.all), Attributes.Node.connective(connective)] + iconAlone(connective.value))
+            [Attributes.Node.addsToNeighborhood(.all)] + iconAlone(type.isAnd ? "and" : "or"))
     }
 
     private static func iconAlone(_ iconName: String) -> [Attribute] {

@@ -88,21 +88,17 @@ public enum GenericQualityChecks {
     /// Sufficient-cause logic: multiple unjoined causes are implicitly OR — `OrJunctor` is redundant.
     /// Necessary-condition logic: multiple unjoined inputs are implicitly AND — `AndJunctor` is redundant.
     public static func redundantJunctor(graph: VGraph) -> [MessageWithSeverity] {
-        guard let logic = try? graph.get(attribute: Attributes.Group.diagramLogic) else { return [] }
-
-        let redundant: Connective
-        switch logic {
-        case .noLogic: return []
-        case .sufficientCause: redundant = .or
-        case .necessaryCondition: redundant = .and
-        }
+        guard let logic = try? graph.get(attribute: Attributes.Group.diagramLogic), logic != .noLogic else { return [] }
 
         return graph.nodes.compactMap { node in
-            guard let nodeType = try? graph.nodeType(for: node), graph.connective(of: node) == redundant
-            else { return nil }
+            guard let nodeType = try? graph.nodeType(for: node) else { return nil }
+            switch logic {
+            case .sufficientCause where nodeType.isOr, .necessaryCondition where nodeType.isAnd: break
+            default: return nil
+            }
             return MessageWithSeverity(
                 message:
-                    "Node \"\(graph.name(of: node))\" is a \(nodeType.id.description), but \(logic.readableName) logic already treats multiple unjoined inputs as implicit \(redundant.readableName). Replace the junctor with direct edges.",
+                    "Node \"\(graph.name(of: node))\" is a \(nodeType.id.description), but \(logic.readableName) logic already treats multiple unjoined inputs as implicit \(nodeType.isAnd ? "AND" : "OR"). Replace the junctor with direct edges.",
                 severity: .warning,
                 target: .node(node.description)
             )
@@ -157,11 +153,11 @@ public enum GenericQualityChecks {
     public static func misplacedReservations(graph: VGraph) -> [MessageWithSeverity] {
         let written = ((try? graph.attributeStore.attributes(in: .model)) ?? []).filter { Attributes.ofReview.contains($0.attribute.definition.id) }
         guard !written.isEmpty else { return [] }
-        let subjects = Review.subjects(of: graph).map { Set($0.map { $0.key }) }
-        return written.filter { subjects?.contains($0.key) != true }.map { key, attribute in
+        let reviewable = Review.reviewable(in: graph)
+        return written.filter { reviewable?.contains($0.key) != true }.map { key, attribute in
             let (owner, target) = graph.owner(of: key)
             let reason =
-                subjects == nil
+                reviewable == nil
                 ? "but this notation has no reviews yet"
                 : key.kind == .edge ? "but only the edge that ends at the result can hold it" : "but only a box can hold it"
             return MessageWithSeverity(
@@ -208,7 +204,7 @@ public enum GenericQualityChecks {
                 findings: badlyTypedValues),
             QualityCheck(
                 "misplacedReservations",
-                rule: "Reservations are on a box, or on the edge that ends at a result, in a CRT, FRT or TRT.",
+                rule: "Reservations are on a box, or on the edge that ends at a result, in a \(NotationRegistry.reviewableNames).",
                 findings: misplacedReservations),
             QualityCheck("keysGivenTwice", rule: "No attribute is given twice for the same item.", findings: keysGivenTwice),
             QualityCheck("unknownNodeTypes", rule: "Every node has a node type of the notation.", findings: unknownNodeTypes),
@@ -243,7 +239,7 @@ extension VGraph {
             let node = Node(rawValue: key.id)
             return ("Node \"\(name(of: node))\"", .node(node.description))
         case .edge:
-            guard let edge = edges.first(where: { ItemKey($0.id) == key }) else { return ("Edge \"\(key.id)\"", .graph) }
+            guard let edge = get(edge: Edge.Id(rawValue: key.id)) else { return ("Edge \"\(key.id)\"", .graph) }
             return ("Edge \"\(name(of: edge))\"", .edge(edge))
         case .group: return ("Group \"\(name(of: Group(rawValue: key.id)))\"", .graph)
         case .root: return ("The diagram", .graph)

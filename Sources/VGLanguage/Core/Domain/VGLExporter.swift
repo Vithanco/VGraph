@@ -445,10 +445,6 @@ public struct VGLExporter: ForExportAGraph {
         let baseAdds = (isInBase ? base?.value(Attributes.Node.addsToNeighborhood, of: key) : nil) ?? .none
         if adds != baseAdds { attrs.append(("addsToNeighborhood", adds.asString)) }
 
-        let connective = (try? graph.get(nodeType: nodeType, attribute: Attributes.Node.connective)) ?? .none
-        let baseConnective = (isInBase ? base?.value(Attributes.Node.connective, of: key) : nil) ?? .none
-        if connective != baseConnective { attrs.append(("connective", connective.asString)) }
-
         attrs.append(
             contentsOf: boundAttrs(
                 Bound.nodeBounds,
@@ -505,7 +501,7 @@ public struct VGLExporter: ForExportAGraph {
         append("color", Attributes.Edge.color) { $0.hexString }
         // `asString` rounds.
         append("penwidth", Attributes.Edge.penwidth) { "\($0)" }
-        append("constraint", Attributes.Edge.constraint) { $0 ? "true" : "false" }
+        append("constraint", Attributes.Edge.constraint)
         append("dir", Attributes.Edge.dir)
         append("headLabel", Attributes.Edge.headLabel)
         append("tailLabel", Attributes.Edge.tailLabel)

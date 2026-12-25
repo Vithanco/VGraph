@@ -209,7 +209,7 @@ extension Notations {
                 .badge(NodeTypes.objective, "Objective", icon: "objective", fill: objFill, border: objBorder, text: objText),
                 .badge(NodeTypes.obstacle, "Obstacle", icon: "obstacle", fill: obsFill, border: obsBorder, text: obsText),
                 .badge(NodeTypes.intermediateObjective, "IO", icon: "intermediate-objective", fill: ioFill, border: ioBorder, text: ioText),
-                .junctor(NodeTypes.orJunctor, .or),
+                .junctor(NodeTypes.orJunctor),
                 // Bottom-to-top layout: obstacles at bottom, objectives flow upward
                 .diagram([Attributes.Group.layoutDirection(.bottomToTop)]),
             ]

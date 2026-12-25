@@ -191,23 +191,18 @@ struct Describe: ParsableCommand {
 
 struct Review: ParsableCommand {
     static let configuration = CommandConfiguration(
-        abstract: "Print the review report of a CRT, FRT or TRT as Markdown: its reservations and what still needs a look"
+        abstract: "Print the review report of a \(NotationRegistry.reviewableNames) as Markdown: its reservations and what still needs a look"
     )
 
     @OptionGroup var io: IOOptions
 
     func run() throws {
         let graph = try io.readInput()
-        do {
-            guard let report = try VGraphCLIApp().reviewReport(graph) else {
-                FileHandle.standardError.write(Data("Error: only a CRT, FRT or TRT can be reviewed so far\n".utf8))
-                throw ExitCode.failure
-            }
-            try io.writeOutput(report)
-        } catch let error as VError {
-            FileHandle.standardError.write(Data("Error: \(error)\n".utf8))
+        guard let report = try reportingErrors({ try VGraphCLIApp().reviewReport(graph) }) else {
+            FileHandle.standardError.write(Data("Error: only a \(NotationRegistry.reviewableNames) can be reviewed so far\n".utf8))
             throw ExitCode.failure
         }
+        try reportingErrors { try io.writeOutput(report) }
     }
 }
 

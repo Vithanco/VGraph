@@ -117,14 +117,13 @@ extension Notations {
             private static let desirableEffectId = "DesirableEffect"
             private static let givenId = "Given"
             private static let changeableId = "Changeable"
-            private static let andJunctorId = "AndJunctor"
 
             public static let undesirableEffect: NodeType = NodeType(rawValue: undesirableEffectId)
             public static let intermediateEffect: NodeType = NodeType(rawValue: intermediateEffectId)
             public static let desirableEffect: NodeType = NodeType(rawValue: desirableEffectId)
             public static let given: NodeType = NodeType(rawValue: givenId)
             public static let changeable: NodeType = NodeType(rawValue: changeableId)
-            public static let andJunctor: NodeType = NodeType(rawValue: andJunctorId)
+            public static let andJunctor: NodeType = .andJunctor
         }
 
         public struct EdgeTypes: NotationEdgeTypes {
@@ -339,7 +338,7 @@ extension Notations {
                 .badge(NodeTypes.desirableEffect, "DE", icon: "desirable-effect", fill: deFill, border: deBorder, text: deText),
                 .badge(NodeTypes.given, "Given", icon: "given", fill: givFill, border: givBorder, text: givText),
                 .badge(NodeTypes.changeable, "CHG", icon: "changeable", fill: chgFill, border: chgBorder, text: chgText),
-                .junctor(NodeTypes.andJunctor, .and),
+                .junctor(NodeTypes.andJunctor),
                 // Bottom-to-top layout: solutions at bottom, desired effects flow upward
                 .diagram([Attributes.Group.layoutDirection(.bottomToTop)]),
             ]

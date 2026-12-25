@@ -34,15 +34,15 @@ effects is two logical edges with a value each. Inserting a junctor into an edge
 therefore moves what the edge held to the half at the result, where inserting any
 other node leaves it on the first half.
 
-**A node type says that it is a junctor**, with `connective: and` or `or`. A
-`vnotation` can say so too.
+**The AND and OR types are the junctors.** They are defined once and every
+notation uses them, so no type needs a mark that repeats its name. A `vnotation`
+gets a junctor by naming its type `AndJunctor` or `OrJunctor`. `AND` and `OR`
+count too, since saved Prerequisite Trees say `OR`.
 
-**A diagram says which end of an edge is its result**, with `resultEnd`. A BBS
-points from an objective at what it needs, most others at the result. Without
-this a junctor that fans out looks like one with a single input. It is one answer
-for the whole diagram, which is too coarse for an Evaporating Cloud, whose edges
-to Assumptions and to the Conflict conclude nothing. How that notation models its
-logic is itself in doubt, so nothing is built around it here.
+**The result is where the arrow points.** An Evaporating Cloud and a BBS point
+from an objective at what it needs, so theirs read backwards. Nothing uses them
+yet: only the three cause-and-effect trees have sentences and reviews. The
+Evaporating Cloud needs rework first, and that decides what direction it needs.
 
 **How a logical edge reads aloud belongs to the notation.**
 The three cause-and-effect trees have a wording; the others follow with
@@ -59,15 +59,18 @@ a Defense counters an Attack, it does not cause it.
   where joined causes often differ, and each fault it would prevent has a small
   fix where it occurs. Worth another look if values still get lost in editing, or
   if one feature after another has to treat junctors specially.
-- **Derive the connective from `addsToNeighborhood: all`.** An equation's `=` has
-  that too and joins nothing.
-- **Derive the result end from the diagram's logic.** A Prerequisite Tree and an
-  Evaporating Cloud share theirs and point opposite ways.
+- **Mark the type with `connective: and`.** Built and taken out again: it said
+  twice that an AND is an AND, only so that a `vnotation` could call its junctor
+  something else.
+- **Go by `addsToNeighborhood: all`.** An equation's `=` has that too and joins
+  nothing.
+- **A setting for the end that is the result.** Built and taken out again: no
+  feature used it, and one answer per diagram does not fit an Evaporating Cloud,
+  whose edges to Assumptions conclude nothing.
 
 ## Consequences
 
-- A `vnotation` type merely named `AND` or `OR` is no longer taken for a junctor:
-  `redundantJunctor` skips it until it has a `connective`.
+- A `vnotation` that calls its junctor `Either` has an ordinary box there.
 - A Concept Map Relation is not a junctor: each of its pairs is its own
   [[Proposition]], so its edges stay separate logical edges.
 - Turning an edge round, or deleting and redrawing the one at the result, takes

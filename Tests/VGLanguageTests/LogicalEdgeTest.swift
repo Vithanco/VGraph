@@ -17,17 +17,16 @@ private func crt(_ body: String) throws -> VGraph {
         """)
 }
 
-/// Edges run from a step to what it needs, so its junctor fans out.
+/// Junctors that may lead into each other, which no built-in notation allows.
 private let needs = """
     vnotation Needs {
         diagramLogic: necessaryCondition
-        resultEnd: tail
         node type: Step [nodeStyle: bareText]
-        node type: Either [nodeStyle: iconOnly, icon: "or", connective: or]
+        node type: OrJunctor [nodeStyle: iconOnly, icon: "or"]
         edge type: needs from: Step to: Step
-        edge type: needsOne from: Step to: Either
-        edge type: option from: Either to: Step
-        edge type: nested from: Either to: Either
+        edge type: needsOne from: OrJunctor to: Step
+        edge type: option from: Step to: OrJunctor
+        edge type: nested from: OrJunctor to: OrJunctor
     }
     """
 
@@ -40,7 +39,7 @@ struct LogicalEdgeTest {
     func plainEdges() throws {
         let edges = try crt("edge a -> c; edge b -> c;").logicalEdges
         #expect(edges.map { $0.operand } == [box("a"), box("b")])
-        #expect(edges.allSatisfy { $0.result == Node(rawValue: "c") && $0.junctors.isEmpty && $0.parts == [$0.edge] })
+        #expect(edges.allSatisfy { $0.result == Node(rawValue: "c") })
     }
 
     @Test("An AND is part of the logical edge that leaves it")
@@ -50,8 +49,6 @@ struct LogicalEdgeTest {
         #expect(graph.logicalEdges.count == 1)
         #expect(edge.operand == .all([box("a"), box("b")]))
         #expect(edge.result == Node(rawValue: "c"))
-        #expect(edge.junctors == [Node(rawValue: "j")])
-        #expect(edge.parts.count == 3)
         #expect(graph.get(edge: edge.edge)?.from == Node(rawValue: "j"))
     }
 
@@ -63,23 +60,35 @@ struct LogicalEdgeTest {
         #expect(edges[0].edge != edges[1].edge)
     }
 
-    @Test("Where edges run from the result, an OR fans out")
-    func anOrFansOut() throws {
+    @Test("An OR within an OR stays nested")
+    func nestedJunctors() throws {
         let graph = try parse(
             """
             \(needs)
             vgraph c: Needs "C" {
                 node need: Step "Need"; node w1: Step "Fast"; node w2: Step "Cheap"; node w3: Step "Good";
-                node o1: Either; node o2: Either;
-                edge need -> o1; edge o1 -> w1; edge o1 -> o2; edge o2 -> w2; edge o2 -> w3;
+                node o1: OrJunctor; node o2: OrJunctor;
+                edge o1 -> need; edge w1 -> o1; edge o2 -> o1; edge w2 -> o2; edge w3 -> o2;
             }
             """)
         let edge = try #require(graph.logicalEdges.first)
         #expect(graph.logicalEdges.count == 1)
         #expect(edge.result == Node(rawValue: "need"))
         #expect(edge.operand == .any([box("w1"), .any([box("w2"), box("w3")])]))
-        #expect(edge.junctors == [Node(rawValue: "o1"), Node(rawValue: "o2")])
         #expect(edge.operand.boxes.map { $0.id } == ["w1", "w2", "w3"])
+    }
+
+    @Test("A junctor nothing leads into is left out of the one it leads to")
+    func emptyNestedJunctor() throws {
+        let graph = try parse(
+            """
+            \(needs)
+            vgraph c: Needs "C" {
+                node need: Step "Need"; node w: Step "Fast"; node o1: OrJunctor; node o2: OrJunctor;
+                edge o1 -> need; edge w -> o1; edge o2 -> o1;
+            }
+            """)
+        #expect(graph.logicalEdges.map { $0.operand } == [.any([box("w")])])
     }
 
     @Test("Junctors in a ring do not go round for ever")
@@ -88,19 +97,11 @@ struct LogicalEdgeTest {
             """
             \(needs)
             vgraph c: Needs "C" {
-                node need: Step "Need"; node w: Step "Fast"; node o1: Either; node o2: Either;
-                edge need -> o1; edge o1 -> o2; edge o2 -> o1; edge o2 -> w;
+                node need: Step "Need"; node w: Step "Fast"; node o1: OrJunctor; node o2: OrJunctor;
+                edge o1 -> need; edge o2 -> o1; edge o1 -> o2; edge w -> o2;
             }
             """)
         #expect(graph.logicalEdges.map { $0.operand } == [.any([.any([box("w")])])])
-    }
-
-    @Test("The logical edges of one part: an edge into an AND belongs to every effect's")
-    func fromAPart() throws {
-        let graph = try crt("node j: AndJunctor; edge a -> j; edge b -> j; edge j -> c; edge j -> d; edge a -> d;")
-        let intoAnd = try #require(graph.edges.first { $0.from.id == "b" })
-        #expect(graph.logicalEdges(containing: intoAnd.id).map { $0.result.id } == ["c", "d"])
-        #expect(graph.logicalEdges(into: Node(rawValue: "d")).count == 2)
     }
 
     @Test("A Concept Map Relation joins nothing: each of its edges stays its own")
@@ -113,7 +114,6 @@ struct LogicalEdgeTest {
             }
             """)
         #expect(graph.logicalEdges.count == 3)
-        #expect(graph.logicalEdges.allSatisfy { $0.junctors.isEmpty })
     }
 }
 
@@ -131,7 +131,6 @@ struct LogicalEdgeAttributeTest {
         #expect(try written.get(logicalEdge: toC, attribute: Attributes.Edge.url) == "https://example.org")
         let toD = try #require(written.logicalEdges.last)
         #expect(try written.get(logicalEdge: toD, attribute: Attributes.Edge.url) == "")
-        #expect(written.ownAttributes(logicalEdge: toC)[Attributes.Edge.url.id] == "https://example.org")
     }
 
     @Test("It survives writing the document and reading it again")
@@ -187,12 +186,6 @@ struct InsertingIntoALogicalEdgeTest {
         #expect(try set(try inserting("AndJunctor", into: try crt("edge a -> c [url: \"x\"];"))) == ["c: x"])
     }
 
-    @Test("So does a junctor where edges run from the result")
-    func fromTheResult() throws {
-        let graph = try parse("\(needs)\nvgraph p: Needs \"P\" { node goal: Step \"G\"; node s: Step \"S\"; edge goal -> s [url: \"x\"]; }")
-        #expect(try set(try inserting("Either", into: graph)) == ["goal: x"])
-    }
-
     @Test("A box makes two logical edges, and the first drawn keeps it")
     func aBox() throws {
         let graph = try inserting("IntermediateEffect", into: try crt("edge a -> c [url: \"x\"];"))
@@ -200,45 +193,40 @@ struct InsertingIntoALogicalEdgeTest {
     }
 }
 
-@Suite("Junctors and the result end in a vnotation")
+@Suite("Junctors in a vnotation")
 struct JunctorDeclarationTest {
 
-    private let source = """
-        vnotation Plan {
-            diagramLogic: necessaryCondition
-            resultEnd: tail
-            node type: Step [nodeStyle: bareText]
-            node type: Either [nodeStyle: iconOnly, icon: "or", connective: or]
-            edge type: needs from: Step to: Step
-            edge type: needsOne from: Step to: Either
-            edge type: option from: Either to: Step
-        }
-        vgraph p: Plan "P" {
-            node goal: Step "Goal"; node x: Step "X"; node y: Step "Y"; node e: Either;
-            edge goal -> e; edge e -> x; edge e -> y;
-        }
-        """
-
-    @Test("A declared connective makes its type a junctor, and both keys survive export")
-    func declaredAndExported() throws {
-        for graph in [try parse(source), try parse(try VGLExporter().export(graph: parse(source)))] {
-            #expect(try graph.get(nodeType: NodeType(rawValue: "Either"), attribute: Attributes.Node.connective) == .or)
-            #expect(graph.logicalEdges.map { $0.operand } == [.any([box("x"), box("y")])])
-            #expect(graph.logicalEdges.map { $0.result.id } == ["goal"])
-        }
+    private func plan(joinedBy type: String) throws -> VGraph {
+        try parse(
+            """
+            vnotation Plan {
+                diagramLogic: necessaryCondition
+                node type: Step [nodeStyle: bareText]
+                node type: \(type) [nodeStyle: iconOnly, icon: "or"]
+                edge type: joined from: Step to: \(type)
+                edge type: leads from: \(type) to: Step
+            }
+            vgraph p: Plan "P" {
+                node goal: Step "Goal"; node x: Step "X"; node y: Step "Y"; node j: \(type);
+                edge j -> goal; edge x -> j; edge y -> j;
+            }
+            """)
     }
 
-    @Test("A junctor its logic makes redundant is reported, whatever its type is called")
-    func redundantByConnective() throws {
-        let graph = try parse(source.replacingOccurrences(of: "connective: or", with: "connective: and"))
-        #expect(GenericQualityChecks.redundantJunctor(graph: graph).count == 1)
-        #expect(GenericQualityChecks.redundantJunctor(graph: try parse(source)).isEmpty)
+    @Test("A type is a junctor by its name, in either spelling", arguments: ["AndJunctor", "AND", "OrJunctor", "OR"])
+    func byName(type: String) throws {
+        let both = [box("x"), box("y")]
+        #expect(try plan(joinedBy: type).logicalEdges.map { $0.operand } == [type.hasPrefix("A") ? .all(both) : .any(both)])
     }
 
-    @Test("A connective that is none of the three is refused")
-    func unknownConnective() {
-        #expect(throws: VError.conversionError(from: "xor", to: Connective.typeName)) {
-            try parse(source.replacingOccurrences(of: "connective: or", with: "connective: xor"))
-        }
+    @Test("Any other name makes a box, so each edge stays its own")
+    func anyOtherName() throws {
+        #expect(try plan(joinedBy: "Either").logicalEdges.count == 3)
+    }
+
+    @Test("Only the junctor the logic already implies is redundant")
+    func redundant() throws {
+        #expect(GenericQualityChecks.redundantJunctor(graph: try plan(joinedBy: "AndJunctor")).count == 1)
+        #expect(GenericQualityChecks.redundantJunctor(graph: try plan(joinedBy: "OrJunctor")).isEmpty)
     }
 }

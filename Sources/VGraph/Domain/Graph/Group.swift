@@ -391,14 +391,6 @@ extension Attributes {
             target: .group
         )
 
-        public static let resultEnd = TypedAttributeDefinition<ResultEnd>(
-            id: "graph.resultEnd",
-            name: "Result End",
-            description: "Which end of an edge is the result: head, or tail where an objective points at what it needs",
-            defaultValue: .head,
-            target: .group
-        )
-
         public static let labelLayoutedPos = TypedAttributeDefinition<VPoint>(
             id: "group.labelLayoutedPos",
             name: "Label Layouted Position",
@@ -531,7 +523,6 @@ extension Attributes {
             Group.labeljust.asDefinition,
             Group.maxNodeWidth.asDefinition,
             Group.diagramLogic.asDefinition,
-            Group.resultEnd.asDefinition,
             Group.labelLayoutedPos.asDefinition,
             Group.labelLayoutedSize.asDefinition,
             Group.layoutedBounds.asDefinition,

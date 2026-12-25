@@ -351,7 +351,7 @@ together"; in necessary-condition ones (EC, PRT, GoalTree) declare an
 `OrJunctor` only for "any one of these alternatives". Adding the implicit
 junctor raises a `redundantJunctor` warning, since direct edges already say the
 same thing with less noise. The same applies to notations you declare with
-`vnotation`, once the node type has a [`connective:`](#user-defined-notations-vnotation).
+`vnotation`, if it [names its junctor so](#user-defined-notations-vnotation).
 
 ### Quality checks
 
@@ -1570,11 +1570,9 @@ further, for a node that is part of how a claim is written rather than a thing:
 
 Without the key, the highlight stops at the node.
 
-**Junctors.** `connective: and` or `connective: or` on a node type makes it a
+**Junctors.** A node type named `AndJunctor` or `OrJunctor` (or `AND`, `OR`) is a
 junctor: what leads into it is read as one, and `redundantJunctor` and
-`junctorsJoinSeveral` judge it. Edges normally point at the result; a notation
-whose edges run from an objective to what it needs, as in EC and BBS, says
-`resultEnd: tail` next to its `diagramLogic`.
+`junctorsJoinSeveral` judge it. Under any other name it is an ordinary box.
 
 A `vgraph` then references it by name exactly like a built-in notation.
 **`vnotation` blocks must appear before any `vgraph` or `metagraph` that

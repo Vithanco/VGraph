@@ -182,7 +182,7 @@ public func _vgraph_bjs_release_swift_closure(_ pointer: UnsafeMutableRawPointer
 /// The review report of a CRT, FRT or TRT as Markdown, or `Error: …`.
 @JS public func reviewReport(graph: String) -> String {
     do {
-        return try VGraphWasmApp().reviewReport(graph) ?? "Error: only a CRT, FRT or TRT can be reviewed so far."
+        return try VGraphWasmApp().reviewReport(graph) ?? "Error: only a \(NotationRegistry.reviewableNames) can be reviewed so far."
     } catch let error {
         return "Error: \(error)"
     }

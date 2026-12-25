@@ -119,15 +119,13 @@ public enum QualityCheckRegistry {
 
     static var junctorsJoinSeveral: QualityCheck {
         QualityCheck("junctorsJoinSeveral", rule: "Every junctor joins at least two nodes.") { graph in
-            let resultEnd = graph.resultEnd.edgeEnd
-            let inputs = Dictionary(grouping: graph.edges) { $0.node(at: resultEnd) }
+            let inputs = Dictionary(grouping: graph.edges) { $0.to }
             return graph.nodes.compactMap { (node) -> MessageWithSeverity? in
-                let connective = graph.connective(of: node)
-                guard connective != .none else { return nil }
+                guard let type = try? graph.nodeType(for: node), type.isJunctor else { return nil }
                 let joined = inputs[node] ?? []
                 guard joined.count < 2 else { return nil }
                 return MessageWithSeverity(
-                    message: "\(connective.readableName) \"\(node.description)\" joins \(joined.isEmpty ? "nothing" : "only one node")"
+                    message: "\(type.isAnd ? "AND" : "OR") \"\(node.description)\" joins \(joined.isEmpty ? "nothing" : "only one node")"
                         + " — a node is missing, or a direct edge would do",
                     severity: .warning, target: .node(node.description))
             }

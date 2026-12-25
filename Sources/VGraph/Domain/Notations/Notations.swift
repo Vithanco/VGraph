@@ -118,7 +118,6 @@ public protocol NotationDeclaration: AddNotationBase {
     static var id: Identifier<Notation> { get }
     static var notation: Notation { get }
     static var diagramLogic: DiagramLogic { get }
-    static var resultEnd: ResultEnd { get }
     static var sentenceForm: SentenceForm? { get }
 
     // The self-description fields below are prose lifted from the notation's own
@@ -181,7 +180,7 @@ extension NotationDeclaration {
             detailings: NodeTypes.allDefinitions.filter { !$0.detailedBy.isEmpty }.map {
                 Detailing(nodeType: $0.nodeType, detailTypes: $0.detailedBy)
             },
-            values: [.diagram([Attributes.Group.diagramLogic(diagramLogic), Attributes.Group.resultEnd(resultEnd)])] + values)
+            values: [.diagram([Attributes.Group.diagramLogic(diagramLogic)])] + values)
     }
 
     public static var notation: Notation {
@@ -189,8 +188,6 @@ extension NotationDeclaration {
     }
 
     public static var diagramLogic: DiagramLogic { .noLogic }
-
-    public static var resultEnd: ResultEnd { .head }
 
     public static var sentenceForm: SentenceForm? { nil }
 
@@ -392,6 +389,10 @@ public enum NotationRegistry {
     ]
 
     public static var validNames: String { entries.map { $0.id }.joined(separator: ", ") }
+
+    public static var reviewableNames: String {
+        listed(entries.filter { $0.entry.sentenceForm != nil }.map { $0.id }, joinedBy: "or")
+    }
 
     public static func entry(for name: String) -> NotationEntry? {
         entries.first(where: { $0.id == name })?.entry

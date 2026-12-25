@@ -27,7 +27,8 @@ public struct ReviewedWording: AttributeType {
         list = VGLList([[.text(graph.wording(of: box))]] + causes.map { [.name("from")] + Self.words($0.operand, in: graph) })
     }
 
-    private static func words(_ operand: LogicalOperand, in graph: VGraph) -> [VGLList.Word] {
+    /// A junctor inside another is bracketed, or "A and B or C" could mean either.
+    static func words(_ operand: LogicalOperand, in graph: VGraph) -> [VGLList.Word] {
         switch operand {
         case .box(let node): return [.text(graph.wording(of: node))]
         case .all(let operands): return joined(operands, "and", in: graph)
@@ -36,7 +37,7 @@ public struct ReviewedWording: AttributeType {
     }
 
     private static func joined(_ operands: [LogicalOperand], _ connective: String, in graph: VGraph) -> [VGLList.Word] {
-        let parts = operands.filter { !$0.boxes.isEmpty }.map { words($0, in: graph) }
+        let parts = operands.map { words($0, in: graph) }
         guard parts.count > 1 else { return parts.first ?? [] }
         return Array(parts.map { $0.count > 1 ? [.nested($0)] : $0 }.joined(separator: [.name(connective)]))
     }

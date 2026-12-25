@@ -2186,10 +2186,6 @@ struct AttributeRoundTripTests {
             return "compress"
         case LoopMarkers.typeName:
             return LoopMarkers.none.asString
-        case Connective.typeName:
-            return Connective.or.asString
-        case ResultEnd.typeName:
-            return ResultEnd.tail.asString
         case AddsToNeighborhood.typeName:
             return AddsToNeighborhood.onward.asString
         case NodeShape.typeName:

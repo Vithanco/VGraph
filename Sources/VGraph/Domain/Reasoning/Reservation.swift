@@ -1,4 +1,4 @@
-/// Where a [[Hunch]] stands. Only a person moves it on (ADR-0044).
+/// Only a person moves a [[Hunch]] on (ADR-0044).
 public enum HunchState: Hashable, Sendable, CaseIterable {
     case open
     case accepted
@@ -72,31 +72,28 @@ public struct Reservation: AttributeType {
     }
 }
 
-public struct ReservationCategory: Sendable {
-    public let name: String
-    public let attribute: TypedAttributeDefinition<Reservation>
+public enum ReservationCategory {
+    public static let ofBoxes: [TypedAttributeDefinition<Reservation>] = [
+        category("Clarity", "clarity", .node, "Would somebody else understand it the same way?"),
+        category("Entity Existence", "entityExistence", .node, "Is it a fact?"),
+        category("Additional Cause", "additionalCause", .node, "Could it also have another cause?"),
+    ]
 
-    private init(_ name: String, _ key: String, _ target: AttributeTarget, _ question: String) {
-        self.name = name
-        attribute = TypedAttributeDefinition(
-            id: .init(rawValue: "\(target == .node ? "node" : "edge").\(key)"), name: name, description: question,
-            defaultValue: Reservation([]), target: target)
+    public static let ofLogicalEdges: [TypedAttributeDefinition<Reservation>] = [
+        category("Clarity", "clarity", .edge, "Would somebody else understand it the same way?"),
+        category("Causality Existence", "causalityExistence", .edge, "Does the cause really lead to the effect?"),
+        category("Cause Sufficiency", "causeSufficiency", .edge, "Is it enough on its own?"),
+        category("Cause-Effect Reversal", "causeEffectReversal", .edge, "Could the effect be the cause?"),
+        category("Predicted Effect Existence", "predictedEffectExistence", .edge, "What else should we see if it were true?"),
+        category("Tautology", "tautology", .edge, "Is the effect the only evidence for the cause?"),
+    ]
+
+    private static func category(
+        _ name: String, _ key: String, _ target: AttributeTarget, _ question: String
+    ) -> TypedAttributeDefinition<Reservation> {
+        TypedAttributeDefinition(
+            id: .init(rawValue: "\(target.value).\(key)"), name: name, description: question, defaultValue: Reservation([]), target: target)
     }
-
-    public static let ofBoxes: [ReservationCategory] = [
-        .init("Clarity", "clarity", .node, "Would somebody else understand it the same way?"),
-        .init("Entity Existence", "entityExistence", .node, "Is it a fact?"),
-        .init("Additional Cause", "additionalCause", .node, "Could it also have another cause?"),
-    ]
-
-    public static let ofLogicalEdges: [ReservationCategory] = [
-        .init("Clarity", "clarity", .edge, "Would somebody else understand it the same way?"),
-        .init("Causality Existence", "causalityExistence", .edge, "Does the cause really lead to the effect?"),
-        .init("Cause Sufficiency", "causeSufficiency", .edge, "Is it enough on its own?"),
-        .init("Cause-Effect Reversal", "causeEffectReversal", .edge, "Could the effect be the cause?"),
-        .init("Predicted Effect Existence", "predictedEffectExistence", .edge, "What else should we see if it were true?"),
-        .init("Tautology", "tautology", .edge, "Is the effect the only evidence for the cause?"),
-    ]
 }
 
 extension Attributes.Node {
@@ -104,7 +101,7 @@ extension Attributes.Node {
         id: "node.reviewed", name: "Reviewed", description: "The wording of the box and its causes when it was last reviewed",
         defaultValue: .never, target: .node)
 
-    static let ofReview: [AttributeDefinition] = ReservationCategory.ofBoxes.map { $0.attribute.asDefinition } + [reviewed.asDefinition]
+    static let ofReview: [AttributeDefinition] = ReservationCategory.ofBoxes.map { $0.asDefinition } + [reviewed.asDefinition]
 }
 
 extension Attributes.Edge {
@@ -113,7 +110,7 @@ extension Attributes.Edge {
         defaultValue: .never, target: .edge)
 
     static let ofReview: [AttributeDefinition] =
-        ReservationCategory.ofLogicalEdges.map { $0.attribute.asDefinition } + [reviewed.asDefinition]
+        ReservationCategory.ofLogicalEdges.map { $0.asDefinition } + [reviewed.asDefinition]
 }
 
 extension Attributes {

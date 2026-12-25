@@ -81,6 +81,13 @@ struct ReservationVGLTest {
         #expect(throws: (any Error).self) { try roundTrip(tree(box: #" [clarity: (open "x"]"#)) }
     }
 
+    @Test("A quoted list VGL could not read bare stays quoted, so the file opens again", arguments: ["ä", "node", "1"])
+    func notAName(word: String) throws {
+        let once = try roundTrip(tree(box: #" [clarity: "(\#(word) \"x\")"]"#))
+        #expect(once.contains(#"clarity: "("#))
+        #expect(try roundTrip(once) == once)
+    }
+
     @Test("An unknown state is kept and reported")
     func unknownState() throws {
         let source = tree(box: #" [clarity: (maybe "x")]"#)

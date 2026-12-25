@@ -13,7 +13,7 @@ private func item(_ name: String, in graph: VGraph) throws -> Review.Item {
 }
 
 /// A CRT has no OR of its own.
-private let either = "vnotation Tree extends CRT { node type: OrJunctor [nodeStyle: bareText, connective: or] }"
+private let either = "vnotation Tree extends CRT { node type: OrJunctor [nodeStyle: bareText] }"
 
 private func tree(
     hours: String = "I work long hours", junctor: String = "AndJunctor", sleep: Bool = true, tiredHas: String = "", edgeHas: String = ""
