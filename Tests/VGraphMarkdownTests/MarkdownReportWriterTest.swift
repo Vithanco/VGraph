@@ -58,7 +58,7 @@ struct MarkdownReportWriterTest {
             ("+ plus", #"\+ plus"#),
             ("> quote", #"\> quote"#),
             ("    indented", "indented"),
-            ("&lt; and &#35;", ##"\&lt; and \&\#35;"##),
+            ("&lt; and &#x23;", ##"\&lt; and \&\#x23;"##),
             ("R & D, 1.5 - 2, a > b", "R & D, 1.5 - 2, a > b"),
             ("2026 was", "2026 was"),
         ])
