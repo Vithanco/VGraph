@@ -183,20 +183,32 @@ class Parser {
             throw VParserError.unexpectedToken("'\(word)' takes node, group or *")
         }
 
-        var reach: Selector.Reach?
-        if check(.unknown), peek().lexeme == "+" {
-            _ = advance()
-            reach = .around(try distance(after: "+"))
-        } else if check(.identifier), ["downstream", "upstream"].contains(peek().lexeme) {
-            let direction = advance().lexeme
-            markPrevious(.keyword)
-            let distance = try distance(after: direction)
-            reach = direction == "downstream" ? .downstream(distance) : .upstream(distance)
-        }
+        let reach = try reachIfPresent()
         if check(.leftBracket) {
             throw VParserError.unexpectedToken("\(word) only chooses elements; it sets no attribute")
         }
         return Selector(subject, reach: reach)
+    }
+
+    func reach() throws(VParserError) -> Selector.Reach {
+        guard let reach = try reachIfPresent(), isAtEnd() else {
+            throw VParserError.unexpectedToken("a reach is 'upstream', 'downstream' or '+' with a number of steps or all, as in 'upstream all'")
+        }
+        return reach
+    }
+
+    private func reachIfPresent() throws(VParserError) -> Selector.Reach? {
+        if check(.unknown), peek().lexeme == "+" {
+            _ = advance()
+            return .around(try distance(after: "+"))
+        }
+        if check(.identifier), ["downstream", "upstream"].contains(peek().lexeme) {
+            let direction = advance().lexeme
+            markPrevious(.keyword)
+            let distance = try distance(after: direction)
+            return direction == "downstream" ? .downstream(distance) : .upstream(distance)
+        }
+        return nil
     }
 
     private func distance(after word: String) throws(VParserError) -> Distance {

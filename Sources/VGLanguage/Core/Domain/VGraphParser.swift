@@ -22,6 +22,14 @@ public class VGraphParser<Logger: ForLogMessages>: ForParseAGraph, ForHighlightV
         try build(try parseToAST(source))
     }
 
+    public func reach(_ text: String) throws(VError) -> Selector.Reach {
+        do {
+            return try Parser(tokens: Lexer(source: text).scanTokens()).reach()
+        } catch {
+            throw VError.parsingError(error.description)
+        }
+    }
+
     private func build(_ ast: ASTNode) throws(VError) -> VGraph {
         // Reset per-parse state so vnotation declarations don't leak between calls.
         dynamicNotations = [:]

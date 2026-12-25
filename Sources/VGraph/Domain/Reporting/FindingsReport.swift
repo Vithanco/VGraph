@@ -30,15 +30,13 @@ extension VGraph {
         case .node(let id):
             // A detailed node is a group to a view, and a node to a check.
             if case .group(let group)? = resolveCommandTarget(id: id) {
-                return try figure(name(of: group), around: .groups([id]))
+                return try figure(of: .detailedNode(group), reach: .around(.steps(1)))
             }
-            return try figure(name(of: Node(rawValue: id)), around: .nodes([id]))
+            return try figure(of: .node(Node(rawValue: id)), reach: .around(.steps(1)))
         case .edge(let from, let to):
-            return try figure("\(name(of: Node(rawValue: from))) → \(name(of: Node(rawValue: to)))", around: .nodes([from, to]))
+            let ends = Selector(.nodes([from, to]), reach: .around(.steps(1)))
+            return Report.Figure(
+                caption: "\(name(of: Node(rawValue: from))) → \(name(of: Node(rawValue: to)))", graph: try showing([.include(ends)]))
         }
-    }
-
-    private func figure(_ caption: String, around subject: Selector.Subject) throws(VError) -> Report.Figure {
-        Report.Figure(caption: caption, graph: try showing([.include(Selector(subject, reach: .around(.steps(1))))]))
     }
 }

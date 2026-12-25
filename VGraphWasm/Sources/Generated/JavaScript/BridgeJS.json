@@ -373,7 +373,7 @@
       },
       {
         "abiName" : "bjs_report",
-        "documentation" : "`{\"text\": …, \"pictures\": [{name, svg}]}` for the report called `name`\n(`review`, `findings`), or `{\"error\": …}`.",
+        "documentation" : "`{\"text\": …, \"pictures\": [{name, svg}]}` for the report called `name`\n(`review`, `findings`, `overview`, `details`), or `{\"error\": …}`. `nodeTypes`\n(`\"Pro, Con\"`) are for the last two and `reach` (`\"upstream all\"`) for the\nlast; `\"\"` leaves either out.",
         "effects" : {
           "isAsync" : false,
           "isStatic" : false,
@@ -393,6 +393,24 @@
           {
             "label" : "graph",
             "name" : "graph",
+            "type" : {
+              "string" : {
+
+              }
+            }
+          },
+          {
+            "label" : "nodeTypes",
+            "name" : "nodeTypes",
+            "type" : {
+              "string" : {
+
+              }
+            }
+          },
+          {
+            "label" : "reach",
+            "name" : "reach",
             "type" : {
               "string" : {
 

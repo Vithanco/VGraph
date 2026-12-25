@@ -173,9 +173,14 @@ public func _vgraph_bjs_release_swift_closure(_ pointer: UnsafeMutableRawPointer
 }
 
 /// `{"text": …, "pictures": [{name, svg}]}` for the report called `name`
-/// (`review`, `findings`), or `{"error": …}`.
-@JS public func report(name: String, graph: String) -> String {
-    VGraphWasmApp().jsonOrError { app throws(VError) in try app.reportJSON(name, of: graph) }
+/// (`review`, `findings`, `overview`, `details`), or `{"error": …}`. `nodeTypes`
+/// (`"Pro, Con"`) are for the last two and `reach` (`"upstream all"`) for the
+/// last; `""` leaves either out.
+@JS public func report(name: String, graph: String, nodeTypes: String, reach: String) -> String {
+    VGraphWasmApp().jsonOrError { app throws(VError) in
+        let types = nodeTypes.split(separator: ",").map { $0.filter { $0 != " " } }
+        return try app.reportJSON(name, of: graph, nodeTypes: types, reach: reach.isEmpty ? nil : reach)
+    }
 }
 
 @JS public func engineVersion() -> String {

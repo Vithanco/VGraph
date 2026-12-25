@@ -80,7 +80,8 @@ struct FindingsReportTest {
 @Suite("Reports by name")
 struct ReportByNameTest {
     @Test func anUnknownNameListsTheReports() {
-        #expect(throws: VError.unknownReport("nope", available: ["review", "findings"])) { try makeTestApp().report("nope", of: late) }
+        let names = ["review", "findings", "overview", "details"]
+        #expect(throws: VError.unknownReport("nope", available: names)) { try makeTestApp().report("nope", of: late) }
     }
 
     @Test func aReviewNeedsANotationWithSentences() {

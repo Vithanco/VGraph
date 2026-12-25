@@ -6,14 +6,14 @@ import Testing
 @Suite("report")
 struct ReportCommandTests {
     /// The files written beside `out.md`, by name.
-    private func report(_ name: String, _ vgl: String) throws -> [String: String] {
+    private func report(_ name: String, _ vgl: String, _ options: [String] = []) throws -> [String: String] {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
         let input = folder.appendingPathComponent("in.vgl")
         try vgl.write(to: input, atomically: true, encoding: .utf8)
         var command = try VGraphCLI.parseAsRoot(
-            ["report", name, "--input", input.path, "--output", folder.appendingPathComponent("out.md").path])
+            ["report", name, "--input", input.path, "--output", folder.appendingPathComponent("out.md").path] + options)
         try command.run()
         let names = try FileManager.default.contentsOfDirectory(atPath: folder.path).filter { $0 != "in.vgl" }
         return try Dictionary(
@@ -36,6 +36,16 @@ struct ReportCommandTests {
             #expect(name.hasPrefix("out-") && name.hasSuffix(".svg") && content.hasPrefix("<svg "))
             #expect(markdown.contains("](<\(name)>)"))
         }
+    }
+
+    @Test("Types and reach choose what the report is about")
+    func parameters() throws {
+        let vgl = #"vgraph t: CRT "T" { node a: Changeable "A"; node b: UndesirableEffect "B"; node c: Given "C"; edge a -> b; }"#
+        let both = try report("overview", vgl, ["--type", "Changeable", "--type", "UndesirableEffect"])
+        #expect(both["out.md"]?.contains("| A |") == true && both["out.md"]?.contains("| C |") == false)
+        let details = try report("details", vgl, ["--type", "Changeable", "--reach", "downstream 1"])
+        #expect(details["out.md"]?.contains("| B |") == true)
+        #expect(details.keys.sorted() == ["out-1.svg", "out.md"])
     }
 
     @Test("It fails for a report that does not suit the diagram, or does not exist", arguments: ["review", "nope"])

@@ -58,10 +58,15 @@ public struct VGraphApplication<Ports: AppPorts> {
         GenericQualityChecks.all.map { StatedRule(rule: $0.rule, check: $0.name, counterexample: nil) }
     }
 
-    /// `name` is one of `Report.Kind`.
-    public func report(_ name: String, of input: String, pictureName: ((Int) -> String)? = nil) throws(VError) -> WrittenReport {
+    /// `name` is one of `Report.Kind`, and `reach` is written as in a view.
+    public func report(
+        _ name: String, of input: String, nodeTypes: [String] = [], reach: String? = nil, pictureName: ((Int) -> String)? = nil
+    ) throws(VError) -> WrittenReport {
         let kind = try Report.Kind(named: name)
-        return try write(try parseGraph(input).report(kind, figures: pictureName != nil), pictureName: pictureName)
+        let reach = try reach.map { (text) throws(VError) in try ports.parser.reach(text) }
+        let report = try parseGraph(input).report(
+            kind, Report.Parameters(nodeTypes: nodeTypes, reach: reach), figures: pictureName != nil)
+        return try write(report, pictureName: pictureName)
     }
 
     /// Render targets only — `VGLExporter` refuses the transformed graph this produces.

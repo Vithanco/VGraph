@@ -17,6 +17,8 @@ final class CountingParser: ForParseAGraph {
         parseCount += 1
         return try inner.parse(source: source)
     }
+
+    func reach(_ text: String) throws(VError) -> Selector.Reach { try inner.reach(text) }
 }
 
 /// Parse-only ports with the parse port swapped for a spy.

@@ -4,7 +4,7 @@ Date: 2026-12-25
 
 ## Status
 
-Proposed. Builds on [0029](./0029-one-model-many-views.md) and
+Accepted. Builds on [0029](./0029-one-model-many-views.md) and
 [0044](./0044-reservations-are-stored-in-the-diagram.md), which left open what
 reports share until there was a second one.
 
@@ -112,15 +112,16 @@ a drawing port of its own, added when a report needs one.
 
 **The App draws, the host saves.** The result is the Markdown and the drawings it
 points to. The host names the files, or asks for no figures, which needs no layout
-engine unless the report measures. A figure that can't be drawn fails the report with
-its error rather than leaving a gap.
+engine unless the report measures. Those figures aren't even made, since narrowing a
+large diagram hundreds of times takes seconds. A figure that can't be drawn fails the
+report with its error rather than leaving a gap.
 
 **One entry point, by name.** It sits on `VGraphApplication` beside `renderGraph`,
 which every driver already calls. There is no driving port, since those belong to
 the editor's actors; if the editor offers reports, the method joins the toolbar's
-`ForManageADocument`. `vgraph report <name>` and `report(name, graph)` in
-JavaScript replace `vgraph review` and `reviewReport`, which no release contains
-yet. A report that doesn't suit the diagram throws the reason, so it is worded once.
+`ForManageADocument`. The CLI has `vgraph report <name>`, JavaScript has `report`. A
+report that doesn't suit the diagram throws the reason, so it is worded once. So does
+a parameter the report doesn't take: ignoring it would look like an answer.
 
 | Report | Parameters | Replaces |
 |---|---|---|
@@ -128,6 +129,16 @@ yet. A report that doesn't suit the diagram throws the reason, so it is worded o
 | `findings` | | Known Issues; model findings only |
 | `overview` | node types | Key Diagram |
 | `details` | node types, reach (default `upstream all`) | Detailed Report |
+
+Without node types, `overview` shows the whole diagram. `details` has to be given some,
+because a picture for every node is rarely what was meant. A type the notation doesn't
+have is refused, though a view only warns about one: a report is asked for once, and an
+empty one would look like an answer. A reach is written as in a view, so the VGL parser
+reads it (`ForParseAGraph.reach`).
+
+Both list nodes by name, type and note (the tooltip), and leave out a column that would
+be empty. An AND or OR is drawn but has no row, since it has nothing to say by itself,
+unless its type was asked for.
 
 `describeNotation` stays as it is: it is about a notation, not a diagram.
 

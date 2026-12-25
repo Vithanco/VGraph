@@ -231,7 +231,7 @@ A box lists its text and then every cause that leads into it, one `from` each. A
 AND within an OR goes in brackets: `if "A" or ("B" and "C")`. The order of causes
 and a full stop at the end make no difference.
 
-`vgraph-cli review --input tree.vgl` prints all of it as a Markdown report.
+`vgraph-cli report review --input tree.vgl` prints all of it as a Markdown report.
 
 ### Links
 

@@ -193,6 +193,8 @@ extension Report.Kind {
     fileprivate var summary: String {
         switch self {
         case .review: return "the reservations of a \(NotationRegistry.reviewableNames), and what still needs a look"
+        case .overview: return "a picture and a table of the nodes of some types, or of the whole diagram"
+        case .details: return "for each node of some types, a picture and a table of what leads to it"
         case .findings: return "what the quality checks found, each problem with a picture of the nodes around it"
         }
     }
@@ -215,15 +217,23 @@ struct WriteReport: ParsableCommand {
     @Argument(help: "The report: \(names.joined(separator: " or "))")
     var name: String
 
+    @Option(name: .customLong("type"), help: "A node type to report on, for overview and details; may be given several times")
+    var types: [String] = []
+
+    @Option(help: "How far a node's details go, as in a view: 'upstream all' (the default), 'downstream 2', '+1'")
+    var reach: String?
+
     @OptionGroup var io: IOOptions
 
     func run() throws {
         let graph = try io.readInput()
         try reportingErrors {
-            guard let output = io.output else { return try io.writeOutput(VGraphCLIApp().report(name, of: graph).text) }
+            guard let output = io.output else {
+                return try io.writeOutput(VGraphCLIApp().report(name, of: graph, nodeTypes: types, reach: reach).text)
+            }
             let file = URL(fileURLWithPath: output)
             let stem = file.deletingPathExtension().lastPathComponent
-            let written = try VGraphCLIApp().report(name, of: graph) { "\(stem)-\($0).svg" }
+            let written = try VGraphCLIApp().report(name, of: graph, nodeTypes: types, reach: reach) { "\(stem)-\($0).svg" }
             for picture in written.pictures {
                 try write(picture.rendered, to: file.deletingLastPathComponent().appendingPathComponent(picture.name).path)
             }
