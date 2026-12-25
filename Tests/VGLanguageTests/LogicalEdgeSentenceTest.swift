@@ -54,7 +54,7 @@ struct LogicalEdgeSentenceTest {
         #expect(sentences(graph).isEmpty)
     }
 
-    /// The other notations need their own wording first (#170), and in an ADTree a
+    /// The other notations need their own wording first (Vithanco/VGraph#170), and in an ADTree a
     /// Defense counters an Attack rather than causing it.
     @Test("No other notation is read as if … then", arguments: ["ADTree", "EC", "PRT", "GoalTree", "BBS", "IBIS", "ConceptMap"])
     func otherNotations(notation: String) throws {
