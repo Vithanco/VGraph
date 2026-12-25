@@ -1,23 +1,9 @@
 /// Only a person moves a [[Hunch]] on (ADR-0044).
-public enum HunchState: Hashable, Sendable, CaseIterable {
+public enum HunchState: String, Hashable, Sendable {
     case open
     case accepted
     case answered
     case dismissed
-
-    public var value: String {
-        switch self {
-        case .open: return "open"
-        case .accepted: return "accepted"
-        case .answered: return "answered"
-        case .dismissed: return "dismissed"
-        }
-    }
-
-    init?(_ value: String) {
-        guard let state = Self.allCases.first(where: { $0.value == value }) else { return nil }
-        self = state
-    }
 }
 
 public struct Hunch: Hashable, Sendable {
@@ -33,7 +19,7 @@ public struct Hunch: Hashable, Sendable {
     }
 
     fileprivate init?(_ words: [VGLList.Word]) {
-        guard case .name(let name)? = words.first, let state = HunchState(name) else { return nil }
+        guard case .name(let name)? = words.first, let state = HunchState(rawValue: name) else { return nil }
         var rest = Array(words.dropFirst())
         var text: String?
         if case .text(let first)? = rest.first {
@@ -50,7 +36,7 @@ public struct Hunch: Hashable, Sendable {
     }
 
     fileprivate var words: [VGLList.Word] {
-        [.name(state.value)] + (text.map { [.text($0)] } ?? []) + (answer.map { [.name("because"), .text($0)] } ?? [])
+        [.name(state.rawValue)] + (text.map { [.text($0)] } ?? []) + (answer.map { [.name("because"), .text($0)] } ?? [])
     }
 }
 

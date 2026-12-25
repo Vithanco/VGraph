@@ -188,7 +188,7 @@ extension Notations.CurrentRealityTree {
         ]
     }
 
-    public static var metrics: [GraphAnalysis<[MessageWithSeverity]>] { [coreProblemCandidates, whatKeepsLoopsGoing] }
+    public static var metrics: [GraphAnalysis<[MessageWithSeverity]>] { [rootCauseMetrics] }
 
     /// Dettmer's threshold: below it, the tree more likely misses a link than has
     /// several independent problems.
@@ -203,32 +203,35 @@ extension Notations.CurrentRealityTree {
         ]
     }
 
-    static func coreProblemCandidates(_ graph: VGraph) -> [MessageWithSeverity] {
+    static func rootCauseMetrics(_ graph: VGraph) -> [MessageWithSeverity] {
         let found = RootCauses(graph)
-        guard found.most > 0 else { return [] }
-        let loops = found.selfSustaining.filter { $0.effects == found.most }.map { root in
+        return coreProblemCandidates(found, in: graph) + whatKeepsLoopsGoing(found, in: graph)
+    }
+
+    private static func coreProblemCandidates(_ found: RootCauses, in graph: VGraph) -> [MessageWithSeverity] {
+        let most = found.most
+        guard most > 0 else { return [] }
+        let share = "accounts for \(most) of \(found.undesirableEffects) undesirable effects"
+        let loops = found.selfSustaining.filter { $0.effects == most }.map { root in
             MessageWithSeverity(
-                message:
-                    "Core problem candidate: the self-sustaining loop through \(graph.names(on: root.loop)) accounts for \(root.effects) of \(found.undesirableEffects) undesirable effects",
+                message: "Core problem candidate: the self-sustaining loop through \(graph.names(on: root.loop)) \(share)",
                 severity: .info)
         }
-        let causes = found.causes.filter { $0.effects == found.most }.map { root in
+        let causes = found.causes.filter { $0.effects == most }.map { root in
             MessageWithSeverity(
-                message:
-                    "Core problem candidate \"\(graph.name(of: root.cause))\" accounts for \(root.effects) of \(found.undesirableEffects) undesirable effects",
+                message: "Core problem candidate \"\(graph.name(of: root.cause))\" \(share)",
                 severity: .info, target: .node(root.cause.description))
         }
         return loops + causes
     }
 
-    static func whatKeepsLoopsGoing(_ graph: VGraph) -> [MessageWithSeverity] {
-        let found = RootCauses(graph)
+    private static func whatKeepsLoopsGoing(_ found: RootCauses, in graph: VGraph) -> [MessageWithSeverity] {
         let fed = found.selfSustaining.map { $0.loop }.filter { !$0.causes.isEmpty }.map { loop in
             let causes = listed(loop.causes.map { "\"\(graph.name(of: $0))\"" }, joinedBy: "and")
             return
                 "\(causes) \(loop.causes.count == 1 ? "feeds" : "feed") the self-sustaining loop through \(graph.names(on: loop)), which goes on without \(loop.causes.count == 1 ? "it" : "them")"
         }
-        let dependent = found.dependent.map { loop in
+        let dependent = found.dependentLoops().map { loop in
             let stopping = loop.causes.map { "without \"\(graph.name(of: $0))\"" }
             return "The loop through \(graph.names(on: loop)) stops "
                 + (stopping.isEmpty ? "only when several root causes go" : listed(stopping, joinedBy: "or"))

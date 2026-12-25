@@ -41,13 +41,13 @@ public struct GraphTopology {
         incidentEdges(of: node).filter { $0.from == node }
     }
 
-    /// Every node a walk along the edges arrives at; `start` itself only if a loop
-    /// leads back to it.
-    func reachable(from start: Node) -> Set<Node> {
+    /// Every node a walk along the edges arrives at, going on only past those that
+    /// `passes` allows; a start itself only if a loop leads back to it.
+    func reachable(from starts: [Node], past passes: (Node) -> Bool) -> Set<Node> {
         var reached: Set<Node> = []
-        var pending = Array(outgoingTargets[start] ?? [])
+        var pending = starts.flatMap { outgoingTargets[$0] ?? [] }
         while let node = pending.popLast() {
-            guard reached.insert(node).inserted else { continue }
+            guard reached.insert(node).inserted, passes(node) else { continue }
             pending.append(contentsOf: outgoingTargets[node] ?? [])
         }
         return reached

@@ -144,6 +144,17 @@ extension Attributes {
             public var readableName: String { value }
 
             public static let typeName: String = "EdgeDirection"
+
+            public var pointsAtHead: Bool { self == .forward || self == .both }
+            public var pointsAtTail: Bool { self == .back || self == .both }
+
+            public var reversed: Direction {
+                switch self {
+                case .forward: return .back
+                case .back: return .forward
+                case .both, .none: return self
+                }
+            }
         }
 
         public static let label = TypedAttributeDefinition<String>(

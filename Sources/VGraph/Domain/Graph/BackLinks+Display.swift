@@ -59,10 +59,10 @@ extension VGraph {
         (try? get(edge: edge, attribute: Attributes.Edge.loopNumbers)) ?? []
     }
 
-    /// Empty where the notation does not tell its loops apart.
-    public func loopNote(of number: Int) -> String {
+    /// None where the notation does not tell its loops apart.
+    public func loopNote(of number: Int) -> String? {
         let notes = (try? get(attribute: Attributes.Group.loopNotes)) ?? []
-        return notes.indices.contains(number - 1) ? notes[number - 1] : ""
+        return notes.indices.contains(number - 1) ? notes[number - 1] : nil
     }
 
     private func isOnLoop(_ edge: Edge.Id) -> Bool {

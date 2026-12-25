@@ -48,7 +48,7 @@ extension Review {
     }
 
     private static func line(for hunch: Hunch) -> String {
-        let text = hunch.text.map { "\(hunch.state.value): \($0)" } ?? "\(hunch.state.value), without saying what"
+        let text = hunch.text.map { "\(hunch.state.rawValue): \($0)" } ?? "\(hunch.state.rawValue), without saying what"
         return text + (hunch.answer.map { " — because: \($0)" } ?? "")
     }
 }

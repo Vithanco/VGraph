@@ -11,7 +11,8 @@ struct RootCauses {
     let undesirableEffects: Int
     let causes: [(cause: Node, effects: Int)]
     let selfSustaining: [(loop: Loop, effects: Int)]
-    let dependent: [Loop]
+    private let tree: CausalTree
+    private let lasting: Set<Node>
 
     var most: Int { max(causes.map { $0.effects }.max() ?? 0, selfSustaining.map { $0.effects }.max() ?? 0) }
 
@@ -31,8 +32,11 @@ struct RootCauses {
             let feeding = reach.filter { !$0.nodes.isDisjoint(with: unit) }.map { $0.cause }
             return (Loop(nodes: unit, causes: feeding), undesirable.intersection(reached).count)
         }
-        dependent = tree.dependentLoops(lasting: lasting)
+        self.tree = tree
+        self.lasting = lasting
     }
+
+    func dependentLoops() -> [Loop] { tree.dependentLoops(lasting: lasting) }
 }
 
 /// Every node taken as true, and what still is when some are taken away.
@@ -77,13 +81,7 @@ struct CausalTree {
 
     /// `start` and all it leads to; a node of `border` is reached, but not passed.
     func reach(from start: [Node], upTo border: Set<Node>) -> Set<Node> {
-        var reached = Set(start)
-        var pending = start
-        while let node = pending.popLast() {
-            guard !border.contains(node) else { continue }
-            for effect in topology.outgoingTargets[node] ?? [] where reached.insert(effect).inserted { pending.append(effect) }
-        }
-        return reached
+        topology.reachable(from: start, past: { !border.contains($0) }).union(start)
     }
 
     /// The nodes on any loop that stays within `allowed`, one list for loops that share a node.
@@ -100,13 +98,11 @@ struct CausalTree {
 
     /// The shortest loop through each node that falls, unless one already listed holds it.
     func dependentLoops(lasting: Set<Node>) -> [RootCauses.Loop] {
-        let falling = loops(among: Set(nodes)).map { loop in loop.filter { !lasting.contains($0) } }
-        guard falling.contains(where: { !$0.isEmpty }) else { return [] }
+        let falling = loops(among: Set(nodes)).flatMap { $0 }.filter { !lasting.contains($0) }
+        guard !falling.isEmpty else { return [] }
         let without = rootCauses.map { (cause: $0, lasting: self.lasting(without: [$0])) }
-        let shortest = falling.flatMap { falling in
-            falling.reduce(into: [[Node]]()) { found, node in
-                if !found.contains(where: { $0.contains(node) }) { found.append(shortestLoop(through: node)) }
-            }
+        let shortest = falling.reduce(into: [[Node]]()) { found, node in
+            if !found.contains(where: { $0.contains(node) }) { found.append(shortestLoop(through: node)) }
         }
         return shortest.map { $0.filter { !junctors.contains($0) } }.uniqued().filter { !$0.isEmpty && !runs($0, within: lasting) }.map { loop in
             RootCauses.Loop(nodes: loop, causes: without.filter { !runs(loop, within: $0.lasting) }.map { $0.cause })
@@ -118,14 +114,7 @@ struct CausalTree {
         let passable = junctors.intersection(lasting)
         return lasting.isSuperset(of: loop)
             && zip(loop, loop[1...] + loop[..<1]).allSatisfy { cause, effect in
-                var pending = [cause]
-                var seen: Set<Node> = []
-                while let node = pending.popLast() {
-                    let next = topology.outgoingTargets[node] ?? []
-                    if next.contains(effect) { return true }
-                    pending.append(contentsOf: next.intersection(passable).filter { seen.insert($0).inserted })
-                }
-                return false
+                topology.reachable(from: [cause], past: { passable.contains($0) }).contains(effect)
             }
     }
 

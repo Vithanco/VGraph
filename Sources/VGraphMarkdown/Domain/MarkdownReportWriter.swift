@@ -5,17 +5,14 @@ public struct MarkdownReportWriter: ForWriteAReport {
 
     public func write(_ report: Report, pictures: [String]) -> String {
         var names = pictures[...]
-        let blocks = report.blocks.flatMap { Self.lines(of: $0, depth: 2, pictures: &names) }
-        return (["# \(MarkdownText.escaped(report.title))"] + blocks).joined(separator: "\n\n") + "\n"
+        return Self.lines(of: .section(report.title, report.blocks), depth: 1, pictures: &names).joined(separator: "\n\n") + "\n"
     }
 
     private static func lines(of block: Report.Block, depth: Int, pictures: inout ArraySlice<String>) -> [String] {
         switch block {
         case .section(let title, let blocks):
             let heading = String(repeating: "#", count: min(depth, 6)) + " " + MarkdownText.escaped(title)
-            var result = [heading]
-            for block in blocks { result += lines(of: block, depth: depth + 1, pictures: &pictures) }
-            return result
+            return [heading] + blocks.flatMap { lines(of: $0, depth: depth + 1, pictures: &pictures) }
         case .paragraph(let runs):
             return [MarkdownText.line(runs)]
         case .list(let entries):

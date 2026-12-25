@@ -133,16 +133,13 @@ public enum VSVGEdge {
                         style: VShapeStyle(stroke: strokeColor, strokeWidth: strokeWidth, strokeDashArray: strokeDashArray)))
 
                 let dir = (try? graph.get(edge: edge.id, attribute: Attributes.Edge.dir)) ?? .forward
-                let drawHead = (dir == .forward || dir == .both)
-                let drawTail = (dir == .back || dir == .both)
-
-                if drawHead, let arrowHead = layout.arrowHead, let end = layout.splinePoints.last {
+                if dir.pointsAtHead, let arrowHead = layout.arrowHead, let end = layout.splinePoints.last {
                     children.append(
                         renderShape(
                             arrowHead.shape, color: SVGThemeColor.edge(arrowHead.color, darkMode: darkMode),
                             anchoredAt: end))
                 }
-                if drawTail, let arrowTail = layout.arrowTail, let start = layout.splinePoints.first {
+                if dir.pointsAtTail, let arrowTail = layout.arrowTail, let start = layout.splinePoints.first {
                     children.append(
                         renderShape(
                             arrowTail.shape, color: SVGThemeColor.edge(arrowTail.color, darkMode: darkMode),

@@ -273,9 +273,8 @@ public struct DotExporter: ForExportAGraph {
             Attributes.Edge.tailLabel.id: Attributes.Edge.headLabel.id,
         ]
         let dir = (try? graph.get(edge: edge.id, attribute: Attributes.Edge.dir)) ?? .forward
-        let turned: Attributes.Edge.Direction = dir == .forward ? .back : dir == .back ? .forward : dir
         return attributes.filter { $0.0 != Attributes.Edge.dir.id }.map { (otherEnd[$0.0] ?? $0.0, $0.1) }
-            + [(Attributes.Edge.dir.id, turned.asString)]
+            + [(Attributes.Edge.dir.id, dir.reversed.asString)]
     }
 
     /// Graphviz starts a label right at its line and lets the line bend into it.

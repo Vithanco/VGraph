@@ -18,8 +18,11 @@ public struct BackLinkOverlayProvider: NotationOverlayProvider {
     }
 
     public func hoverStyleRules(graph: VGraph) -> String {
-        markedLinks(in: graph).map { edge, number in
-            let lit = Self.edges(ofLoop: number, in: graph)
+        let links = markedLinks(in: graph)
+        guard !links.isEmpty else { return "" }
+        let edgesOfLoop = Self.edgesByLoop(in: graph)
+        return links.map { edge, number in
+            let lit = edgesOfLoop[number] ?? []
             let id = Self.markerId(edge)
             return SVGBuilder.neighborGlowRule(
                 scope: "svg:has(#\(SVGBuilder.cssEscapeIdent(id)):hover) ",
@@ -44,6 +47,7 @@ public struct BackLinkOverlayProvider: NotationOverlayProvider {
     private func markers(in graph: VGraph) -> [LoopMarkerDrawing] {
         let links = markedLinks(in: graph)
         guard !links.isEmpty else { return [] }
+        let edgesOfLoop = Self.edgesByLoop(in: graph)
         var obstacles = SVGRenderQueries.collectNodeRects(graph: graph) + Self.labelRects(in: graph)
         return links.compactMap { edge, number in
             guard let layout = try? graph.get(edge: edge.id, attribute: Attributes.Edge.layoutData),
@@ -52,15 +56,14 @@ public struct BackLinkOverlayProvider: NotationOverlayProvider {
             obstacles.append(LoopMarkerDrawing.box(around: place.point))
             return LoopMarkerDrawing(
                 id: Self.markerId(edge), center: place.point,
-                clockwise: Self.turnsClockwise(from: place, around: number, in: graph), text: "\(number)",
+                clockwise: Self.turnsClockwise(from: place, around: edgesOfLoop[number] ?? [], in: graph), text: "\(number)",
                 note: Self.note(on: number, in: graph))
         }
     }
 
     private static func note(on number: Int, in graph: VGraph) -> String {
         let closing = "Loop \(number) is drawn as closing here"
-        let kind = graph.loopNote(of: number)
-        return kind.isEmpty ? closing : "\(closing). \(kind)"
+        return graph.loopNote(of: number).map { "\(closing). \($0)" } ?? closing
     }
 
     private static func labelRects(in graph: VGraph) -> [VRect] {
@@ -116,13 +119,15 @@ public struct BackLinkOverlayProvider: NotationOverlayProvider {
     }
 
     /// The rest of the loop lies to the right of the back link when it turns clockwise.
-    private static func turnsClockwise(from place: Place, around number: Int, in graph: VGraph) -> Bool {
-        let nodes = edges(ofLoop: number, in: graph).flatMap { [$0.from, $0.to] }.uniqued()
+    private static func turnsClockwise(from place: Place, around loop: [Edge], in graph: VGraph) -> Bool {
+        let nodes = loop.flatMap { [$0.from, $0.to] }.uniqued()
         let centres = nodes.compactMap { try? graph.get(node: $0, attribute: Attributes.Node.layoutedPos) }
         return centres.reduce(0.0) { $0 + place.offset(of: $1).y } >= 0
     }
 
-    private static func edges(ofLoop number: Int, in graph: VGraph) -> [Edge] {
-        graph.edges.filter { graph.loopNumbers(of: $0.id).contains(number) }
+    private static func edgesByLoop(in graph: VGraph) -> [Int: [Edge]] {
+        graph.edges.reduce(into: [:]) { result, edge in
+            for number in graph.loopNumbers(of: edge.id) { result[number, default: []].append(edge) }
+        }
     }
 }
