@@ -87,11 +87,13 @@ struct CausalTree {
     }
 
     /// The nodes on any loop that stays within `allowed`, one list for loops that share a node.
+    /// Junctors alone claim nothing, so a loop of them is none.
     func loops(among allowed: Set<Node>) -> [[Node]] {
         let effects = nodes.map { node in allowed.contains(node) ? targets(of: node, in: allowed).compactMap { position[$0] } : [] }
         let component = stronglyConnectedComponents(effects)
         return Dictionary(grouping: nodes.indices, by: { component[$0] }).values
             .filter { $0.count > 1 || effects[$0[0]].contains($0[0]) }
+            .filter { !$0.allSatisfy { junctors.contains(nodes[$0]) } }
             .sorted { $0[0] < $1[0] }
             .map { inLoopOrder(Set($0.map { nodes[$0] }), from: nodes[$0[0]]) }
     }
@@ -106,7 +108,7 @@ struct CausalTree {
                 if !found.contains(where: { $0.contains(node) }) { found.append(shortestLoop(through: node)) }
             }
         }
-        return shortest.map { $0.filter { !junctors.contains($0) } }.uniqued().filter { !runs($0, within: lasting) }.map { loop in
+        return shortest.map { $0.filter { !junctors.contains($0) } }.uniqued().filter { !$0.isEmpty && !runs($0, within: lasting) }.map { loop in
             RootCauses.Loop(nodes: loop, causes: without.filter { !runs(loop, within: $0.lasting) }.map { $0.cause })
         }
     }

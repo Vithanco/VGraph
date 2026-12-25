@@ -250,6 +250,31 @@ struct CoreProblemTests {
         #expect(!messages.contains { $0.message.hasPrefix("The loop") })
     }
 
+    @Test(
+        "A loop of nothing but junctors says nothing, so it is not reported",
+        arguments: [
+            "edge x -> u; edge x -> p; edge p -> q; edge q -> p;",
+            "edge x -> u; edge p -> q; edge q -> p; edge q -> u;",
+        ])
+    func aLoopOfJunctorsIsNotReported(edges: String) throws {
+        let messages = try report(
+            "node x: Changeable \"X\"; node u: UndesirableEffect \"U\"; node p: AndJunctor; node q: AndJunctor; " + edges)
+        #expect(messages.filter { $0.message.contains("loop") }.isEmpty)
+        #expect(messages.contains(candidate("x", "X", 1, of: 1)))
+    }
+
+    @Test("A loop of junctors inside a larger loop leaves only the larger one to report")
+    func aLoopOfJunctorsInsideALargerOne() throws {
+        let messages = try report(
+            """
+            node x: Changeable "X"; node p: AndJunctor; node q: AndJunctor;
+            node a: IntermediateEffect "A"; node b: UndesirableEffect "B";
+            edge x -> p; edge p -> q; edge q -> p; edge b -> p; edge q -> a; edge a -> b;
+            """)
+        #expect(
+            messages.filter { $0.message.contains("loop") } == [about("The loop through \"A\", \"B\" stops without \"X\"")])
+    }
+
     @Test("A loop gets no credit for what lies beyond another that would go on without it")
     func aLoopIntoALoopFeedsIt() throws {
         let messages = try report(
