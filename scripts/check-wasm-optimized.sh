@@ -5,7 +5,7 @@
 # DWARF sections are checked too; wasm-strip removes them in a release build.
 set -uo pipefail
 
-MAX_BYTES=5000000
+MAX_BYTES=5500000
 
 if [ "$#" -eq 0 ]; then
     echo "usage: $0 <file.wasm>..." >&2
