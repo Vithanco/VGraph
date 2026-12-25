@@ -11,7 +11,7 @@ struct VGraphCLI: ParsableCommand {
         abstract: "Convert a VGL model to DOT, SVG, or VGL.",
         discussion: "Reads a VGL model from --input <file> or stdin. Writes result to --output <file> or stdout.",
         version: EngineVersion.current,
-        subcommands: [Dot.self, Svg.self, Vgl.self, Debug.self, Describe.self, Review.self]
+        subcommands: [Dot.self, Svg.self, Vgl.self, Debug.self, Describe.self, WriteReport.self]
     )
 }
 
@@ -189,20 +189,46 @@ struct Describe: ParsableCommand {
     }
 }
 
-struct Review: ParsableCommand {
+extension Report.Kind {
+    fileprivate var summary: String {
+        switch self {
+        case .review: return "the reservations of a \(NotationRegistry.reviewableNames), and what still needs a look"
+        case .findings: return "what the quality checks found, each problem with a picture of the nodes around it"
+        }
+    }
+}
+
+struct WriteReport: ParsableCommand {
+    private static let names = Report.Kind.allCases.map(\.rawValue)
+
     static let configuration = CommandConfiguration(
-        abstract: "Print the review report of a \(NotationRegistry.reviewableNames) as Markdown: its reservations and what still needs a look"
+        commandName: "report",
+        abstract: "Write a report on a VGL model as Markdown",
+        discussion: """
+            \(Report.Kind.allCases.map { "\($0.rawValue): \($0.summary)." }.joined(separator: "\n"))
+
+            With --output report.md, the pictures are saved beside it as report-1.svg, report-2.svg and so on. \
+            Without it, only the text is printed.
+            """
     )
+
+    @Argument(help: "The report: \(names.joined(separator: " or "))")
+    var name: String
 
     @OptionGroup var io: IOOptions
 
     func run() throws {
         let graph = try io.readInput()
-        guard let report = try reportingErrors({ try VGraphCLIApp().reviewReport(graph) }) else {
-            FileHandle.standardError.write(Data("Error: only a \(NotationRegistry.reviewableNames) can be reviewed so far\n".utf8))
-            throw ExitCode.failure
+        try reportingErrors {
+            guard let output = io.output else { return try io.writeOutput(VGraphCLIApp().report(name, of: graph).text) }
+            let file = URL(fileURLWithPath: output)
+            let stem = file.deletingPathExtension().lastPathComponent
+            let written = try VGraphCLIApp().report(name, of: graph) { "\(stem)-\($0).svg" }
+            for picture in written.pictures {
+                try write(picture.rendered, to: file.deletingLastPathComponent().appendingPathComponent(picture.name).path)
+            }
+            try io.writeOutput(written.text)
         }
-        try reportingErrors { try io.writeOutput(report) }
     }
 }
 

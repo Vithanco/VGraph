@@ -112,10 +112,14 @@ describe('views', () => {
     ]);
   });
 
-  test('reviewReport lists what is open, and says so where there is nothing to review', () => {
+  test('report returns the text with its pictures, or an error', () => {
     const crt = 'vgraph t: CRT "T" { node a: Changeable "A" [clarity: (open "Which A?")]; }';
-    expect(api.reviewReport(crt)).toContain('- Clarity\n  - open: Which A?');
-    expect(api.reviewReport(fixtures.ConceptMap)).toMatch(/^Error/);
+    expect(JSON.parse(api.report('review', crt)).text).toContain('- Clarity\n  - open: Which A?');
+    const findings = JSON.parse(api.report('findings', 'vgraph t: IBIS "T" { node q: Question "Q"; }'));
+    expect(findings.pictures[0].svg).toMatch(/^<svg /);
+    expect(findings.text).toContain(`](<${findings.pictures[0].name}>)`);
+    expect(JSON.parse(api.report('review', fixtures.ConceptMap)).error).toContain('can be reviewed');
+    expect(JSON.parse(api.report('a "b"', crt)).error).toContain('no report \'a "b"\'');
   });
 
   test('listViews is empty for a document without views', () => {

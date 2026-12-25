@@ -151,21 +151,14 @@ public func _vgraph_bjs_release_swift_closure(_ pointer: UnsafeMutableRawPointer
 /// An empty `view` is the default view: the model, shown even in a document
 /// that declares views. An unknown name returns the error listing them.
 @JS public func renderGraphWithQuality(graph: String, view: String) -> String {
-    let app = VGraphWasmApp()
-    do {
-        return try app.renderGraphJSON(graph, view: view.isEmpty ? nil : view)
-    } catch let error {
-        return "{\"error\":\"\(error)\"}"
+    VGraphWasmApp().jsonOrError { app throws(VError) in
+        try app.renderGraphJSON(graph, view: view.isEmpty ? nil : view)
     }
 }
 
 /// `[{"name": …, "label": …}]` in document order; `[]` for a document without views.
 @JS public func listViews(graph: String) -> String {
-    do {
-        return try VGraphWasmApp().listViewsJSON(graph)
-    } catch let error {
-        return "{\"error\":\"\(error)\"}"
-    }
+    VGraphWasmApp().jsonOrError { app throws(VError) in try app.listViewsJSON(graph) }
 }
 
 /// A notation's self-describing Markdown, or `Error: …`.
@@ -179,13 +172,10 @@ public func _vgraph_bjs_release_swift_closure(_ pointer: UnsafeMutableRawPointer
         ?? "Error: notation '\(notation)' has no self-description content yet."
 }
 
-/// The review report of a CRT, FRT or TRT as Markdown, or `Error: …`.
-@JS public func reviewReport(graph: String) -> String {
-    do {
-        return try VGraphWasmApp().reviewReport(graph) ?? "Error: only a \(NotationRegistry.reviewableNames) can be reviewed so far."
-    } catch let error {
-        return "Error: \(error)"
-    }
+/// `{"text": …, "pictures": [{name, svg}]}` for the report called `name`
+/// (`review`, `findings`), or `{"error": …}`.
+@JS public func report(name: String, graph: String) -> String {
+    VGraphWasmApp().jsonOrError { app throws(VError) in try app.reportJSON(name, of: graph) }
 }
 
 @JS public func engineVersion() -> String {

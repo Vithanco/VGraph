@@ -58,10 +58,10 @@ public struct VGraphApplication<Ports: AppPorts> {
         GenericQualityChecks.all.map { StatedRule(rule: $0.rule, check: $0.name, counterexample: nil) }
     }
 
-    /// The [[Review report]] as Markdown, or `nil` in a notation that has no sentences to review.
-    public func reviewReport(_ input: String) throws(VError) -> String? {
-        guard let review = Review(of: try parseGraph(input)) else { return nil }
-        return try write(review.report).text
+    /// `name` is one of `Report.Kind`.
+    public func report(_ name: String, of input: String, pictureName: ((Int) -> String)? = nil) throws(VError) -> WrittenReport {
+        let kind = try Report.Kind(named: name)
+        return try write(try parseGraph(input).report(kind, figures: pictureName != nil), pictureName: pictureName)
     }
 
     /// Render targets only — `VGLExporter` refuses the transformed graph this produces.
@@ -170,6 +170,15 @@ public struct VGraphApplication<Ports: AppPorts> {
             return "{\"name\":\"\(escapeJSON(view.name))\"\(label)}"
         }
         return "[\(entries.joined(separator: ","))]"
+    }
+
+    /// The JSON `body` makes, or `{"error": "…"}`.
+    public func jsonOrError(_ body: (Self) throws(VError) -> String) -> String {
+        do {
+            return try body(self)
+        } catch {
+            return "{\"error\":\"\(escapeJSON("\(error)"))\"}"
+        }
     }
 
     /// Internal, not private: `renderGraphJSON` in `Composition/` builds JSON too.

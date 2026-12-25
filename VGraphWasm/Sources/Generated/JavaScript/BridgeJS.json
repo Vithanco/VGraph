@@ -372,15 +372,24 @@
         }
       },
       {
-        "abiName" : "bjs_reviewReport",
-        "documentation" : "The review report of a CRT, FRT or TRT as Markdown, or `Error: …`.",
+        "abiName" : "bjs_report",
+        "documentation" : "`{\"text\": …, \"pictures\": [{name, svg}]}` for the report called `name`\n(`review`, `findings`), or `{\"error\": …}`.",
         "effects" : {
           "isAsync" : false,
           "isStatic" : false,
           "isThrows" : false
         },
-        "name" : "reviewReport",
+        "name" : "report",
         "parameters" : [
+          {
+            "label" : "name",
+            "name" : "name",
+            "type" : {
+              "string" : {
+
+              }
+            }
+          },
           {
             "label" : "graph",
             "name" : "graph",

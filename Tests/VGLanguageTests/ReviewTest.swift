@@ -157,7 +157,7 @@ struct ReviewTest {
 
             """#
         let app = VGraphApplication(ports: ParseOnlyPorts(logger: NoOpLogger()))
-        #expect(try app.reviewReport(source) == expected)
+        #expect(try app.report("review", of: source).text == expected)
     }
 
     @Test("Three notations can be reviewed, the others not yet")
