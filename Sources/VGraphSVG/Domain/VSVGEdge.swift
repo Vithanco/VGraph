@@ -132,9 +132,9 @@ public enum VSVGEdge {
                         d: svgPath,
                         style: VShapeStyle(stroke: strokeColor, strokeWidth: strokeWidth, strokeDashArray: strokeDashArray)))
 
-                let dir = (try? graph.get(edge: edge.id, attribute: Attributes.Edge.dir))?.lowercased() ?? "forward"
-                let drawHead = (dir == "forward" || dir == "both")
-                let drawTail = (dir == "back" || dir == "both")
+                let dir = (try? graph.get(edge: edge.id, attribute: Attributes.Edge.dir)) ?? .forward
+                let drawHead = (dir == .forward || dir == .both)
+                let drawTail = (dir == .back || dir == .both)
 
                 if drawHead, let arrowHead = layout.arrowHead, let end = layout.splinePoints.last {
                     children.append(

@@ -169,6 +169,16 @@ struct ReflectionContractTests_EnumAttributeType_AliasOverride {
             #expect(e.c.asString == e.asString, "Edge.StyleType.\(e.c).asString")
         }
     }
+
+    @Test func edgeDirection_cases() {
+        let cases: [(c: Attributes.Edge.Direction, value: String)] = [
+            (.forward, "forward"), (.back, "back"), (.both, "both"), (.none, "none"),
+        ]
+        #expect(cases.count == Attributes.Edge.Direction.allCases.count)
+        for e in cases {
+            #expect([e.c.value, e.c.readableName, e.c.alias, e.c.asString].allSatisfy { $0 == e.value }, "Edge.Direction.\(e.value)")
+        }
+    }
 }
 
 @Suite("Reflection contract — Associated-value enums")

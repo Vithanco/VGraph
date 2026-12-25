@@ -486,11 +486,16 @@ public struct VGLExporter: ForExportAGraph {
     private func reconstructEdgeTypeSpec(edgeType: EdgeType, graph: VGraph, base: Base?) -> String? {
         let isInBase = base?.has(edgeType: edgeType.id) ?? false
         let key = ItemKey(edgeType.id)
+        let written = (try? graph.attributes(in: .vnotation, of: key)) ?? [:]
         var attrs: [(key: String, value: String)] = []
 
         func append<T: AttributeType>(
             _ key: String, _ definition: TypedAttributeDefinition<T>, spelled: (T) -> String = { $0.asString }
         ) {
+            if let badlyTyped = written[definition.id], !definition.asDefinition.accepts(badlyTyped) {
+                attrs.append((key, badlyTyped))
+                return
+            }
             let value = (try? graph.get(edgeType: edgeType.id, attribute: definition)) ?? definition.defaultValue
             let reference = (isInBase ? base?.value(definition, of: ItemKey(edgeType.id)) : nil) ?? definition.defaultValue
             if value != reference { attrs.append((key, spelled(value))) }

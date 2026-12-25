@@ -56,12 +56,12 @@ struct ConceptMapArrowRoutingTests {
 
             // The ConceptMap edge types set dir=back for Concept→Relation and
             // dir=forward for Relation→Concept. dir is inherited from edgeType.
-            let dir = (try? graph.get(edge: edge.id, attribute: Attributes.Edge.dir)) ?? "forward"
+            let dir = (try? graph.get(edge: edge.id, attribute: Attributes.Edge.dir)) ?? .forward
 
-            switch dir.lowercased() {
-            case "back":
+            switch dir {
+            case .back:
                 #expect(layout.arrowTail != nil, "edge \(edge.id) is dir=back but has no arrowTail")
-            case "forward":
+            case .forward:
                 #expect(layout.arrowHead != nil, "edge \(edge.id) is dir=forward but has no arrowHead")
             default:
                 break

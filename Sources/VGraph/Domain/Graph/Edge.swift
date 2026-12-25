@@ -126,6 +126,26 @@ extension Attributes {
             public static let typeName: String = "StyleType"
         }
 
+        public enum Direction: EnumAttributeType {
+            case forward
+            case back
+            case both
+            case none
+
+            public var value: String {
+                switch self {
+                case .forward: return "forward"
+                case .back: return "back"
+                case .both: return "both"
+                case .none: return "none"
+                }
+            }
+
+            public var readableName: String { value }
+
+            public static let typeName: String = "EdgeDirection"
+        }
+
         public static let label = TypedAttributeDefinition<String>(
             id: "edge.label",
             name: "Label on Edge",
@@ -237,11 +257,11 @@ extension Attributes {
             target: .edge
         )
 
-        public static let dir = TypedAttributeDefinition<String>(
+        public static let dir = TypedAttributeDefinition<Direction>(
             id: "edge.dir",
             name: "Dir",
             description: "The direction of the edge",
-            defaultValue: "forward",
+            defaultValue: .forward,
             target: .edge
         )
 

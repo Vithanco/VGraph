@@ -297,7 +297,7 @@ public struct DynamicNotation {
                 }
                 result.append(Attributes.Edge.penwidth(penwidth))
             case "constraint": result.append(Attributes.Edge.constraint(value.lowercased() == "true"))
-            case "dir": result.append(Attributes.Edge.dir(value))
+            case "dir": result.append(Attributes.Edge.dir.asDefinition.attribute(fromString: value))
             case "headLabel": result.append(Attributes.Edge.headLabel(value))
             case "tailLabel": result.append(Attributes.Edge.tailLabel(value))
             case "len": result.append(Attributes.Edge.len(value))

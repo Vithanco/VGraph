@@ -16,6 +16,7 @@ What changes for people who draw with VGraph or build on it. Versions up to
 - For Swift: a `Report` holds headings, text, lists, tables and figures made from a diagram, and `VGraphApplication.write` turns it into Markdown with its pictures. A wiring of your own (`AppPorts`) now needs a `reportWriter`, such as `MarkdownReportWriter` from the new `VGraphMarkdown` library.
 - CRT, FRT and TRT show their loops: the link that closes a loop is a thick, dashed, purple back link with a numbered marker, the rest of the loop is tinted, and hovering the marker lights the loop. The back link no longer pulls an effect down to the bottom of the tree. `loopMarkers: none` turns the markers and the tint off.
 - In the editor, right-clicking a link on a loop in one of these trees offers **Make this the back link**, which decides where the loop is drawn as closing, and **Let Vithanco choose the back link** to undo that choice. In VGL it is `backLink: true` on the edge. Versions before this one cannot open such a file.
+- An edge whose `dir` is not `forward`, `back`, `both` or `none`, such as `dir: Back`, is reported and drawn with its usual arrowhead, instead of losing it without a word. For Swift: `Attributes.Edge.dir` holds an `Attributes.Edge.Direction`.
 
 ## 1.4.1
 
