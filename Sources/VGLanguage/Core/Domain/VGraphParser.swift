@@ -19,10 +19,12 @@ public class VGraphParser<Logger: ForLogMessages>: ForParseAGraph, ForHighlightV
     }
 
     public func parse(source: String) throws(VError) -> VGraph {
+        try build(try parseToAST(source))
+    }
+
+    private func build(_ ast: ASTNode) throws(VError) -> VGraph {
         // Reset per-parse state so vnotation declarations don't leak between calls.
         dynamicNotations = [:]
-
-        let ast = try parseToAST(source)
         return try convert(from: ast, to: VGraph())
     }
 
@@ -134,25 +136,13 @@ public class VGraphParser<Logger: ForLogMessages>: ForParseAGraph, ForHighlightV
 
         case .attribute(id: let key, let value):
             if let currentNode = stack.currentNode {
-                let resolvedKey = OlderVGLSpellings.current(key, in: .attribute(.node))
-                guard let def = result.find(attributeByName: resolvedKey, for: .node) else {
-                    throw VError.attributeNotFound(Attribute.Id(rawValue: key))
-                }
-                try refuseComputed(def, named: key)
-                result = try result.setting(node: currentNode, attribute: def.attribute(fromString: stored(value, for: def)))
+                result = try result.setting(node: currentNode, attribute: authored(key, value, among: [.node], in: result))
             } else if let currentEdge = stack.currentEdge {
-                let resolvedKey = OlderVGLSpellings.current(key, in: .attribute(.edge))
-                guard let def = result.find(attributeByName: resolvedKey, for: .edge) else {
-                    throw VError.attributeNotFound(Attribute.Id(rawValue: key))
-                }
-                try refuseComputed(def, named: key)
-                result = try result.setting(edge: currentEdge, attribute: def.attribute(fromString: stored(value, for: def)))
+                result = try result.setting(edge: currentEdge, attribute: authored(key, value, among: [.edge], in: result))
             } else if let currentGroup = stack.currentGroup {
-                guard let def = attribute(named: key, among: result.attributeTargets(of: currentGroup), in: result) else {
-                    throw VError.attributeNotFound(Attribute.Id(rawValue: key))
-                }
-                try refuseComputed(def, named: key)
-                result = try result.setting(group: currentGroup, attribute: def.attribute(fromString: stored(value, for: def)))
+                result = try result.setting(
+                    group: currentGroup,
+                    attribute: authored(key, value, among: result.attributeTargets(of: currentGroup), in: result))
             }
 
         case .edge(let fromId, let toId, let type, let label, let attributes, let comments):
@@ -180,10 +170,8 @@ public class VGraphParser<Logger: ForLogMessages>: ForParseAGraph, ForHighlightV
                     // User should specify which edge type explicitly
                     let typeIds = allPossibleEdgeTypes.map { $0.id.description }.joined(separator: ", ")
                     logger.warn("[Parser] ⚠️ Multiple edge types found (\(allPossibleEdgeTypes.count)): \(typeIds)")
-                    edgeType = nil
                 } else {
                     logger.warn("[Parser] ⚠️ No edge type found for \(fromNodeType) -> \(toNodeType)")
-                    edgeType = nil
                 }
             }
 
@@ -229,17 +217,8 @@ public class VGraphParser<Logger: ForLogMessages>: ForParseAGraph, ForHighlightV
             // vnotationDecl nodes are consumed at the .file level; reaching here is a no-op.
             break
 
-        case .metagraph(let notationName, let label):
-            result = try buildMetagraph(
-                notationName: notationName,
-                label: label,
-                graph: result,
-                stack: stack
-            )
-
-        case .metadescription(let notationName, let label):
-            // The same diagram as `metagraph`. The document that describes the
-            // notation is not part of the graph: `describeNotation` renders it.
+        case .metagraph(let notationName, let label), .metadescription(let notationName, let label):
+            // The document a metadescription asks for is not part of the graph: `describeNotation` renders it.
             result = try buildMetagraph(
                 notationName: notationName,
                 label: label,
@@ -398,6 +377,16 @@ public class VGraphParser<Logger: ForLogMessages>: ForParseAGraph, ForHighlightV
         graph.find(attributeAmong: targets.map { (name: OlderVGLSpellings.current(key, in: .attribute($0)), target: $0) })
     }
 
+    private func authored(
+        _ key: String, _ value: String, among targets: [AttributeTarget], in graph: VGraph
+    ) throws(VError) -> Attribute {
+        guard let definition = attribute(named: key, among: targets, in: graph) else {
+            throw VError.attributeNotFound(Attribute.Id(rawValue: key))
+        }
+        try refuseComputed(definition, named: key)
+        return definition.attribute(fromString: stored(value, for: definition))
+    }
+
     /// Only comments need adjusting — `[comment: "hello"]` is a legal way to
     /// write one, and the stored form is always marked VGL.
     private func stored(_ value: String, for def: AttributeDefinition) -> String {
@@ -426,10 +415,8 @@ public class VGraphParser<Logger: ForLogMessages>: ForParseAGraph, ForHighlightV
         result = resolved
 
         // Add one node per registered NodeType (skip synthetic unknown types).
-        // Node IDs are prefixed with `_meta_` so they don't collide with NodeType IDs
-        // in the shared attribute keyspace (VError.idCollision would otherwise fire).
         for nt in result.nodeTypes where !nt.id.hasPrefix(NodeType.unknownPrefix) {
-            let node = Node(rawValue: "_meta_\(nt.id)")
+            let node = Node.standing(for: nt)
             result = try result.adding(node: node, type: nt, group: stack.currentGroup)
             result = try result.setting(node: node, attribute: Attributes.Node.label.attribute(fromString: nt.id))
         }
@@ -437,8 +424,8 @@ public class VGraphParser<Logger: ForLogMessages>: ForParseAGraph, ForHighlightV
         for et in result.edgeTypes where !et.isUnknown {
             let edge = Edge(
                 id: Edge.Id(rawValue: nextEdgeId(in: result)),
-                from: Node(rawValue: "_meta_\(et.from.id)"),
-                to: Node(rawValue: "_meta_\(et.to.id)"))
+                from: .standing(for: et.from),
+                to: .standing(for: et.to))
             result = try result.adding(edge: edge, edgeType: et)
         }
 
@@ -450,8 +437,8 @@ public class VGraphParser<Logger: ForLogMessages>: ForParseAGraph, ForHighlightV
                     string: "detailedBy__\(nt.id)__\(detailType.id)", from: nt.id, to: detailType.id)
                 let edge = Edge(
                     id: Edge.Id(rawValue: nextEdgeId(in: result)),
-                    from: Node(rawValue: "_meta_\(nt.id)"),
-                    to: Node(rawValue: "_meta_\(detailType.id)"))
+                    from: .standing(for: nt),
+                    to: .standing(for: detailType))
                 result = try result.adding(edgeType: detailedBy).adding(edge: edge, edgeType: detailedBy)
                 result = try result.setting(edge: edge.id, attribute: Attributes.Edge.label("detailed by"))
                 result = try result.setting(edge: edge.id, attribute: Attributes.Edge.style(.dashed))
@@ -596,10 +583,12 @@ public class VGraphParser<Logger: ForLogMessages>: ForParseAGraph, ForHighlightV
     /// a `report` is given) its locatable errors/warnings overlaid as tooltip
     /// markers. On a syntax error, colors lexically and marks the offending token.
     public func semanticHighlightHTML(source: String, report: QualityReport? = nil) -> String {
-        let tokens = Lexer(source: source).scanTokens()
-        let parser = Parser(tokens: tokens)
+        let lexer = Lexer(source: source)
+        let tokens = lexer.scanTokens()
+        let parser = Parser(tokens: tokens, comments: lexer.comments)
+        let ast: ASTNode
         do {
-            _ = try parser.parse()
+            ast = try parser.parse()
         } catch {
             // Drop the lexical span on the offending token so the marker wins.
             var spans = classifyLexical(tokens: tokens, notationNames: highlightNotationNames)
@@ -617,14 +606,11 @@ public class VGraphParser<Logger: ForLogMessages>: ForParseAGraph, ForHighlightV
         var validIconNames: Set<String>? = nil
         var knownNodeIds: Set<String>? = nil
         var knownGroupIds: Set<String>? = nil
-        if let graph = try? parse(source: source) {
+        if let graph = try? build(ast) {
             knownNodeIds = Set(graph.nodes.map { $0.id })
             knownGroupIds = Set(graph.groups.map { $0.id.id })
-            // What the document declared plus what VGraph ships — the same two
-            // sources `graph.artwork(forIcon:)` reads, in the same order.
-            var iconNames = Set(BuiltinIcons.names)
-            for name in graph.declaredIcons.keys { iconNames.insert(name) }
-            validIconNames = iconNames
+            // The same two sources `graph.artwork(forIcon:)` reads.
+            validIconNames = Set(BuiltinIcons.names).union(graph.declaredIcons.keys)
             validNodeTypeNames = Set(
                 graph.nodeTypes
                     .map { $0.id }

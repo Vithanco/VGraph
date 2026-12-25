@@ -1,4 +1,3 @@
-/// What a [[Reservation]] can be about.
 public enum ReviewSubject: Hashable, Sendable {
     case box(Node)
     case logicalEdge(LogicalEdge)
@@ -13,7 +12,6 @@ public enum ReviewSubject: Hashable, Sendable {
 
 public enum ReviewState: Hashable, Sendable {
     case never
-    /// Reviewed, but the wording or the causes are no longer what was looked at.
     case outdated
     case current
 }
@@ -22,7 +20,6 @@ public enum ReviewState: Hashable, Sendable {
 public struct Review: Sendable {
     public struct Item: Sendable {
         public let subject: ReviewSubject
-        /// The logical edge's sentence, or the box's text in quotes.
         public let name: String
         public let reservations: [(category: String, hunches: [Hunch])]
         public let lastReviewed: ReviewedWording
@@ -35,15 +32,13 @@ public struct Review: Sendable {
     }
 
     public let title: String
-    /// Boxes first, then logical edges, each in declaration order.
     public let items: [Item]
 
     /// Nil in a notation whose logical edges have no sentence yet (Vithanco/VGraph#170).
     public init?(of graph: VGraph) {
-        guard Notations.compiledEntry(of: graph)?.sentenceForm != nil else { return nil }
-        let spoken = graph.logicalEdges.compactMap { edge in graph.sentence(of: edge).map { (edge: edge, sentence: $0) } }
-        let causes = Dictionary(grouping: spoken.map { $0.edge }) { $0.result }
-        let boxes = graph.inDeclarationOrder(graph.nodes).filter { graph.connective(of: $0) == .none && !graph.isAnnotation($0) }
+        guard let (boxes, logicalEdges) = Self.boxesAndLogicalEdges(of: graph) else { return nil }
+        let spoken = logicalEdges.compactMap { edge in graph.sentence(of: edge).map { (edge: edge, sentence: $0) } }
+        let causes = Dictionary(grouping: logicalEdges) { $0.result }
 
         title = (try? graph.get(attribute: Attributes.Group.label)) ?? ""
         items =
@@ -61,6 +56,19 @@ public struct Review: Sendable {
                     lastReviewed: (try? graph.get(logicalEdge: edge, attribute: Attributes.Edge.reviewed)) ?? .never,
                     today: ReviewedWording(of: edge, in: graph))
             }
+    }
+
+    /// For the quality check on misplaced reservations, which needs none of them read.
+    static func subjects(of graph: VGraph) -> [ReviewSubject]? {
+        boxesAndLogicalEdges(of: graph).map { boxes, logicalEdges in
+            boxes.map { .box($0) } + logicalEdges.map { .logicalEdge($0) }
+        }
+    }
+
+    private static func boxesAndLogicalEdges(of graph: VGraph) -> ([Node], [LogicalEdge])? {
+        guard Notations.compiledEntry(of: graph)?.sentenceForm != nil else { return nil }
+        let boxes = graph.inDeclarationOrder(graph.nodes).filter { !graph.isJunctor($0) && !graph.isAnnotation($0) }
+        return (boxes, graph.logicalEdges.filter { graph.canBeSpoken($0) })
     }
 
     private static func reservations(

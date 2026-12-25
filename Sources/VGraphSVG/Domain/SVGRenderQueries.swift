@@ -73,7 +73,7 @@ enum SVGRenderQueries {
     static func nodeRect(_ node: Node, in graph: VGraph) -> VRect? {
         guard let pos = try? graph.get(node: node, attribute: Attributes.Node.layoutedPos) else { return nil }
         let size: VSize = (try? graph.get(node: node, attribute: Attributes.Node.layoutedSize)) ?? .zero
-        return VRect(x: pos.x - size.width / 2, y: pos.y - size.height / 2, width: size.width, height: size.height)
+        return VRect(center: pos, size: size)
     }
 
     /// Each group's border as four strips, one per side, so the watermark may sit
@@ -113,9 +113,7 @@ enum SVGRenderQueries {
             let labelSize = try? graph.get(group: root, attribute: Attributes.Group.labelLayoutedSize),
             labelSize != VSize.zero
         else { return nil }
-        return VRect(
-            x: labelPos.x - labelSize.width / 2, y: labelPos.y - labelSize.height / 2,
-            width: labelSize.width, height: labelSize.height)
+        return VRect(center: labelPos, size: labelSize)
     }
 
     /// `nil` when the overlay filtered nothing out, which lets the caller take
@@ -145,7 +143,10 @@ enum SVGRenderQueries {
             logger.warn("[EdgeRenderer] Invalid B-spline point count: \(points.count), expected 3n+1")
             return ""
         }
+        return bezierPath(points)
+    }
 
+    static func bezierPath(_ points: [VPoint]) -> String {
         var svgPath = "M \(points[0].x) \(points[0].y)"
         var i = 1
         while i + 2 < points.count {

@@ -1,10 +1,8 @@
-/// What a [[Logical edge]] joins to its result, junctors included.
 public indirect enum LogicalOperand: Hashable, Sendable {
     case box(Node)
     case all([LogicalOperand])
     case any([LogicalOperand])
 
-    /// Every box in it, in the order written.
     public var boxes: [Node] {
         switch self {
         case .box(let node): return [node]
@@ -19,14 +17,11 @@ public struct LogicalEdge: Hashable, Sendable {
     public let edge: Edge.Id
     public let operand: LogicalOperand
     public let result: Node
-    /// In the order met, walking away from the result.
     public let junctors: [Node]
-    /// Every drawn edge it is made of, `edge` first.
     public let parts: [Edge.Id]
 }
 
 extension VGraph {
-    /// In declaration order. An edge into a junctor makes none of its own.
     public var logicalEdges: [LogicalEdge] {
         let reading = LogicalReading(self)
         return reading.edges.filter { reading.connective(of: reading.result(of: $0)) == .none }.map { reading.logicalEdge(at: $0) }
@@ -45,6 +40,8 @@ extension VGraph {
         guard let type = try? nodeType(for: node) else { return .none }
         return (try? get(nodeType: type, attribute: Attributes.Node.connective)) ?? .none
     }
+
+    func isJunctor(_ node: Node) -> Bool { connective(of: node) != .none }
 }
 
 extension VGraph {
@@ -60,7 +57,6 @@ extension VGraph {
         try setting(edge: logicalEdge.edge, attribute: attribute)
     }
 
-    /// What is set on it, without what its edge type provides.
     public func ownAttributes(logicalEdge: LogicalEdge) -> AttributeContainer {
         ownAttributes(edge: logicalEdge.edge)
     }
@@ -72,22 +68,22 @@ extension VGraph {
 
 private struct LogicalReading {
     let edges: [Edge]
-    private let resultEnd: ResultEnd
+    private let resultEnd: VEdgeEnd
     private let connectives: [Node: Connective]
     private let edgesByResult: [Node: [Edge]]
 
     init(_ graph: VGraph) {
-        let resultEnd = graph.resultEnd
+        let resultEnd = graph.resultEnd.edgeEnd
         self.resultEnd = resultEnd
         // A derived edge is drawing, not the model.
         edges = graph.inDeclarationOrder(graph.edges.filter { (try? graph.edgeType(for: $0))?.isDerived != true })
         connectives = Dictionary(graph.nodes.map { ($0, graph.connective(of: $0)) }, uniquingKeysWith: { first, _ in first })
-        edgesByResult = Dictionary(grouping: edges) { resultEnd == .head ? $0.to : $0.from }
+        edgesByResult = Dictionary(grouping: edges) { $0.node(at: resultEnd) }
     }
 
-    func result(of edge: Edge) -> Node { resultEnd == .head ? edge.to : edge.from }
+    func result(of edge: Edge) -> Node { edge.node(at: resultEnd) }
 
-    private func condition(of edge: Edge) -> Node { resultEnd == .head ? edge.from : edge.to }
+    private func condition(of edge: Edge) -> Node { edge.node(at: resultEnd.opposite) }
 
     func connective(of node: Node) -> Connective { connectives[node] ?? .none }
 
@@ -95,7 +91,7 @@ private struct LogicalReading {
         let walk = operand(at: condition(of: edge), within: [])
         return LogicalEdge(
             edge: edge.id, operand: walk.operand, result: result(of: edge),
-            junctors: unique(walk.junctors), parts: unique([edge.id] + walk.parts))
+            junctors: walk.junctors.uniqued(), parts: ([edge.id] + walk.parts).uniqued())
     }
 
     /// `within` holds the junctors being read, so a ring of them ends.
@@ -112,10 +108,5 @@ private struct LogicalReading {
             [node] + read.flatMap { $0.junctors },
             inputs.map { $0.id } + read.flatMap { $0.parts }
         )
-    }
-
-    private func unique<Element: Hashable>(_ elements: [Element]) -> [Element] {
-        var seen = Set<Element>()
-        return elements.filter { seen.insert($0).inserted }
     }
 }

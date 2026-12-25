@@ -60,13 +60,7 @@ public enum VSVGGroup {
         ]
 
         if let labelText = drawnLabel(of: group, in: graph) {
-            let fontColor: VColor
-            if let gFontColor = try? graph.get(group: group, attribute: Attributes.Group.fontcolor) {
-                fontColor = SVGThemeColor.group(gFontColor, semantic: SemanticColor.groupText, darkMode: darkMode)
-            } else {
-                fontColor = SemanticColor.groupText.resolve(darkMode: darkMode)
-            }
-
+            let fontColor = SVGThemeColor.groupText(of: group, in: graph, darkMode: darkMode)
             content.append(
                 VSVGBuilder.text(
                     at: bounds.origin + inset, content: labelText,

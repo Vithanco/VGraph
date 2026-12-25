@@ -3,41 +3,16 @@ import VGraph
 public enum VSVGEdge {
 
     static func renderShape(_ shape: Shape, color: VColor) -> VSVGNode {
+        let style = VShapeStyle(fill: color, stroke: color, strokeWidth: 1)
         switch shape {
         case .circle(let center, let radius):
-            return VSVGBuilder.circle(
-                cx: center.x, cy: center.y, r: radius,
-                style: VShapeStyle(fill: color, stroke: color, strokeWidth: 1))
-
+            return VSVGBuilder.circle(cx: center.x, cy: center.y, r: radius, style: style)
         case .ellipse(let center, let radiusX, let radiusY):
-            return VSVGBuilder.ellipse(
-                cx: center.x, cy: center.y, rx: radiusX, ry: radiusY,
-                style: VShapeStyle(fill: color, stroke: color, strokeWidth: 1))
-
-        case .polygon(let points):
-            let polygonPoints = points.map { "\($0.x),\($0.y)" }.joined(separator: " ")
-            return VSVGBuilder.polygon(points: polygonPoints, style: VShapeStyle(fill: color, stroke: color, strokeWidth: 1))
-
-        case .spline(let controlPoints):
-            guard controlPoints.count >= 4 else {
-                let polygonPoints = controlPoints.map { "\($0.x),\($0.y)" }.joined(separator: " ")
-                return VSVGBuilder.polygon(
-                    points: polygonPoints, style: VShapeStyle(fill: color, stroke: color, strokeWidth: 1))
-            }
-
-            let start = controlPoints[0]
-            var pathData = "M \(start.x) \(start.y)"
-            var i = 1
-            while i + 2 < controlPoints.count {
-                let cp1 = controlPoints[i]
-                let cp2 = controlPoints[i + 1]
-                let end = controlPoints[i + 2]
-                pathData += " C \(cp1.x) \(cp1.y), \(cp2.x) \(cp2.y), \(end.x) \(end.y)"
-                i += 3
-            }
-            pathData += " Z"
-
-            return VSVGBuilder.path(d: pathData, style: VShapeStyle(fill: color, stroke: color, strokeWidth: 1))
+            return VSVGBuilder.ellipse(cx: center.x, cy: center.y, rx: radiusX, ry: radiusY, style: style)
+        case .spline(let controlPoints) where controlPoints.count >= 4:
+            return VSVGBuilder.path(d: SVGRenderQueries.bezierPath(controlPoints) + " Z", style: style)
+        case .polygon(let points), .spline(let points):
+            return VSVGBuilder.polygon(points: points.map { "\($0.x),\($0.y)" }.joined(separator: " "), style: style)
         }
     }
 
@@ -92,7 +67,7 @@ public enum VSVGEdge {
     static func renderEndHandle(
         graph: VGraph, edge: Edge, end: VEdgeEnd, at point: VPoint, color: VColor, darkMode: Bool
     ) -> VSVGNode {
-        let node = end == .from ? edge.from : edge.to
+        let node = edge.node(at: end)
         guard !graph.isFoldedStandIn(node) else { return .empty }
 
         return .element(

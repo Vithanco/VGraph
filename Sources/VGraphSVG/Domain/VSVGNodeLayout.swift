@@ -55,7 +55,7 @@ public enum VSVGNodeLayout {
             let bgPath = VSVGBuilder.path(d: path, style: VShapeStyle(fill: bgColor))
             let textY = bounds.origin.y + headerHeight / 2 + categoryFont.size * 0.35
             let text = VSVGBuilder.text(
-                x: bounds.origin.x + bounds.size.width / 2, y: textY, content: headerText, font: categoryFont,
+                x: bounds.midX, y: textY, content: headerText, font: categoryFont,
                 color: textColor)
             return .fragment([bgPath, text])
 
@@ -83,7 +83,7 @@ public enum VSVGNodeLayout {
         case .subtitleText(let text, let colorSem):
             let color = resolved(colorSem, darkMode: darkMode)
             let subFont = VFont(family: font.family, size: 12)
-            let y = bounds.origin.y + bounds.size.height / 2 + subFont.size * 0.35
+            let y = bounds.midY + subFont.size * 0.35
             return VSVGBuilder.text(
                 x: bounds.origin.x + 4, y: y, content: text, font: subFont, color: color, anchor: "start",
                 fontStyle: "italic")
@@ -131,8 +131,8 @@ public enum VSVGNodeLayout {
             return .fragment(shadows + [front])
 
         case .circleBorder(let borderWidth, let borderColorSem):
-            let cx = bounds.origin.x + bounds.size.width / 2
-            let cy = bounds.origin.y + bounds.size.height / 2
+            let cx = bounds.midX
+            let cy = bounds.midY
             return VSVGBuilder.ellipse(
                 cx: cx, cy: cy, rx: bounds.size.width / 2, ry: bounds.size.height / 2,
                 style: VShapeStyle(
@@ -179,13 +179,13 @@ public enum VSVGNodeLayout {
             let color = resolved(colorSem, darkMode: darkMode)
             let circleR = 9.0
             let cx = bounds.origin.x + circleR
-            let cy = bounds.origin.y + bounds.size.height / 2
+            let cy = bounds.midY
             let circle = VSVGBuilder.circle(cx: cx, cy: cy, r: circleR, style: VShapeStyle(fill: color))
             let iconNode = IconRenderer.renderWithReference(
                 name: icon, color: resolved(.badgeIcon, darkMode: darkMode), size: 14, centerX: cx, centerY: cy)
             let labelStyle = UppercaseLabelStyle.typeBadge
             let labelX = bounds.origin.x + circleR * 2 + 5
-            let labelY = bounds.origin.y + bounds.size.height / 2 + labelStyle.font.size * 0.38
+            let labelY = bounds.midY + labelStyle.font.size * 0.38
             let labelText = VSVGBuilder.text(
                 x: labelX, y: labelY, content: typeLabel.uppercased(), font: labelStyle.font, color: color,
                 anchor: "start", fontWeight: UppercaseLabelStyle.weight, letterSpacing: labelStyle.svgLetterSpacing)
@@ -193,14 +193,14 @@ public enum VSVGNodeLayout {
 
         case .circleContent(let content, let font, let colorSem):
             let color = resolved(colorSem, darkMode: darkMode)
-            let x = bounds.origin.x + bounds.size.width / 2
+            let x = bounds.midX
             switch content {
             case .icon(let name):
                 return IconRenderer.renderWithReference(
                     name: name, color: color, size: font.size, centerX: x,
-                    centerY: bounds.origin.y + bounds.size.height / 2)
+                    centerY: bounds.midY)
             case .text(let text):
-                let y = bounds.origin.y + bounds.size.height / 2 + font.size * 0.35
+                let y = bounds.midY + font.size * 0.35
                 return VSVGBuilder.text(
                     x: x, y: y, content: text, font: font, color: color, anchor: "middle",
                     fontWeight: NodeStyleConstants.circleContentWeight)
@@ -221,7 +221,7 @@ public enum VSVGNodeLayout {
                 let y =
                     bounds.origin.y + verticalOffset + lineHeight / 2 + lineHeight * Double(index) + font.size * 0.35
                 return VSVGBuilder.text(
-                    x: bounds.origin.x + bounds.size.width / 2, y: y, content: line, font: font, color: color,
+                    x: bounds.midX, y: y, content: line, font: font, color: color,
                     anchor: "middle", fontStyle: fontStyle)
             })
     }
@@ -257,14 +257,14 @@ public enum VSVGNodeLayout {
                 x: bounds.origin.x, y: bounds.origin.y, width: bounds.size.width, height: bounds.size.height,
                 rx: cornerRadius, style: VShapeStyle(fill: color))
         case .circle:
-            let cx = bounds.origin.x + bounds.size.width / 2
-            let cy = bounds.origin.y + bounds.size.height / 2
+            let cx = bounds.midX
+            let cy = bounds.midY
             return VSVGBuilder.ellipse(
                 cx: cx, cy: cy, rx: bounds.size.width / 2, ry: bounds.size.height / 2,
                 style: VShapeStyle(fill: color))
         case .point:
-            let cx = bounds.origin.x + bounds.size.width / 2
-            let cy = bounds.origin.y + bounds.size.height / 2
+            let cx = bounds.midX
+            let cy = bounds.midY
             let r = min(bounds.size.width, bounds.size.height) / 4
             return VSVGBuilder.circle(cx: cx, cy: cy, r: r, style: VShapeStyle(fill: color))
         case .cylinder:
@@ -281,7 +281,7 @@ public enum VSVGNodeLayout {
             return .fragment([bottomCap, body, topCap])
         case .person:
             let headRadius = min(NodeStyleConstants.c4PersonHeadRadius, bounds.size.width / 2)
-            let cx = bounds.origin.x + bounds.size.width / 2
+            let cx = bounds.midX
             let headCy = bounds.origin.y + headRadius
             let bodyY = bounds.origin.y + NodeStyleConstants.c4PersonHeadBand
             let body = VSVGBuilder.rect(
@@ -296,8 +296,8 @@ public enum VSVGNodeLayout {
 
     private static func renderIcon(_ iconInfo: IconInfo, bounds: VRect, darkMode: Bool) -> VSVGNode {
         let size = iconInfo.iconSize
-        let centerX = bounds.origin.x + bounds.size.width / 2
-        let centerY = bounds.origin.y + bounds.size.height / 2
+        let centerX = bounds.midX
+        let centerY = bounds.midY
         return IconRenderer.renderWithReference(
             name: iconInfo.iconName, color: SVGThemeColor.icon(iconInfo.iconColor, darkMode: darkMode), size: size,
             centerX: centerX, centerY: centerY)

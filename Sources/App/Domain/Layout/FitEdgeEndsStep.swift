@@ -31,7 +31,5 @@ private func outline(of node: Node, in graph: VGraph) -> [VRect] {
     else { return [] }
     let style = (try? graph.get(node: node, attribute: Attributes.Node.style)) ?? NodeStyleLayout.bareText
     let textSize = try? graph.get(node: node, attribute: Attributes.Node.nodeTextSize)
-    return style.outline(
-        in: VRect(x: centre.x - size.width / 2, y: centre.y - size.height / 2, width: size.width, height: size.height),
-        textSize: textSize)
+    return style.outline(in: VRect(center: centre, size: size), textSize: textSize)
 }

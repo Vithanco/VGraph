@@ -1,5 +1,5 @@
 /// Where a [[Hunch]] stands. Only a person moves it on (ADR-0044).
-public enum HunchState: Hashable, Sendable {
+public enum HunchState: Hashable, Sendable, CaseIterable {
     case open
     case accepted
     case answered
@@ -15,7 +15,7 @@ public enum HunchState: Hashable, Sendable {
     }
 
     init?(_ value: String) {
-        guard let state = [HunchState.open, .accepted, .answered, .dismissed].first(where: { $0.value == value }) else { return nil }
+        guard let state = Self.allCases.first(where: { $0.value == value }) else { return nil }
         self = state
     }
 }
@@ -54,13 +54,13 @@ public struct Hunch: Hashable, Sendable {
     }
 }
 
-/// A [[Reservation]]: one category's doubt about one box or [[Logical edge]].
 public struct Reservation: AttributeType {
     public let hunches: [Hunch]
 
     public init(_ hunches: [Hunch]) { self.hunches = hunches }
 
     public static let typeName: String = "Reservation"
+    public static let isList = true
 
     public var asString: String { VGLList(hunches.map { $0.words }).asString }
 
@@ -72,8 +72,6 @@ public struct Reservation: AttributeType {
     }
 }
 
-/// A category as one kind of element carries it: Clarity doubts a box or a logical
-/// edge, every other category only one of them.
 public struct ReservationCategory: Sendable {
     public let name: String
     public let attribute: TypedAttributeDefinition<Reservation>
@@ -120,11 +118,4 @@ extension Attributes.Edge {
 
 extension Attributes {
     static let ofReview: Set<Attribute.Id> = Set((Node.ofReview + Edge.ofReview).map { $0.id })
-
-    /// The keys that take a list in VGL, as ``AttributeDefinition/vglKey`` spells them.
-    public static let listKeys: Set<String> = Set((Node.ofReview + Edge.ofReview).map { $0.vglKey })
-}
-
-extension AttributeDefinition {
-    public var holdsAList: Bool { Attributes.ofReview.contains(id) }
 }

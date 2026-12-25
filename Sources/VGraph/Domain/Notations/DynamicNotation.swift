@@ -239,7 +239,8 @@ public struct DynamicNotation {
         if style.needsIcon {
             result.append(
                 Attributes.Node.iconInfo(
-                    VNotationTypeAttributes.makeIcon(from: spec.rawAttributes, defaultIconColorHex: Self.defaultIconColorHex(for: style))))
+                    VNotationTypeAttributes.makeIcon(
+                        from: spec.rawAttributes, defaultIconColorHex: VNotationTypeAttributes.defaultIconColorHex(for: style))))
         }
         if style.needsCategory {
             result.append(Attributes.Node.category(spec.rawAttributes["category"] ?? spec.name))
@@ -265,7 +266,8 @@ public struct DynamicNotation {
         if spec.rawAttributes["icon"] != nil {
             result.append(
                 Attributes.Node.iconInfo(
-                    VNotationTypeAttributes.makeIcon(from: spec.rawAttributes, defaultIconColorHex: Self.defaultIconColorHex(for: style))))
+                    VNotationTypeAttributes.makeIcon(
+                        from: spec.rawAttributes, defaultIconColorHex: VNotationTypeAttributes.defaultIconColorHex(for: style))))
         }
         if let category = spec.rawAttributes["category"] {
             result.append(Attributes.Node.category(category))
@@ -273,7 +275,6 @@ public struct DynamicNotation {
         return result + (try sharedValues(spec, nodeType, frameOver: currentFrame))
     }
 
-    /// What a new type and an override read the same way: font size, frame, bounds, neighbourhood, connective.
     private func sharedValues(_ spec: NodeTypeSpec, _ nodeType: NodeType, frameOver inherited: GroupFrame) throws(VError)
         -> [Attribute]
     {
@@ -281,10 +282,6 @@ public struct DynamicNotation {
         let frame = try GroupFrame.declared(in: spec.rawAttributes, over: inherited).map { [Attributes.Group.frame($0)] } ?? []
         return fontsize + frame + (try boundValues(spec.rawAttributes, nodeType)) + (try neighborhoodValues(spec.rawAttributes))
             + (try connectiveValues(spec.rawAttributes))
-    }
-
-    private static func defaultIconColorHex(for style: NodeStyle) -> String {
-        style == .iconOnly ? "#000000" : "#ffffff"
     }
 
     private func edgeValues(_ spec: EdgeTypeSpec) throws(VError) -> [Attribute] {

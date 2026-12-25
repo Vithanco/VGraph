@@ -68,16 +68,8 @@ public struct GraphTopology {
                 guard !visited.contains(current) else { continue }
                 visited.insert(current)
                 component.insert(current)
-                if let targets = outgoingTargets[current] {
-                    for neighbor in targets where !visited.contains(neighbor) {
-                        queue.append(neighbor)
-                    }
-                }
-                if let sources = incomingSources[current] {
-                    for neighbor in sources where !visited.contains(neighbor) {
-                        queue.append(neighbor)
-                    }
-                }
+                let neighbors = (outgoingTargets[current] ?? []).union(incomingSources[current] ?? [])
+                queue += neighbors.filter { !visited.contains($0) }
             }
             components.append(component)
         }

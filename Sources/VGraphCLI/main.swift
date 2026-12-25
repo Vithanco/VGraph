@@ -35,12 +35,23 @@ struct IOOptions: ParsableArguments {
         return lines.joined()
     }
 
-    func writeOutput(_ content: String) throws {
-        if let path = output {
-            try content.write(toFile: path, atomically: true, encoding: .utf8)
-        } else {
-            print(content)
-        }
+    func writeOutput(_ content: String) throws { try write(content, to: output) }
+}
+
+private func write(_ content: String, to path: String?) throws {
+    if let path {
+        try content.write(toFile: path, atomically: true, encoding: .utf8)
+    } else {
+        print(content)
+    }
+}
+
+private func reportingErrors<Result>(_ body: () throws -> Result) throws -> Result {
+    do {
+        return try body()
+    } catch {
+        FileHandle.standardError.write(Data("Error: \(error)\n".utf8))
+        throw ExitCode.failure
     }
 }
 
@@ -55,14 +66,7 @@ struct Dot: ParsableCommand {
 
     func run() throws {
         let graph = try io.readInput()
-        let app = VGraphCLIApp()
-        do {
-            let result = try app.vithancoGraphToDot(graph)
-            try io.writeOutput(result)
-        } catch {
-            FileHandle.standardError.write(Data("Error: \(error)\n".utf8))
-            throw ExitCode.failure
-        }
+        try reportingErrors { try io.writeOutput(VGraphCLIApp().vithancoGraphToDot(graph)) }
     }
 }
 
@@ -78,18 +82,14 @@ struct Svg: ParsableCommand {
 
     func run() throws {
         let graph = try io.readInput()
-        let app = VGraphCLIApp()
-        do {
-            let result = try app.renderGraph(graph, view: view)
+        try reportingErrors {
+            let result = try VGraphCLIApp().renderGraph(graph, view: view)
             try io.writeOutput(result.rendered)
 
             // Write quality report to stderr (secondary output)
             if let qualityText = result.qualityReport.formatted() {
                 FileHandle.standardError.write(Data("\(qualityText)\n".utf8))
             }
-        } catch {
-            FileHandle.standardError.write(Data("Error: \(error)\n".utf8))
-            throw ExitCode.failure
         }
     }
 }
@@ -103,14 +103,7 @@ struct Vgl: ParsableCommand {
 
     func run() throws {
         let graph = try io.readInput()
-        let app = VGraphCLIApp()
-        do {
-            let result = try app.exportToVGL(graph)
-            try io.writeOutput(result)
-        } catch {
-            FileHandle.standardError.write(Data("Error: \(error)\n".utf8))
-            throw ExitCode.failure
-        }
+        try reportingErrors { try io.writeOutput(VGraphCLIApp().exportToVGL(graph)) }
     }
 }
 
@@ -123,23 +116,7 @@ struct Debug: ParsableCommand {
 
     func run() throws {
         let graph = try io.readInput()
-        let app = VGraphCLIApp()
-        do {
-            let parsedGraph = try app.parseGraph(graph)
-            let typedGraph = parsedGraph.typedGraph
-
-            var output = parsedGraph.debugDescription
-            output += "\n\nTypedGraph stats:"
-            output += "\n  Nodes: \(typedGraph.nodes.count)"
-            output += "\n  Edges: \(typedGraph.edges.count)"
-            output += "\n  Node types: \(typedGraph.nodeTypes.count)"
-            output += "\n  Edge types: \(typedGraph.edgeTypes.count)"
-
-            try io.writeOutput(output)
-        } catch {
-            FileHandle.standardError.write(Data("Error: \(error)\n".utf8))
-            throw ExitCode.failure
-        }
+        try reportingErrors { try io.writeOutput(VGraphCLIApp().debugReport(graph)) }
     }
 }
 
@@ -188,22 +165,18 @@ struct Describe: ParsableCommand {
 
     func run() throws {
         let app = VGraphCLIApp()
-        let described: String?
-        do {
+        let described: String? = try reportingErrors {
             switch (format, file) {
             case (.markdown, let file?):
-                described = try app.describeNotation(in: String(contentsOfFile: file, encoding: .utf8), title: title)
+                return try app.describeNotation(in: String(contentsOfFile: file, encoding: .utf8), title: title)
             case (.markdown, nil):
-                described = common ? app.describeCommonChecks() : notation.flatMap { app.describeNotation($0, title: title) }
+                return common ? app.describeCommonChecks() : notation.flatMap { app.describeNotation($0, title: title) }
             case (.json, let file?):
-                described = try Self.json(of: app.describeRules(in: String(contentsOfFile: file, encoding: .utf8)))
+                return try Self.json(of: app.describeRules(in: String(contentsOfFile: file, encoding: .utf8)))
             case (.json, nil):
-                described = try (common ? app.describeCommonRules() : notation.flatMap { app.describeRules($0) })
+                return try (common ? app.describeCommonRules() : notation.flatMap { app.describeRules($0) })
                     .map(Self.json)
             }
-        } catch {
-            FileHandle.standardError.write(Data("Error: \(error)\n".utf8))
-            throw ExitCode.failure
         }
         guard let markdown = described else {
             FileHandle.standardError.write(
@@ -212,16 +185,7 @@ struct Describe: ParsableCommand {
                 ))
             throw ExitCode.failure
         }
-        do {
-            if let path = output {
-                try markdown.write(toFile: path, atomically: true, encoding: .utf8)
-            } else {
-                print(markdown)
-            }
-        } catch {
-            FileHandle.standardError.write(Data("Error: \(error)\n".utf8))
-            throw ExitCode.failure
-        }
+        try reportingErrors { try write(markdown, to: output) }
     }
 }
 

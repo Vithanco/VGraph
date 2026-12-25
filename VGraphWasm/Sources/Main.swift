@@ -193,19 +193,8 @@ public func _vgraph_bjs_release_swift_closure(_ pointer: UnsafeMutableRawPointer
 }
 
 @JS public func debugGraph(graph: String) -> String {
-    let app = VGraphWasmApp()
     do {
-        let parsedGraph = try app.parseGraph(graph)
-        let typedGraph = parsedGraph.typedGraph
-
-        var output = parsedGraph.debugDescription
-        output += "\n\nTypedGraph stats:"
-        output += "\n  Nodes: \(typedGraph.nodes.count)"
-        output += "\n  Edges: \(typedGraph.edges.count)"
-        output += "\n  Node types: \(typedGraph.nodeTypes.count)"
-        output += "\n  Edge types: \(typedGraph.edgeTypes.count)"
-
-        return output
+        return try VGraphWasmApp().debugReport(graph)
     } catch let error {
         return "Error parsing graph: \(error)"
     }

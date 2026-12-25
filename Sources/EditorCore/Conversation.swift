@@ -352,7 +352,7 @@ public func beginReattach(
     }
     // Moving `.from` puts the new node first, `.to` puts it last — so the prompt
     // still reads in the edge's direction.
-    let fixed = session.node(atEdge: edge, end: end == .from ? .to : .from) ?? ""
+    let fixed = session.node(atEdge: edge, end: end.opposite) ?? ""
     let (from, to) = end == .from ? (nodeId, fixed) : (fixed, nodeId)
     return (
         .ask(
@@ -375,21 +375,16 @@ private func pairPrompt(
 public func next(
     afterText text: String, in conversation: Conversation
 ) -> (step: ConversationStep, conversation: Conversation) {
-    if conversation.command == .changeType, let target = conversation.subject.element {
-        return (.perform(.declareEdgeType(edge: target, named: text)), conversation)
+    let step: ConversationStep
+    switch (conversation.command, conversation.subject.element) {
+    case (.newView, _): step = .perform(.createView(label: text))
+    case (.duplicateView, _): step = .perform(.duplicateView(label: text))
+    case (.renameView, let view?): step = .perform(.renameView(name: view, label: text))
+    case (.changeType, let edge?): step = .perform(.declareEdgeType(edge: edge, named: text))
+    case (.setURL, let element?): step = .perform(.setURL(element: element, to: text))
+    default: step = .dismiss
     }
-    switch conversation.command {
-    case .newView: return (.perform(.createView(label: text)), conversation)
-    case .duplicateView: return (.perform(.duplicateView(label: text)), conversation)
-    case .renameView:
-        guard let target = conversation.subject.element else { return (.dismiss, conversation) }
-        return (.perform(.renameView(name: target, label: text)), conversation)
-    default: break
-    }
-    guard conversation.command == .setURL, let target = conversation.subject.element else {
-        return (.dismiss, conversation)
-    }
-    return (.perform(.setURL(element: target, to: text)), conversation)
+    return (step, conversation)
 }
 
 /// What a refused text answer means. The distinction is *what* was refused:
@@ -443,7 +438,7 @@ public func next(
         return (
             .ask(
                 prompt: breakTypePrompt,
-                options: breakTypeOptions(in: session, excluding: excluding), ),
+                options: breakTypeOptions(in: session, excluding: excluding)),
             answered
         )
     }

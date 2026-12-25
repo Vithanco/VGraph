@@ -1,5 +1,3 @@
-// How reservations are written in VGL (ADR-0044): a list, read and written back alike.
-
 import Testing
 
 @testable import VGLanguage

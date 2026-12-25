@@ -130,16 +130,7 @@ public struct CLDOverlayProvider: NotationOverlayProvider {
     /// viewbox so near-edge cycles aren't clipped (matches the pre-migration
     /// SVGRenderer behavior).
     public func boundsContributions(graph: VGraph) -> [VRect] {
-        let markers = computeMarkers(graph: graph)
-        let size = Self.markerSize
-        return markers.map { marker in
-            VRect(
-                x: marker.center.x - size / 2,
-                y: marker.center.y - size / 2,
-                width: size,
-                height: size
-            )
-        }
+        computeMarkers(graph: graph).map { Self.box(around: $0.center) }
     }
 
     // MARK: - Private marker model + computation
@@ -161,9 +152,20 @@ public struct CLDOverlayProvider: NotationOverlayProvider {
         var obstacles = SVGRenderQueries.collectNodeRects(graph: graph) + Self.polaritySignRects(graph: graph)
 
         for loop in loops {
-            let direction = loop.loopDirection(in: graph)
-            guard direction != .error else { continue }
-            guard loop.loopStyle != .none else { continue }
+            let clockwise: Bool
+            switch loop.loopDirection(in: graph) {
+            case .clockwise: clockwise = true
+            case .counterClockwise: clockwise = false
+            case .error: continue
+            }
+
+            let letter: String
+            switch loop.loopStyle {
+            case .balancing: letter = "B"
+            case .reinforcing: letter = "R"
+            case .ambiguous: letter = "?"
+            case .none: continue
+            }
 
             var sumX = 0.0
             var sumY = 0.0
@@ -181,21 +183,6 @@ public struct CLDOverlayProvider: NotationOverlayProvider {
                 near: VPoint(x: sumX / Double(count), y: sumY / Double(count)), avoiding: obstacles)
             obstacles.append(Self.box(around: centroid))
 
-            let clockwise: Bool
-            switch direction {
-            case .clockwise: clockwise = true
-            case .counterClockwise: clockwise = false
-            case .error: continue
-            }
-
-            let letter: String
-            switch loop.loopStyle {
-            case .balancing: letter = "B"
-            case .reinforcing: letter = "R"
-            case .ambiguous: letter = "?"
-            case .none: continue
-            }
-
             markers.append(
                 LoopMarker(
                     clockwise: clockwise, letter: letter, center: centroid, id: Self.loopId(loop),
@@ -208,7 +195,7 @@ public struct CLDOverlayProvider: NotationOverlayProvider {
     }
 
     private static func box(around center: VPoint) -> VRect {
-        VRect(x: center.x - markerSize / 2, y: center.y - markerSize / 2, width: markerSize, height: markerSize)
+        VRect(center: center, size: VSize(width: markerSize, height: markerSize))
     }
 
     private static func polaritySignRects(graph: VGraph) -> [VRect] {
@@ -217,21 +204,21 @@ public struct CLDOverlayProvider: NotationOverlayProvider {
         }
     }
 
+    private static let gridOffsets: [(dx: Int, dy: Int)] = {
+        let reach = 12
+        let grid = (-reach...reach).flatMap { dy in (-reach...reach).map { dx in (dx: dx, dy: dy, distance: dx * dx + dy * dy) } }
+        return grid.filter { $0.distance <= reach * reach }
+            .sorted { ($0.distance, $0.dy, $0.dx) < ($1.distance, $1.dy, $1.dx) }
+            .map { (dx: $0.dx, dy: $0.dy) }
+    }()
+
     /// The point nearest `preferred` whose marker box clears every obstacle,
     /// tried on a grid outwards. A loop's centroid can fall on a node or a
     /// sign; past three marker widths the marker would leave its loop, so it
     /// stays put instead.
     private static func freeSpot(near preferred: VPoint, avoiding obstacles: [VRect]) -> VPoint {
         let step = markerSize / 4
-        let reach = 12
-        var offsets: [(dx: Int, dy: Int, distance: Int)] = []
-        for dy in -reach...reach {
-            for dx in -reach...reach where dx * dx + dy * dy <= reach * reach {
-                offsets.append((dx: dx, dy: dy, distance: dx * dx + dy * dy))
-            }
-        }
-        offsets.sort { ($0.distance, $0.dy, $0.dx) < ($1.distance, $1.dy, $1.dx) }
-        let candidates: [VPoint] = offsets.map { offset in
+        let candidates = gridOffsets.lazy.map { offset in
             VPoint(x: preferred.x + Double(offset.dx) * step, y: preferred.y + Double(offset.dy) * step)
         }
         return candidates.first { candidate in

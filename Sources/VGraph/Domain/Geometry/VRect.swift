@@ -17,9 +17,15 @@ extension VRect {
     public var maxX: Double { return self.x + self.width }
     public var minY: Double { return self.y }
     public var maxY: Double { return self.y + self.height }
+    public var midX: Double { return self.x + self.width / 2 }
+    public var midY: Double { return self.y + self.height / 2 }
 
     public init(x: Double, y: Double, width: Double, height: Double) {
         self.init(origin: VPoint(x: x, y: y), size: VSize(width: width, height: height))
+    }
+
+    public init(center: VPoint, size: VSize) {
+        self.init(origin: VPoint(x: center.x - size.width / 2, y: center.y - size.height / 2), size: size)
     }
 
     public init(minX: Double, minY: Double, maxX: Double, maxY: Double) {

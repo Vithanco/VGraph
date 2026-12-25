@@ -232,6 +232,12 @@ public func title(
 // They live here rather than in the editor so the judgement is testable; only
 // drawing the list belongs in `VGraphWasm`.
 
+private func edgeTypeOptions(
+    _ types: [EdgeType], in session: some ForEditAGraphVisually
+) -> [VCommandOption] {
+    types.map { VCommandOption(id: $0.id.id, title: session.menuTitle(ofEdgeType: $0.id) ?? $0.id.id) }
+}
+
 /// The reversals to offer for an edge, or empty when reversing is not a
 /// question: one candidate is picked without asking, and none at all means a
 /// permitted [[Notation break]] reverses anyway.
@@ -241,14 +247,7 @@ public func reversalOptions(
     let candidates = session.reverseCandidates(for: edgeId)
     guard candidates.count > 1 else { return [] }
 
-    var options: [VCommandOption] = []
-    for candidate in candidates {
-        options.append(
-            VCommandOption(
-                id: candidate.id.id,
-                title: session.menuTitle(ofEdgeType: candidate.id) ?? candidate.id.id))
-    }
-    return options
+    return edgeTypeOptions(candidates, in: session)
 }
 
 /// The entry that opens the full type list. Its id is a key for the view, not a
@@ -296,12 +295,7 @@ public func relatedOptions(
         case .from: session.predecessorCandidates(to: nodeId)
         }
 
-    var options: [VCommandOption] = []
-    for candidate in candidates {
-        options.append(VCommandOption(id: candidate.edgeType.id.id, title: candidate.title))
-    }
-    options.append(breakOption)
-    return options
+    return candidates.map { VCommandOption(id: $0.edgeType.id.id, title: $0.title) } + [breakOption]
 }
 
 /// The node types to offer when creating a node from nothing, or **empty when
@@ -316,11 +310,7 @@ public func addNodeOptions(
     let types = addableNodeTypes(on: target, notationBreak: notationBreak, in: session)
     guard types.count > 1 else { return [] }
 
-    var options: [VCommandOption] = []
-    for type in types {
-        options.append(VCommandOption(id: type.id, title: type.id))
-    }
-    return options
+    return types.map { VCommandOption(id: $0.id, title: $0.id) }
 }
 
 func addableNodeTypes(
@@ -339,12 +329,7 @@ public func breakTypeOptions(
     in session: some ForEditAGraphVisually, excluding elementId: String? = nil
 ) -> [VCommandOption] {
     let current = elementId.flatMap { session.nodeType(of: $0) }
-
-    var options: [VCommandOption] = []
-    for type in session.nodeTypes() where type.id != current?.id {
-        options.append(VCommandOption(id: type.id, title: type.id))
-    }
-    return options
+    return session.nodeTypes().filter { $0.id != current?.id }.map { VCommandOption(id: $0.id, title: $0.id) }
 }
 
 /// What may be inserted into an edge, or **empty when there is no question** —
@@ -359,12 +344,8 @@ public func splitOptions(
     let candidates = session.splitCandidates(for: edgeId)
     guard candidates.count > 1 || notationBreak == .permitted else { return [] }
 
-    var options: [VCommandOption] = []
-    for candidate in candidates {
-        options.append(VCommandOption(id: candidate.id, title: candidate.title))
-    }
-    if notationBreak == .permitted { options.append(breakOption) }
-    return options
+    return candidates.map { VCommandOption(id: $0.id, title: $0.title) }
+        + (notationBreak == .permitted ? [breakOption] : [])
 }
 
 /// The edge types to choose between when joining two nodes, or **empty when
@@ -380,14 +361,7 @@ public func connectOptions(
     let candidates = session.connectCandidates(from: from, to: to)
     guard candidates.count > 1 else { return [] }
 
-    var options: [VCommandOption] = []
-    for candidate in candidates {
-        options.append(
-            VCommandOption(
-                id: candidate.id.id,
-                title: session.menuTitle(ofEdgeType: candidate.id) ?? candidate.id.id))
-    }
-    return options
+    return edgeTypeOptions(candidates, in: session)
 }
 
 /// The same judgement for a [[Reattach]] drop: empty when there is nothing to
@@ -402,14 +376,7 @@ public func reattachOptions(
     let candidates = session.reattachCandidates(for: edge, end: end, to: nodeId)
     guard candidates.count > 1 else { return [] }
 
-    var options: [VCommandOption] = []
-    for candidate in candidates {
-        options.append(
-            VCommandOption(
-                id: candidate.id.id,
-                title: session.menuTitle(ofEdgeType: candidate.id) ?? candidate.id.id))
-    }
-    return options
+    return edgeTypeOptions(candidates, in: session)
 }
 
 /// The types a node may become, or **empty when there is no question** — the
@@ -421,12 +388,8 @@ public func retypeOptions(
     let candidates = session.retypeCandidates(for: nodeId)
     guard candidates.count > 1 || notationBreak == .permitted else { return [] }
 
-    var options: [VCommandOption] = []
-    for candidate in candidates {
-        options.append(VCommandOption(id: candidate.id, title: candidate.id))
-    }
-    if notationBreak == .permitted { options.append(breakOption) }
-    return options
+    return candidates.map { VCommandOption(id: $0.id, title: $0.id) }
+        + (notationBreak == .permitted ? [breakOption] : [])
 }
 
 /// The types an edge may become, or **empty when there is no question** — one
@@ -443,15 +406,7 @@ public func edgeRetypeOptions(
     let unknown = session.hasUnknownType(edgeId)
     guard unknown || candidates.count > 1 else { return [] }
 
-    var options: [VCommandOption] = []
-    for candidate in candidates {
-        options.append(
-            VCommandOption(
-                id: candidate.id.id,
-                title: session.menuTitle(ofEdgeType: candidate.id) ?? candidate.id.id))
-    }
-    if unknown { options.append(declareOption) }
-    return options
+    return edgeTypeOptions(candidates, in: session) + (unknown ? [declareOption] : [])
 }
 
 func isPlainGroup(_ elementId: String, in session: some ForEditAGraphVisually) -> Bool {
@@ -475,22 +430,12 @@ public func groupRetypeOptions(
     guard !types.isEmpty else { return [] }
 
     let current = session.groupType(of: groupId)
-    var options: [VCommandOption] = []
-    for type in types where type.id != current?.id {
-        options.append(VCommandOption(id: type.id, title: type.id))
-    }
-    if current != nil {
-        options.append(plainGroupOption)
-    }
-    return options
+    return types.filter { $0.id != current?.id }.map { VCommandOption(id: $0.id, title: $0.id) }
+        + (current == nil ? [] : [plainGroupOption])
 }
 
 /// The questions retyping leaves behind, as option lists ready to show. One per
 /// ambiguous edge, in the order `changeType` expects the answers.
 public func ambiguousEdgeOptions(_ edge: VAmbiguousEdge) -> [VCommandOption] {
-    var options: [VCommandOption] = []
-    for option in edge.options {
-        options.append(VCommandOption(id: option.id.id, title: option.id.id))
-    }
-    return options
+    edge.options.map { VCommandOption(id: $0.id.id, title: $0.id.id) }
 }

@@ -5,17 +5,17 @@ public enum SentenceForm: Sendable {
 }
 
 extension VGraph {
-    /// The [[Logical edge]] read aloud: `If "A" and "B", then "C".` Nil without a
-    /// cause to name, for an edge to an Annotation, which no cause leads to, and in
-    /// a notation that has no wording yet.
     public func sentence(of logicalEdge: LogicalEdge) -> String? {
-        let boxes = logicalEdge.operand.boxes
-        guard let form = Notations.compiledEntry(of: self)?.sentenceForm, !boxes.isEmpty,
-            !(boxes + [logicalEdge.result]).contains(where: isAnnotation)
-        else { return nil }
+        guard let form = Notations.compiledEntry(of: self)?.sentenceForm, canBeSpoken(logicalEdge) else { return nil }
         switch form {
         case .ifThen: return "If \(inWords(logicalEdge.operand)), then \(clause(logicalEdge.result))."
         }
+    }
+
+    /// No cause leads to an Annotation.
+    func canBeSpoken(_ logicalEdge: LogicalEdge) -> Bool {
+        let boxes = logicalEdge.operand.boxes
+        return !boxes.isEmpty && !(boxes + [logicalEdge.result]).contains(where: isAnnotation)
     }
 
     /// A junctor inside another is bracketed, or "A and B or C" could mean either.

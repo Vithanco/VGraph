@@ -74,8 +74,7 @@ private func parallelEdgesAtStandIns(in graph: VGraph) -> [(ends: EndsKey, edges
         EndsKey(from: edge.from.id, to: edge.to.id, derived: (try? graph.edgeType(for: edge))?.isDerived == true)
     }
     let edgesByEnds = Dictionary(zip(ends, touching.map { [$0] }), uniquingKeysWith: +)
-    let firstOccurrences = ends.enumerated().filter { index, key in ends.firstIndex(of: key) == index }.map { $0.element }
-    return firstOccurrences.map { (ends: $0, edges: edgesByEnds[$0] ?? []) }
+    return ends.uniqued().map { (ends: $0, edges: edgesByEnds[$0] ?? []) }
 }
 
 private func bundle(_ bundled: [Edge], in graph: VGraph) throws(VError) -> VGraph {

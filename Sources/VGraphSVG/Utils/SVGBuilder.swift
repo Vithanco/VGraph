@@ -162,39 +162,17 @@ public struct SVGBuilder {
         scope: String, edgeIds: [String], nodeElementIds: [String], rawIds: [String] = []
     ) -> String {
         let glow = "{opacity:1;filter:drop-shadow(0 0 8px rgba(59,130,246,0.9));}"
-        var glowTargets: [String] = []
-        var seen = Set<String>()
-        for e in edgeIds where seen.insert("e" + e).inserted {
-            glowTargets.append(scope + "#\(cssEscapeIdent(SVGElementId.edge(e)))")
-        }
-        for n in nodeElementIds where seen.insert("n" + n).inserted {
-            glowTargets.append(scope + "#\(cssEscapeIdent(n))")
-        }
-        for id in rawIds where seen.insert("r" + id).inserted {
-            glowTargets.append(scope + "#\(cssEscapeIdent(id))")
-        }
-        if glowTargets.isEmpty { return "" }
+        let edges = edgeIds.uniqued().map { scope + "#\(cssEscapeIdent(SVGElementId.edge($0)))" }
+        let others = (nodeElementIds.uniqued() + rawIds.uniqued()).map { scope + "#\(cssEscapeIdent($0))" }
+        guard !edges.isEmpty || !others.isEmpty else { return "" }
 
-        var rule = glowTargets.joined(separator: ",") + glow + "\n"
-
-        var edgeSeen = Set<String>()
-        var lineTargets: [String] = []
-        var arrowTargets: [String] = []
-        var labelTargets: [String] = []
-        for e in edgeIds where edgeSeen.insert(e).inserted {
-            let sel = scope + "#\(cssEscapeIdent(SVGElementId.edge(e)))"
-            lineTargets.append(sel + " path")
-            arrowTargets.append(sel + " polygon")
-            arrowTargets.append(sel + " ellipse")
-            arrowTargets.append(sel + " circle")
-            labelTargets.append(sel + " text")
-        }
-        if !lineTargets.isEmpty {
-            rule += lineTargets.joined(separator: ",") + "{stroke:#3b82f6;stroke-width:3;}\n"
-            rule += arrowTargets.joined(separator: ",") + "{fill:#3b82f6;stroke:#3b82f6;}\n"
-            rule += labelTargets.joined(separator: ",") + "{fill:#3b82f6;}\n"
-        }
-        return rule
+        let glowRule = (edges + others).joined(separator: ",") + glow + "\n"
+        guard !edges.isEmpty else { return glowRule }
+        let heads = edges.flatMap { [$0 + " polygon", $0 + " ellipse", $0 + " circle"] }
+        return glowRule
+            + edges.map { $0 + " path" }.joined(separator: ",") + "{stroke:#3b82f6;stroke-width:3;}\n"
+            + heads.joined(separator: ",") + "{fill:#3b82f6;stroke:#3b82f6;}\n"
+            + edges.map { $0 + " text" }.joined(separator: ",") + "{fill:#3b82f6;}\n"
     }
 
     /// Escape a string for use in a CSS id selector (`#…`). Embedded-Swift safe:

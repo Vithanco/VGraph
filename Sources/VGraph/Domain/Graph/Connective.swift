@@ -51,4 +51,11 @@ public enum ResultEnd: EnumAttributeType {
     public var alias: String { value }
 
     public static let typeName: String = "ResultEnd"
+
+    var edgeEnd: VEdgeEnd {
+        switch self {
+        case .head: return .to
+        case .tail: return .from
+        }
+    }
 }

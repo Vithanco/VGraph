@@ -1,6 +1,3 @@
-// What a review reads from a diagram (ADR-0044): its reservations, what has changed
-// since they were looked at, and the Markdown a person reads.
-
 import Testing
 
 @testable import VGLanguage
@@ -18,7 +15,6 @@ private func item(_ name: String, in graph: VGraph) throws -> Review.Item {
 /// A CRT has no OR of its own.
 private let either = "vnotation Tree extends CRT { node type: OrJunctor [nodeStyle: bareText, connective: or] }"
 
-/// `hours` AND `rest` lead to `tired`; so does `sleep` alone.
 private func tree(
     hours: String = "I work long hours", junctor: String = "AndJunctor", sleep: Bool = true, tiredHas: String = "", edgeHas: String = ""
 ) -> String {

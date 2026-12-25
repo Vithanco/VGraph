@@ -53,7 +53,7 @@ public enum GenericQualityChecks {
                 message:
                     "Edge from \"\(graph.name(of: edge.from))\" to \"\(graph.name(of: edge.to))\" uses an invalid edge type for this notation",
                 severity: .error,
-                target: .edge(from: edge.from.description, to: edge.to.description)
+                target: .edge(edge)
             )
         }
     }
@@ -155,9 +155,9 @@ public enum GenericQualityChecks {
     /// A review reads them only where there is a sentence to doubt, so anywhere else
     /// they would be lost without a word.
     public static func misplacedReservations(graph: VGraph) -> [MessageWithSeverity] {
-        let written = ((try? graph.attributeStore.attributes(in: .model)) ?? []).filter { $0.attribute.definition.holdsAList }
+        let written = ((try? graph.attributeStore.attributes(in: .model)) ?? []).filter { Attributes.ofReview.contains($0.attribute.definition.id) }
         guard !written.isEmpty else { return [] }
-        let subjects = Review(of: graph).map { Set($0.items.map { $0.subject.key }) }
+        let subjects = Review.subjects(of: graph).map { Set($0.map { $0.key }) }
         return written.filter { subjects?.contains($0.key) != true }.map { key, attribute in
             let (owner, target) = graph.owner(of: key)
             let reason =
@@ -244,7 +244,7 @@ extension VGraph {
             return ("Node \"\(name(of: node))\"", .node(node.description))
         case .edge:
             guard let edge = edges.first(where: { ItemKey($0.id) == key }) else { return ("Edge \"\(key.id)\"", .graph) }
-            return ("Edge \"\(name(of: edge))\"", .edge(from: edge.from.description, to: edge.to.description))
+            return ("Edge \"\(name(of: edge))\"", .edge(edge))
         case .group: return ("Group \"\(name(of: Group(rawValue: key.id)))\"", .graph)
         case .root: return ("The diagram", .graph)
         case .nodeType: return ("Node type \"\(key.id)\"", .graph)

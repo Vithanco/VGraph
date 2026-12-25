@@ -6,6 +6,7 @@ public struct ReviewedWording: AttributeType {
     static let never = ReviewedWording(list: VGLList([]))
 
     public static let typeName: String = "ReviewedWording"
+    public static let isList = true
 
     public var asString: String { list.asString }
 
@@ -40,7 +41,6 @@ public struct ReviewedWording: AttributeType {
         return Array(parts.map { $0.count > 1 ? [.nested($0)] : $0 }.joined(separator: [.name(connective)]))
     }
 
-    /// Whether both say the same, whatever the order of the causes.
     public func saysTheSame(as other: ReviewedWording) -> Bool {
         Self.normalised(list) == Self.normalised(other.list)
     }

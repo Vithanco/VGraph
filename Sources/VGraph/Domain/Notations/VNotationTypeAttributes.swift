@@ -12,6 +12,11 @@ public enum VNotationTypeAttributes {
         return .literal(lightHex: defaultHex)
     }
 
+    /// The exporter leaves this colour unwritten, so reading and writing have to agree on it.
+    public static func defaultIconColorHex(for style: NodeStyle) -> String {
+        style == .iconOnly ? "#000000" : "#ffffff"
+    }
+
     static func iconColor(from attributes: [String: String], default defaultHex: String) -> VColor {
         attributes["iconColor"].flatMap { try? VColor.fromString($0) } ?? VColor(hexString: defaultHex) ?? VColor.black
     }

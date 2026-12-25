@@ -1,5 +1,4 @@
-/// A list value as VGL writes it: `(open "x", dismissed "y" because "z")`. The store
-/// keeps the same text, so this is its one reader and one writer (ADR-0044).
+/// `(open "x", dismissed "y" because "z")`. The store keeps the text VGL writes (ADR-0044).
 public struct VGLList: Hashable, Sendable {
     public indirect enum Word: Hashable, Sendable {
         case name(String)
@@ -32,7 +31,6 @@ public struct VGLList: Hashable, Sendable {
         }.joined(separator: " ")
     }
 
-    /// Nil where `text` is not a list.
     public init?(_ text: String) {
         var reader = ListReader(text)
         guard let entries = reader.list() else { return nil }

@@ -128,14 +128,7 @@ extension TypeValues {
     public static func strip(
         _ type: NodeType, fill: SemanticColor, border: SemanticColor, text: SemanticColor
     ) -> TypeValues {
-        .nodeType(
-            type,
-            [
-                Attributes.Node.nodeStyle(.presetLayout),
-                Attributes.Node.style(.accentStrip(backgroundColor: fill, borderColor: border, textColor: text)),
-                Attributes.Node.fontsize(13),
-                Attributes.Node.fontname(.dmSans),
-            ])
+        .preset(type, .accentStrip(backgroundColor: fill, borderColor: border, textColor: text))
     }
 
     /// Drawn as a black icon alone.

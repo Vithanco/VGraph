@@ -17,7 +17,7 @@ extension VEdgeEnd {
 }
 
 extension Edge {
-    func node(at end: VEdgeEnd) -> Node {
+    public func node(at end: VEdgeEnd) -> Node {
         switch end {
         case .from: return from
         case .to: return to

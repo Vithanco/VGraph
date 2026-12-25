@@ -82,10 +82,10 @@ public struct TimelineOverlayProvider: NotationOverlayProvider {
             .element(
                 .line,
                 [
-                    VSVGAttribute("x1", format(tp.cx)), VSVGAttribute("y1", format(layout.axisY + 10)),
-                    VSVGAttribute("x2", format(tp.cx)), VSVGAttribute("y2", format(layout.bbBottom - 16)),
+                    VSVGAttribute("x1", SVGBuilder.format(tp.cx)), VSVGAttribute("y1", SVGBuilder.format(layout.axisY + 10)),
+                    VSVGAttribute("x2", SVGBuilder.format(tp.cx)), VSVGAttribute("y2", SVGBuilder.format(layout.bbBottom - 16)),
                     VSVGAttribute("stroke", color.hexString), VSVGAttribute("stroke-width", "1"),
-                    VSVGAttribute("stroke-opacity", format(alpha)),
+                    VSVGAttribute("stroke-opacity", SVGBuilder.format(alpha)),
                     VSVGAttribute("stroke-dasharray", "2,4"),
                 ])
         }
@@ -113,10 +113,10 @@ public struct TimelineOverlayProvider: NotationOverlayProvider {
                 .element(
                     .line,
                     [
-                        VSVGAttribute("x1", format(minX - 20)), VSVGAttribute("y1", format(layout.axisY)),
-                        VSVGAttribute("x2", format(maxX + 20)), VSVGAttribute("y2", format(layout.axisY)),
+                        VSVGAttribute("x1", SVGBuilder.format(minX - 20)), VSVGAttribute("y1", SVGBuilder.format(layout.axisY)),
+                        VSVGAttribute("x2", SVGBuilder.format(maxX + 20)), VSVGAttribute("y2", SVGBuilder.format(layout.axisY)),
                         VSVGAttribute("stroke", axisColor.hexString), VSVGAttribute("stroke-width", "1"),
-                        VSVGAttribute("stroke-opacity", format(axisAlpha)),
+                        VSVGAttribute("stroke-opacity", SVGBuilder.format(axisAlpha)),
                     ]))
         }
 
@@ -127,9 +127,9 @@ public struct TimelineOverlayProvider: NotationOverlayProvider {
                 .element(
                     .circle,
                     [
-                        VSVGAttribute("cx", format(tp.cx)), VSVGAttribute("cy", format(layout.axisY)),
+                        VSVGAttribute("cx", SVGBuilder.format(tp.cx)), VSVGAttribute("cy", SVGBuilder.format(layout.axisY)),
                         VSVGAttribute("r", "3"), VSVGAttribute("fill", axisColor.hexString),
-                        VSVGAttribute("fill-opacity", format(axisAlpha)),
+                        VSVGAttribute("fill-opacity", SVGBuilder.format(axisAlpha)),
                     ]))
             // Year label — 14px below the dot per spec, anchor middle, DM Sans 12/500.
             children.append(
@@ -189,14 +189,5 @@ public struct TimelineOverlayProvider: NotationOverlayProvider {
 
         let timepoints = rawPoints.map { TimePoint(cx: $0.cx, label: $0.label) }
         return TimepointLayout(timepoints: timepoints, axisY: axisY, bbBottom: bbBottom)
-    }
-
-    // MARK: - Local helpers
-
-    private func format(_ value: Double) -> String {
-        if value.truncatingRemainder(dividingBy: 1) == 0 {
-            return "\(Int(value))"
-        }
-        return "\(value)"
     }
 }

@@ -57,8 +57,7 @@ func groupingItem(
 func deleteItem(
     for members: [String], in session: some ForEditAGraphVisually
 ) -> MenuItem {
-    var deletable = !members.isEmpty
-    for member in members where member == session.rootGroupId() { deletable = false }
+    let deletable = !members.isEmpty && !members.contains(session.rootGroupId())
     return MenuItem(
         id: .delete, title: "Delete",
         availability: deletable ? .available : .notApplicable, enabled: deletable)

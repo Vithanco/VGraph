@@ -25,12 +25,10 @@ public struct ViewOption: Sendable, Equatable {
 /// "Default view" first, then each view by label, or by name where it has none.
 public func viewOptions(in session: some ForEditAGraphVisually) -> [ViewOption] {
     let shown = session.activeView()
-    var result = [ViewOption(name: nil, title: "Default view", isSelected: shown == nil)]
-    for view in session.views() {
-        result.append(
-            ViewOption(name: view.name, title: view.label ?? view.name, isSelected: shown == view.name))
-    }
-    return result
+    return [ViewOption(name: nil, title: "Default view", isSelected: shown == nil)]
+        + session.views().map { view in
+            ViewOption(name: view.name, title: view.label ?? view.name, isSelected: shown == view.name)
+        }
 }
 
 /// The default view is the model: there is nothing of its own to duplicate,

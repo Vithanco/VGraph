@@ -135,6 +135,16 @@ public struct VGraphApplication<Ports: AppPorts> {
             : ports.highlighter.lexicalHighlightHTML(source: input)
     }
 
+    public func debugReport(_ input: String) throws(VError) -> String {
+        let graph = try parseGraph(input)
+        let typedGraph = graph.typedGraph
+        return graph.debugDescription + "\n\nTypedGraph stats:"
+            + "\n  Nodes: \(typedGraph.nodes.count)"
+            + "\n  Edges: \(typedGraph.edges.count)"
+            + "\n  Node types: \(typedGraph.nodeTypes.count)"
+            + "\n  Edge types: \(typedGraph.edgeTypes.count)"
+    }
+
     /// `[{"name": "…", "label": "…"}]` in document order; `label` is omitted when the
     /// view has none.
     public func listViewsJSON(_ input: String) throws(VError) -> String {

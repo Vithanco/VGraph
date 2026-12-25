@@ -1,6 +1,3 @@
-// A [[Logical edge]] is read off the drawing: which boxes a junctor joins, and
-// which edge stands for the whole.
-
 import Testing
 
 @testable import VGLanguage

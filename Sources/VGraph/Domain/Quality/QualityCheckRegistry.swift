@@ -119,12 +119,12 @@ public enum QualityCheckRegistry {
 
     static var junctorsJoinSeveral: QualityCheck {
         QualityCheck("junctorsJoinSeveral", rule: "Every junctor joins at least two nodes.") { graph in
-            let resultEnd = graph.resultEnd
-            let topology = GraphTopology(edges: graph.edges)
+            let resultEnd = graph.resultEnd.edgeEnd
+            let inputs = Dictionary(grouping: graph.edges) { $0.node(at: resultEnd) }
             return graph.nodes.compactMap { (node) -> MessageWithSeverity? in
                 let connective = graph.connective(of: node)
                 guard connective != .none else { return nil }
-                let joined = resultEnd == .head ? topology.incomingEdges(of: node) : topology.outgoingEdges(of: node)
+                let joined = inputs[node] ?? []
                 guard joined.count < 2 else { return nil }
                 return MessageWithSeverity(
                     message: "\(connective.readableName) \"\(node.description)\" joins \(joined.isEmpty ? "nothing" : "only one node")"
@@ -157,7 +157,7 @@ public enum QualityCheckRegistry {
 
     /// In declaration order, so the later of two alike is the one reported.
     private static func textByNode(_ graph: VGraph) -> [(node: Node, text: String)] {
-        graph.inDeclarationOrder(graph.nodes).filter { graph.connective(of: $0) == .none }.map { node in
+        graph.inDeclarationOrder(graph.nodes).filter { !graph.isJunctor($0) }.map { node in
             (node, ((try? graph.get(node: node, attribute: Attributes.Node.label)) ?? "").trimmingWhitespace())
         }
     }
@@ -183,22 +183,14 @@ public enum QualityCheckRegistry {
     /// cannot (ADR-0011).
     static func noParallelEdgesCheck(_ graph: VGraph) -> [MessageWithSeverity] {
         var seen: Set<String> = []
-        var messages: [MessageWithSeverity] = []
-        for edge in graph.edges {
-            let pair = "\(edge.from.description)\u{1}\(edge.to.description)"
-            guard seen.contains(pair) else {
-                seen.insert(pair)
-                continue
-            }
-            messages.append(
-                MessageWithSeverity(
-                    message:
-                        "\"\(graph.name(of: edge.from))\" → \"\(graph.name(of: edge.to))\" "
-                        + "is drawn more than once — at most one edge between two nodes",
-                    severity: .error,
-                    target: .edge(from: edge.from.description, to: edge.to.description)))
+        return graph.edges.filter { !seen.insert("\($0.from.description)\u{1}\($0.to.description)").inserted }.map { edge in
+            MessageWithSeverity(
+                message:
+                    "\"\(graph.name(of: edge.from))\" → \"\(graph.name(of: edge.to))\" "
+                    + "is drawn more than once — at most one edge between two nodes",
+                severity: .error,
+                target: .edge(edge))
         }
-        return messages
     }
 
     /// Error if the count of nodes with the given type name is not exactly 1. `diagram` is
@@ -207,22 +199,13 @@ public enum QualityCheckRegistry {
         let rule = "\(withArticle(diagram, capitalised: true)) has exactly one \(inWords(nodeTypeName))."
         return QualityCheck("exactlyOne", rule: rule) { graph in
             let count = nodeCount(ofTypeNamed: nodeTypeName, in: graph)
-            if count == 0 {
-                return [
-                    MessageWithSeverity(
-                        message: "Expected exactly 1 \(nodeTypeName) node but found none",
-                        severity: .error
-                    )
-                ]
-            } else if count > 1 {
-                return [
-                    MessageWithSeverity(
-                        message: "Expected exactly 1 \(nodeTypeName) node but found \(count)",
-                        severity: .error
-                    )
-                ]
-            }
-            return []
+            guard count != 1 else { return [] }
+            return [
+                MessageWithSeverity(
+                    message: "Expected exactly 1 \(nodeTypeName) node but found \(count == 0 ? "none" : "\(count)")",
+                    severity: .error
+                )
+            ]
         }
     }
 
