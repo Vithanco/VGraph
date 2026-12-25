@@ -180,7 +180,7 @@ struct ArchitectureTest {
     /// preview by building an ElementaryUI view over `VSVGNode`, so the wasm
     /// editor is *meant* to depend on the SVG hexagon's IR.
     @Test func nativeDriversImportNoAdapterModules() throws {
-        let adapters: Set<String> = ["VGraphSVG", "VGLanguage", "VGraphvizLib"]
+        let adapters: Set<String> = ["VGraphSVG", "VGLanguage", "VGraphvizLib", "VGraphMarkdown"]
         var violations: [String] = []
 
         // vgraph-mcp holds its own servers to the same rule.
@@ -511,7 +511,7 @@ private func pairs(of names: [String]) -> [(String, String)] {
 private func wasmGraphSwiftFiles() -> [URL] {
     let dirs = [
         "Sources/VGraph", "Sources/VGLanguage", "Sources/VGraphSVG", "Sources/VGraphvizLib",
-        "Sources/App", "Sources/EditorCore", "Sources/MathUtils", "VGraphWasm/VGraphEditor",
+        "Sources/VGraphMarkdown", "Sources/App", "Sources/EditorCore", "Sources/MathUtils", "VGraphWasm/VGraphEditor",
     ]
     let main = repoRoot.appendingPathComponent("VGraphWasm/Sources/Main.swift")
     return dirs.flatMap(swiftFiles(under:)) + [main]

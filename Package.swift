@@ -23,6 +23,10 @@ let package = Package(
             targets: ["VGraphSVG"]
         ),
         .library(
+            name: "VGraphMarkdown",
+            targets: ["VGraphMarkdown"]
+        ),
+        .library(
             name: "VGraphvizLib",
             targets: ["VGraphvizLib"]
         ),
@@ -96,6 +100,19 @@ let package = Package(
             ]
         ),
 
+        .target(
+            name: "VGraphMarkdown",
+            dependencies: [
+                "VGraph"
+            ],
+            path: "Sources/VGraphMarkdown",
+            swiftSettings: [
+                .define("WASM", .when(platforms: [.wasi])),
+                .enableExperimentalFeature("Extern"),
+                .enableExperimentalFeature("Embedded", .when(platforms: [.wasi])),
+            ]
+        ),
+
         // In-process Graphviz module - uses swiftGraphviz C library directly
         // In-process Graphviz module - uses swiftGraphviz C library directly
         .target(
@@ -122,6 +139,7 @@ let package = Package(
                 "MathUtils",
                 "VGLanguage",
                 "VGraphSVG",
+                "VGraphMarkdown",
                 // In-process Graphviz now available on wasi too (swiftGraphviz 0.7.0),
                 // replacing the JS-host layout round-trip.
                 .target(name: "VGraphvizLib", condition: .when(platforms: [.macOS, .iOS, .linux, .wasi])),
@@ -207,8 +225,15 @@ let package = Package(
             ]
         ),
         .testTarget(
+            name: "VGraphMarkdownTests",
+            dependencies: ["VGraph", "VGraphMarkdown"],
+            swiftSettings: [
+                .enableExperimentalFeature("Extern")
+            ]
+        ),
+        .testTarget(
             name: "AppTests",
-            dependencies: ["VGraph", "VGLanguage", "App", "EditorCore"],
+            dependencies: ["VGraph", "VGLanguage", "VGraphMarkdown", "App", "EditorCore"],
             swiftSettings: [
                 .define("WASM", .when(platforms: [.wasi])),
                 .enableExperimentalFeature("Extern"),

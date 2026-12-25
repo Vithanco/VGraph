@@ -60,7 +60,8 @@ public struct VGraphApplication<Ports: AppPorts> {
 
     /// The [[Review report]] as Markdown, or `nil` in a notation that has no sentences to review.
     public func reviewReport(_ input: String) throws(VError) -> String? {
-        Review(of: try parseGraph(input))?.markdown
+        guard let review = Review(of: try parseGraph(input)) else { return nil }
+        return try write(review.report).text
     }
 
     /// Render targets only — `VGLExporter` refuses the transformed graph this produces.
@@ -118,6 +119,22 @@ public struct VGraphApplication<Ports: AppPorts> {
         return RenderResult(
             rendered: ports.renderer.serialize(drawing, sourceVGL: sourceVGL), drawing: drawing,
             qualityReport: qualityReport)
+    }
+
+    public func write(_ report: Report, pictureName: ((Int) -> String)? = nil) throws(VError) -> WrittenReport {
+        var pictures: [WrittenReport.Picture] = []
+        if let pictureName {
+            for figure in report.figures {
+                // Each figure has a caption; the diagram's title would repeat under every one.
+                let untitled = try figure.graph.setting(graphAttribute: Attributes.Group.label(""))
+                // Not `renderGraph`: showing no view would drop the settings of the one the figure came from.
+                let drawing = try ports.renderer.draw(graph: try displayPipeline(untitled), darkMode: false, interactive: false)
+                pictures.append(
+                    WrittenReport.Picture(
+                        name: pictureName(pictures.count + 1), rendered: ports.renderer.serialize(drawing, sourceVGL: nil)))
+            }
+        }
+        return WrittenReport(text: ports.reportWriter.write(report, pictures: pictures.map { $0.name }), pictures: pictures)
     }
 
     public func analyzeQuality(_ input: String) throws(VError) -> QualityReport {

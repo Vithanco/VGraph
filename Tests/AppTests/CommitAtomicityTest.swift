@@ -5,6 +5,7 @@
 import Testing
 import VGLanguage
 import VGraph
+import VGraphMarkdown
 
 @testable import App
 
@@ -27,6 +28,7 @@ private struct RefusesFoldedGroupsPorts: AppPorts {
     let layoutEngine = NullLayoutEngine()
     let documentExporter = RefusesFoldedGroupsExporter()
     let fragments = VGLFragments(logger: NoOpLogger())
+    let reportWriter = MarkdownReportWriter()
 }
 
 struct CommitAtomicityTest {

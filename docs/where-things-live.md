@@ -41,6 +41,7 @@ SwiftPM lets a target import its transitive graph, but a *test* target compiles 
 | parser, exporter, round trips | `VGLanguageTests` | `NativePorts(logger: NoOpLogger())` wired by hand (no `TestSupport` dependency); see `VNotationDocumentTest.swift` |
 | a rendered SVG | `VGraphSVGTests` | `VGraphTestApp()` (`import TestSupport`) |
 | Graphviz layout | `VGraphvizLibTests` | `VGraphTestApp()` |
+| what Markdown a report becomes | `VGraphMarkdownTests` | `MarkdownReportWriter()` |
 | domain types only | `VGraphTests` | none |
 | MCP tool results | `VGraphMCPTests`, in vgraph-mcp | `VGraphTool.handle` |
 

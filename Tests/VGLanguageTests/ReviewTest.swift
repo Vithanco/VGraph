@@ -1,3 +1,4 @@
+import App
 import Testing
 
 @testable import VGLanguage
@@ -111,10 +112,10 @@ struct ReviewTest {
 
     @Test("The report says what is open, accepted, changed, not looked at and settled")
     func report() throws {
-        let graph = try parse(
+        let source =
             tree(
                 sleep: false, tiredHas: reviewedBox,
-                edgeHas: #" [causeSufficiency: (accepted "Too *much*", open "The wrong things", dismissed "Interruptions" because "Hardly any")]"#))
+                edgeHas: #" [causeSufficiency: (accepted "Too *much*", open "The wrong things", dismissed "Interruptions" because "Hardly any")]"#)
         let expected = #"""
             # Review: My tree
 
@@ -155,7 +156,8 @@ struct ReviewTest {
               - dismissed: Interruptions — because: Hardly any
 
             """#
-        #expect(Review(of: graph)?.markdown == expected)
+        let app = VGraphApplication(ports: ParseOnlyPorts(logger: NoOpLogger()))
+        #expect(try app.reviewReport(source) == expected)
     }
 
     @Test("Three notations can be reviewed, the others not yet")

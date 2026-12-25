@@ -1,5 +1,6 @@
 import VGLanguage
 import VGraph
+import VGraphMarkdown
 
 @testable import App
 
@@ -44,6 +45,7 @@ struct FixedRoutePorts: AppPorts {
     let layoutEngine: FixedRouteLayout
     let documentExporter = VGLExporter()
     let fragments = VGLFragments(logger: NoOpLogger())
+    let reportWriter = MarkdownReportWriter()
 }
 
 /// The report of rendering `source` with every edge drawn straight down unless

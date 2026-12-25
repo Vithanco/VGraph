@@ -35,6 +35,7 @@ Targets:
   MathUtils.
 - **VGLanguage** (parser, highlighter, VGL exporter) and **VGraphSVG** —
   platform-agnostic hexagons.
+- **VGraphMarkdown** — writes reports as Markdown.
 - **VGraphvizLib** — Graphviz layout adapter, in-process via the C library.
 - **App** — orchestrates the hexagons and wires them by dependency injection.
 - **EditorCore** — the editor's decisions, minus the DOM: what a right-click is
@@ -79,7 +80,7 @@ The WASM build compiles under Embedded Swift
 (`-enable-experimental-feature Embedded`, SDK
 `swift-<.swift-version>-RELEASE_wasm-embedded`). The build fails loudly if incompatible
 code enters the WASM dependency graph (VGraph, VGLanguage, VGraphSVG,
-VGraphvizLib, App, EditorCore, MathUtils, VGraphWasm). In those targets:
+VGraphMarkdown, VGraphvizLib, App, EditorCore, MathUtils, VGraphWasm). In those targets:
 
 - **Key paths** fail to compile — write `map { $0.id }`, not `map(\.id)`.
   `ArchitectureTest` flags them (and `"\(type(of:))"`) under `swift test`, so a

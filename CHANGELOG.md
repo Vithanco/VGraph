@@ -13,6 +13,7 @@ What changes for people who draw with VGraph or build on it. Versions up to
 - Inserting an AND or OR into an edge puts the edge's label, link and comments on the half at the result, since they are about the whole statement. Any other node still leaves them on the first half.
 - A CRT, FRT or TRT can keep reservations in the diagram: `causeSufficiency: (open "Is that enough?")` on an edge or a node, one attribute per category, and `reviewed` for the wording last looked at. Versions before this one cannot open such a file.
 - `vgraph review` prints a review report as Markdown: open and accepted reservations, and what changed since it was reviewed. In JavaScript it is `reviewReport`.
+- For Swift: a `Report` holds headings, text, lists, tables and figures made from a diagram, and `VGraphApplication.write` turns it into Markdown with its pictures. A wiring of your own (`AppPorts`) now needs a `reportWriter`, such as `MarkdownReportWriter` from the new `VGraphMarkdown` library.
 
 ## 1.4.1
 

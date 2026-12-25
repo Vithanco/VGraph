@@ -899,13 +899,18 @@ a cause is not enough on its own. A reservation often starts with several, and o
 some turn out to matter, so each is settled by itself: it is open, accepted,
 answered or dismissed. Only a person settles one.
 
+### Report
+A document for readers, made from a diagram on request and never stored: headings,
+text, lists, tables and figures, in no output format until it is written. The
+[[Review report]] is one. The [[Quality report]] is not: it is what the
+[[Quality check]]s return.
+
 ### Review report
-Where the review of a diagram stands, as Markdown: which [[Hunch]]es are open or
+The [[Report]] on where the review of a diagram stands: which [[Hunch]]es are open or
 accepted but not fixed yet, and which boxes and [[Logical edge]]s changed since a
 person last looked at them, or were never looked at. It is made on request and
 never stored. "Nothing open" does not mean the logic is proven.
-*Avoid*: "review sheet"; "report" alone, since the [[Quality report]] says what the
-[[Quality check]]s found.
+*Avoid*: "review sheet"; "report" alone, which is any [[Report]].
 
 ### Notation break
 A deliberate deviation from the notation's rules. The user must reach for it
