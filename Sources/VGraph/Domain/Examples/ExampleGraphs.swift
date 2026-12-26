@@ -1147,4 +1147,44 @@ public let exampleGraphs: [ExampleGraph] = [
                 exclude node stock;
             }
             """#),
+    ExampleGraph(
+        name: #"MindMap — A Week in Porto"#,
+        vgl: #"""
+            vgraph porto: MindMap "A Week in Porto" {
+                node trip: Topic "A week in Porto";
+
+                // Drawn on the right
+                node go: Node "Getting there";
+                node train: Node "Night train to Lisbon";
+                node flight: Node "Direct flight";
+                node stay: Node "Where to stay";
+                node foz: Node "Foz, near the sea";
+                node quiet: Node "Quiet and cheap";
+                node bonfim: Node "Bonfim";
+                node gaia: Node "Vila Nova de Gaia";
+
+                // Drawn on the left
+                node see: Node "What to see";
+                node lello: Node "Livraria Lello";
+                node douro: Node "Douro valley by boat";
+                node before: Node "Before we leave";
+                node cat: Node "Book the cat sitter";
+                node passports: Node "Renew the passports";
+
+                edge trip -> go;
+                edge go -> train;
+                edge go -> flight;
+                edge trip -> stay;
+                edge stay -> foz;
+                edge stay -> quiet;
+                edge quiet -> bonfim;
+                edge quiet -> gaia;
+                edge trip -> see;
+                edge see -> lello;
+                edge see -> douro;
+                edge trip -> before;
+                edge before -> cat;
+                edge before -> passports;
+            }
+            """#),
 ]

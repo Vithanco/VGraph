@@ -1890,7 +1890,19 @@ let conceptMapInput = """
     }
     """
 
+private let mindMapInput = """
+    vgraph porto: MindMap "Porto" {
+        node trip: Topic "A week in Porto";
+        node stay: Node "Where to stay";
+        node ribeira: Node "Ribeira";
+
+        edge trip -> stay: topic_to_node;
+        edge stay -> ribeira: node_to_node;
+    }
+    """
+
 let roundTripCases: [RoundTripCase] = [
+    .init(name: "MindMap", header: "vgraph porto: MindMap", source: mindMapInput),
     .init(name: "IBIS", header: "vgraph complexGraph: IBIS \"Complex Test Graph\"", source: complexGraphInput),
     .init(name: "ImpactMapping", header: "vgraph productLaunch: ImpactMapping", source: impactMappingInput),
     .init(name: "CLD", header: "vgraph populationCLD: CLD", source: populationCLDInput),

@@ -134,6 +134,7 @@ struct ExportToDotTests {
             (.leftToRight, "LR"),
             (.bottomToTop, "BT"),
             (.rightToLeft, "RL"),
+            (.bothSides, "LR"),
         ]
 
         for (direction, expectedRankdir) in testCases {

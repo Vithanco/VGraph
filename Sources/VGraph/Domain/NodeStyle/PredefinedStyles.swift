@@ -236,6 +236,11 @@ extension NodeStyleLayout {
             ))
     }
 
+    /// No box and no fill, so that the text sits on whatever is behind it.
+    public static func textAlone(color: SemanticColor) -> NodeStyleLayout {
+        .background(.clear(shape: .box), .padded(NodeStyleConstants.roundedBoxInsets, .nodeText(color: color)))
+    }
+
     /// C4 element card: a solid rounded box with a `«stereotype»` line above the element
     /// name. In-scope elements pass a saturated fill; external elements pass a grey fill.
     /// Also used as the folded face of a C4 group (fold-as-zoom).

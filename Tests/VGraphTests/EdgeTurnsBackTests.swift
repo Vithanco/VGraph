@@ -29,6 +29,11 @@ struct EdgeTurnsBackTests {
         #expect(zigzag.turnsBack(in: .topToBottom) == 0)
         #expect(zigzag.turnsBack(in: .leftToRight) == 3)
         #expect(zigzag.turnsBack(in: .rightToLeft) == 3)
+        #expect(zigzag.turnsBack(in: .bothSides) == 3)
+    }
+
+    @Test func aRadialLayoutHasNoRanksToWindAcross() {
+        #expect(route([(0, 0), (40, 25), (0, 50), (40, 75), (0, 100)]).turnsBack(in: .radial) == 0)
     }
 
     @Test func aWobbleOfAPointOrTwoDoesNotCount() {

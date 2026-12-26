@@ -155,10 +155,14 @@ group body.
 | Node | `backgroundColor`, `fontColor`, `fontsize`, `shape`, `url`, `alignGroup` (nodes sharing a value are placed at the same rank) |
 | Edge | `style` (`solid`/`dashed`/`dotted`), `color`, `weight`, `label`, `fontsize` (of the label), `url`, `backLink` (`true` in a CRT, FRT or TRT: draw this link as the one that closes its loop; without it Vithanco picks one) |
 | Group | `style` (`filled`/`dashed`/`dotted`), `backgroundColor`, `label`, `url` |
-| Graph | `layoutDirection` (`topToBottom`/`leftToRight`/`bottomToTop`/`rightToLeft`), `fontColor`, `labeljust` (`l`/`r`/`c`), `loopMarkers` (`all`/`independent`/`none`, Causal Loop Diagrams: which loops get an R/B marker; `all`/`none`, CRT, FRT and TRT: whether loops are numbered and tinted), `watermark` (`true` by default; `false` leaves the Vithanco mark off the exported image) |
+| Graph | `layoutDirection` (`topToBottom`/`leftToRight`/`bottomToTop`/`rightToLeft`/`bothSides`/`radial`), `fontColor`, `labeljust` (`l`/`r`/`c`), `loopMarkers` (`all`/`independent`/`none`, Causal Loop Diagrams: which loops get an R/B marker; `all`/`none`, CRT, FRT and TRT: whether loops are numbered and tinted), `watermark` (`true` by default; `false` leaves the Vithanco mark off the exported image) |
 
 **Direction.** `layoutDirection` is the same key in a document, in a view's
 header and in a `vnotation`.
+
+Two directions put the root in the middle, which suits trees: `bothSides` draws
+half of its branches to the left, `radial` spreads them all around. The root is
+the node nothing leads into, the one with the largest tree if there are several.
 
 **Given twice.** Keys are read in any case, and a saved file spells them as this
 guide does. An attribute given twice to one element — in one statement, or again
@@ -326,6 +330,7 @@ and a complete worked example.
 | [**Timeline**](#timeline) | events across multiple tracks on a shared time axis |
 | [**C4**](#c4) | software architecture across four levels of zoom |
 | [**Arithmetic**](#arithmetic) | simple equations, checked as they are built |
+| [**MindMap**](#mind-map) | collecting thoughts around one topic |
 
 You can also render a notation's own structure as a diagram with a `metagraph`
 declaration — see [Metagraph](#metagraph-visualising-a-notation).
@@ -412,6 +417,10 @@ by now.
 
 **CLD**
 - *warning* — more loops than can be marked; only the shortest get a marker.
+
+**MindMap**
+- *error* — no `Topic`, or more than one. Exactly one is required.
+- *warning* — a `Node` that hangs on nothing, or on more than one node.
 
 **Arithmetic**
 - *warning* — a division by zero, which cannot be evaluated.
@@ -1528,6 +1537,62 @@ vgraph arithmeticRightAndWrong: Arithmetic "Right and Wrong" {
 
 The editor's *Arithmetic — Right and Wrong* adds subtraction and division.
 
+### Mind Map
+
+Thoughts around one topic, as a tree that branches as far as you like. A line
+says only that one thought belongs to another.
+
+**Node types**
+- `Topic` — what the Mind Map is about; there is exactly one
+- `Node` — any thought. It is a box while other Nodes hang on it, and plain text
+  while none do; a `backgroundColor` keeps the box.
+
+**Edge types**
+- `topic_to_node` — Topic → Node (a major idea)
+- `node_to_node` — Node → Node (a detail of another thought)
+
+The Topic is in the middle, with the first half of its branches on the right and
+the rest on the left. `layoutDirection: radial;` spreads them all around it:
+
+```vgl
+vgraph porto: MindMap "A Week in Porto" {
+    node trip: Topic "A week in Porto";
+
+    // Drawn on the right
+    node go: Node "Getting there";
+    node train: Node "Night train to Lisbon";
+    node flight: Node "Direct flight";
+    node stay: Node "Where to stay";
+    node foz: Node "Foz, near the sea";
+    node quiet: Node "Quiet and cheap";
+    node bonfim: Node "Bonfim";
+    node gaia: Node "Vila Nova de Gaia";
+
+    // Drawn on the left
+    node see: Node "What to see";
+    node lello: Node "Livraria Lello";
+    node douro: Node "Douro valley by boat";
+    node before: Node "Before we leave";
+    node cat: Node "Book the cat sitter";
+    node passports: Node "Renew the passports";
+
+    edge trip -> go;
+    edge go -> train;
+    edge go -> flight;
+    edge trip -> stay;
+    edge stay -> foz;
+    edge stay -> quiet;
+    edge quiet -> bonfim;
+    edge quiet -> gaia;
+    edge trip -> see;
+    edge see -> lello;
+    edge see -> douro;
+    edge trip -> before;
+    edge before -> cat;
+    edge before -> passports;
+}
+```
+
 ## User-defined notations (`vnotation`)
 
 `vnotation` defines a notation schema inline in a VGL file, with no Swift
@@ -1536,7 +1601,7 @@ layout direction — can be expressed this way.
 
 ```
 vnotation <Name> [extends <BuiltinNotation>] {
-    layoutDirection: <topToBottom | leftToRight | rightToLeft | bottomToTop>
+    layoutDirection: <topToBottom | leftToRight | rightToLeft | bottomToTop | bothSides | radial>
 
     icon      <IconName>   [viewBox: "<minX minY width height>", path: "<svg path data>"]
     node type: <TypeName>  [nodeStyle: <name>, backgroundColor: "#hex", icon: "<IconName>", ...]
@@ -1815,7 +1880,7 @@ type_attributes ::= "[" ((attribute | detailed_by) (";" | ",")?)* "]"
 
 detailed_by  ::= "detailedBy" ":" "(" identifier ("," identifier)* ")"
 
-layout_dir   ::= "topToBottom" | "leftToRight" | "bottomToTop" | "rightToLeft"
+layout_dir   ::= "topToBottom" | "leftToRight" | "bottomToTop" | "rightToLeft" | "bothSides" | "radial"
 
 extension    ::= identifier            // available: Annotation
 

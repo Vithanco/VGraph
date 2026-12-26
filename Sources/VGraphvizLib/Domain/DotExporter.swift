@@ -132,11 +132,11 @@ public struct DotExporter: ForExportAGraph {
 
     /// Emits `id="..."` so the layout engine can key returned layout data by
     /// the model's edge id, avoiding any reliance on edge iteration order.
-    private func formatEdge(_ edge: Edge, in graph: VGraph) throws(VError) -> String {
-        let attributes = try formatAttributes(graph: graph, edge: edge)
+    private func formatEdge(_ edge: Edge, in graph: VGraph, reversed: Bool) throws(VError) -> String {
+        let attributes = try formatAttributes(graph: graph, edge: edge, reversed: reversed)
         let idAttr = "id=\(DotText.quoted(edge.id.description))"
         let combined = attributes.isEmpty ? idAttr : "\(idAttr), \(attributes)"
-        let (tail, head) = graph.isBackLink(edge.id) ? (edge.to, edge.from) : (edge.from, edge.to)
+        let (tail, head) = reversed ? (edge.to, edge.from) : (edge.from, edge.to)
         return "\t\(DotText.quoted(tail.id)) -> \(DotText.quoted(head.id)) [\(combined)];\n"
     }
 
@@ -169,16 +169,17 @@ public struct DotExporter: ForExportAGraph {
 
         // Inject engine-specific attributes for non-dot layout engines (neato, fdp, etc.)
         // Only use defaults if not explicitly set by the notation
-        let engine: String = (try? graph.get(graphAttribute: Attributes.Group.layoutEngine)) ?? "dot"
-        if engine != "dot" {
+        if graph.layoutEngineName != "dot" {
             let overlap: String = (try? graph.get(graphAttribute: Attributes.Group.overlap)) ?? ""
             let sep: String = (try? graph.get(graphAttribute: Attributes.Group.sep)) ?? ""
 
             dotFile += "\toverlap=\(DotText.quoted(overlap.isEmpty ? "false" : overlap));\n"
             dotFile += "\tsep=\(DotText.quoted(sep.isEmpty ? "+25" : sep));\n"
+            if graph.curvesItsLines { dotFile += "\tsplines=\"curved\";\n" }
             dotFile += "\n"
         }
 
+        let reversed = graph.edgesGivenReversed
         let traverser = GraphStructureTraverser.forStringOutput(
             onEnterGroup: { [self] (group: Group, graph: VGraph, _: Int) throws(VError) -> String in
                 var result = "\tsubgraph \(DotText.quoted("cluster_\(group.id)")) {\n"
@@ -201,7 +202,7 @@ public struct DotExporter: ForExportAGraph {
                 try formatNode(node, in: graph)
             },
             onEdge: { [self] (edge: Edge, graph: VGraph) throws(VError) -> String in
-                try formatEdge(edge, in: graph)
+                try formatEdge(edge, in: graph, reversed: reversed.contains(edge.id))
             }
         )
 
@@ -242,7 +243,7 @@ public struct DotExporter: ForExportAGraph {
         return formatAttributeContainer(attributes, definitions: graph.attributeDefinitions, isGraphLevel: true)
     }
 
-    private func formatAttributes(graph: VGraph, edge: Edge) throws(VError) -> String {
+    private func formatAttributes(graph: VGraph, edge: Edge, reversed: Bool) throws(VError) -> String {
         let explicit = try graph.attributes(edge: edge.id)
         var attributes = translated(explicit, target: .edge, graph: graph) {
             try? graph.get(edge: edge.id, attribute: $0)
@@ -251,7 +252,7 @@ public struct DotExporter: ForExportAGraph {
             let label = try paddedEdgeLabel(lines, in: graph)
             attributes = attributes.map { $0.0 == Attributes.Edge.label.id ? ($0.0, label) : $0 }
         }
-        if graph.isBackLink(edge.id) { attributes = turnedRound(attributes, of: edge, in: graph) }
+        if reversed { attributes = turnedRound(attributes, of: edge, in: graph) }
         let base = formatAttributeContainer(attributes, definitions: graph.attributeDefinitions)
         // Graphviz would measure an end label in the edge's font, which is the label's.
         guard attributes.contains(where: { $0.0 == Attributes.Edge.headLabel.id || $0.0 == Attributes.Edge.tailLabel.id })
@@ -263,8 +264,7 @@ public struct DotExporter: ForExportAGraph {
         ].joined(separator: ", ")
     }
 
-    /// A back link is written head to tail, so that Graphviz ranks it like the links
-    /// it runs against (ADR-0042), and each thing said about one end moves to the other.
+    /// An edge given reversed is written head to tail, and each thing said about one end moves to the other.
     private func turnedRound(_ attributes: [(Attribute.Id, String)], of edge: Edge, in graph: VGraph) -> [(Attribute.Id, String)] {
         let otherEnd: [Attribute.Id: Attribute.Id] = [
             Attributes.Edge.arrowHead.id: Attributes.Edge.arrowTail.id,
@@ -281,9 +281,9 @@ public struct DotExporter: ForExportAGraph {
     private func paddedEdgeLabel(_ lines: [String], in graph: VGraph) throws(VError) -> String {
         let direction: LayoutDirection = try graph.get(attribute: Attributes.Group.layoutDirection)
         switch direction {
-        case .leftToRight, .rightToLeft:
+        case .leftToRight, .rightToLeft, .bothSides:
             return "\n" + lines.joined(separator: "\n")
-        case .topToBottom, .bottomToTop:
+        case .topToBottom, .bottomToTop, .radial:
             return lines.map { "  " + $0 + "  " }.joined(separator: "\n")
         }
     }
@@ -386,6 +386,8 @@ extension LayoutDirection {
         case .leftToRight: return "LR"
         case .bottomToTop: return "BT"
         case .rightToLeft: return "RL"
+        // Graphviz has neither: one is made by turning edges round, the other by another engine.
+        case .bothSides, .radial: return "LR"
         }
     }
 }

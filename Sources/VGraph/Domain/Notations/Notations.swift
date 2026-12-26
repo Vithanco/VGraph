@@ -379,6 +379,7 @@ public enum NotationRegistry {
         ("Timeline", Notations.Timeline.entry),
         ("C4", Notations.C4.entry),
         ("Arithmetic", Notations.Arithmetic.entry),
+        ("MindMap", Notations.MindMap.entry),
     ]
 
     /// The id is the VGL name users write after the notation (e.g. `: ConceptMap, Annotation`).

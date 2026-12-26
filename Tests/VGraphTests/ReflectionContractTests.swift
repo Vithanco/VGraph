@@ -102,6 +102,8 @@ struct ReflectionContractTests_EnumAttributeType_Simple {
             (.leftToRight, "leftToRight", "Left to Right", "Left to Right", "Left to Right"),
             (.bottomToTop, "bottomToTop", "Bottom to Top", "Bottom to Top", "Bottom to Top"),
             (.rightToLeft, "rightToLeft", "Right to Left", "Right to Left", "Right to Left"),
+            (.bothSides, "bothSides", "To Both Sides", "To Both Sides", "To Both Sides"),
+            (.radial, "radial", "Radial", "Radial", "Radial"),
         ]
         for e in cases {
             #expect(e.c.value == e.value, "LayoutDirection.\(e.c).value")

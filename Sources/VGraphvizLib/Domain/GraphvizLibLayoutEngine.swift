@@ -50,11 +50,10 @@ public struct GraphvizLibLayoutEngine<Logger: ForLogMessages>: ForLayoutAGraph {
         logger.debug("[GraphvizLibLayoutEngine] === DOT Output ===")
         logger.debug(dotSource)
 
-        let engine: String = (try? graph.get(graphAttribute: Attributes.Group.layoutEngine)) ?? "dot"
-        let layoutData = try computeLayout(dot: dotSource, engine: engine)
+        let layoutData = try computeLayout(dot: dotSource, engine: graph.layoutEngineName)
 
-        let backLinks = Set(graph.edges.filter { graph.isBackLink($0.id) }.map { $0.id.description })
-        return try applyLayoutData(layoutData.turningRound(edges: backLinks), to: graph, logger: logger)
+        let reversed = Set(graph.edgesGivenReversed.map { $0.description })
+        return try applyLayoutData(layoutData.turningRound(edges: reversed), to: graph, logger: logger)
     }
 
     // MARK: - Layout computation

@@ -121,7 +121,7 @@ struct NoParallelEdgesTests {
     /// have several relationships between the same pair (ADR-0011).
     private let expectedAdopters: Set<String> = [
         "CLD", "CRT", "FRT", "TRT", "PRT", "EC", "GoalTree", "IBIS", "ConceptMap",
-        "ADTree", "BBS", "ImpactMapping", "DecisionTree", "Timeline",
+        "ADTree", "BBS", "ImpactMapping", "DecisionTree", "Timeline", "MindMap",
     ]
 
     @Test("Exactly the notations where a parallel link means nothing declare it")

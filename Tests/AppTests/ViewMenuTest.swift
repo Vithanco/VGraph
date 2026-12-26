@@ -147,15 +147,16 @@ struct ViewConversationTest {
 @Suite("Layout direction on the canvas menu")
 struct LayoutDirectionConversationTest {
 
-    @Test("Given the canvas, then Layout direction asks the four directions and the answer sets it")
-    func asksFourDirections() throws {
+    @Test("Given the canvas, then Layout direction asks every direction and the answer sets it")
+    func asksEveryDirection() throws {
         let s = try session(noViews)
         let (step, opened) = EditorCore.begin(.layoutDirection, on: s.rootGroupId(), forcingChoice: false, in: s)
         guard case .ask(_, let options) = step else {
             Issue.record("expected a question, got \(step)")
             return
         }
-        #expect(options.count == 4)
+        #expect(
+            options.map { $0.id } == ["topToBottom", "leftToRight", "bottomToTop", "rightToLeft", "bothSides", "radial"])
         let right = try #require(options.first { $0.id == LayoutDirection.leftToRight.value })
         let (answered, _) = EditorCore.next(after: right, in: opened, session: s)
         #expect(answered == .perform(.setLayoutDirection(.leftToRight)))

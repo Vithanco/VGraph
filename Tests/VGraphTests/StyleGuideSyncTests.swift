@@ -120,6 +120,7 @@ struct StyleGuideSyncTests {
         typealias GT = Notations.GoalTree
         typealias PRT = Notations.PrerequisiteTree
         typealias FRT = Notations.FutureRealityTree
+        typealias MM = Notations.MindMap
         return [
             "CRT_TYPES.Undesirable Effect": (CRT.udeFill, CRT.udeBorder, CRT.udeText),
             "CRT_TYPES.Given": (CRT.givFill, CRT.givBorder, CRT.givText),
@@ -131,6 +132,8 @@ struct StyleGuideSyncTests {
             "IBIS_TYPES.Con": (IBIS.conFill, IBIS.conBorder, IBIS.conText),
             "CM_TYPE.Concept": (CM.conceptFill, CM.conceptBorder, CM.conceptText),
             "CLD_TYPE.Stock": (CLD.stockFill, CLD.stockBorder, CLD.stockText),
+            "MM_TYPES.Topic": (MM.topicFill, MM.topicBorder, MM.topicText),
+            "MM_TYPES.Node": (MM.nodeFill, MM.nodeBorder, MM.nodeText),
             "BBS_TYPES.Enabler": (BBS.enFill, BBS.enBorder, BBS.enText),
             "BBS_TYPES.Business Change": (BBS.bcFill, BBS.bcBorder, BBS.bcText),
             "BBS_TYPES.Benefit": (BBS.benFill, BBS.benBorder, BBS.benText),

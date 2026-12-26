@@ -36,6 +36,10 @@ public enum LayoutDirection: EnumAttributeType {
     case leftToRight
     case bottomToTop
     case rightToLeft
+    /// The root in the middle, half of its branches on the left.
+    case bothSides
+    /// The root in the middle, everything else around it.
+    case radial
 
     public static var typeName: String {
         return "LayoutDirection"
@@ -47,6 +51,8 @@ public enum LayoutDirection: EnumAttributeType {
         case .leftToRight: return "Left to Right"
         case .bottomToTop: return "Bottom to Top"
         case .rightToLeft: return "Right to Left"
+        case .bothSides: return "To Both Sides"
+        case .radial: return "Radial"
         }
     }
 
@@ -56,6 +62,8 @@ public enum LayoutDirection: EnumAttributeType {
         case .leftToRight: return "leftToRight"
         case .bottomToTop: return "bottomToTop"
         case .rightToLeft: return "rightToLeft"
+        case .bothSides: return "bothSides"
+        case .radial: return "radial"
         }
     }
 
@@ -309,7 +317,7 @@ extension Attributes {
         public static let layoutDirection = TypedAttributeDefinition<LayoutDirection>(
             id: "group.layoutDirection",
             name: "Layout Direction",
-            description: "Direction of graph layout (top-to-bottom, left-to-right, etc.)",
+            description: "Direction of graph layout (top-to-bottom, left-to-right, to both sides, radial, etc.)",
             defaultValue: LayoutDirection.topToBottom,
             target: .group
         )

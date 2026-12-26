@@ -268,6 +268,11 @@ const IBIS_TYPES = [
 const CM_TYPE   = { name: 'Concept',   icon: 'concept', fill: '#f9fcfb', border: '#a6cbc5', text: '#2b3f3c' };
 const CLD_TYPE  = { name: 'Stock',     icon: 'variable', fill: '#f0f0ec', border: '#707068', text: '#303028' };
 
+const MM_TYPES = [
+  { name: 'Topic', fill: '#e6e9f8', border: '#2a357f', text: '#0e1546' },
+  { name: 'Node',  fill: '#efeff3', border: '#8c8c9a', text: '#2a2a36' },
+];
+
 const BBS_TYPES = [
   { name: 'Enabler',              icon: 'enabler', fill: '#f0ebff', border: '#7038d0', text: '#3a1878' },
   { name: 'Business Change',      icon: 'business-change', fill: '#fff4e5', border: '#c87820', text: '#6a3c08' },
@@ -328,7 +333,7 @@ const WARNING    = { name: 'Warning',    icon: 'warning', fill: '#fff1f2', borde
 // ─── Collect all type colors + dark-mode override rules ─────────────────────
 
 const ALL_TYPES = [
-  ...CRT_TYPES, ...IBIS_TYPES, CM_TYPE, CLD_TYPE,
+  ...CRT_TYPES, ...IBIS_TYPES, CM_TYPE, CLD_TYPE, ...MM_TYPES,
   ...BBS_TYPES, ...ADT_TYPES, ...DT_TYPES, ...IM_TYPES, ...EC_NEW_TYPES,
   ...GT_TYPES, ...PRT_TYPES, ...FRT_EXTRA, ANNOTATION, WARNING,
 ];
@@ -1864,6 +1869,7 @@ function DarkPaletteAtlas() {
     ['Current Reality Tree (CRT)', CRT_TYPES],
     ['IBIS Argument Map',          IBIS_TYPES],
     ['Concept Map · Causal Loop',  [CM_TYPE, CLD_TYPE]],
+    ['Mind Map',                   MM_TYPES],
     ['Benefit Breakdown (BBS)',    BBS_TYPES],
     ['Attack-Defence Tree (ADT)',  ADT_TYPES],
     ['Decision Tree',              DT_TYPES],
@@ -2026,7 +2032,8 @@ function App() {
                 <strong>A single-type notation has no badge.</strong> The badge tells types apart and
                 teaches the notation; with one node type it does neither, and it would repeat the same
                 word on every node. Such a node keeps its fill, border and accent strip and shows only
-                its content (CLD: Stock). A second node type brings the badge back for all of them.
+                its content (CLD: Stock). A second node type brings the badge back for all of them, except in a
+                Mind Map, whose Topic is told by its size and place.
               </div>
               <div className="note" style={{marginTop:16}}>
                 <strong>Edges end on what is drawn.</strong> Graphviz ends an edge at the node's box,
@@ -2130,6 +2137,23 @@ function App() {
           Stock signals the notation at a glance even when a single node is shown out of context.
         </div>
 
+        <div style={{fontSize:14,fontWeight:600,color:'var(--ink)',marginTop:40,marginBottom:16,paddingBottom:8,borderBottom:'1px solid var(--rule)'}}>Mind Map</div>
+        <div style={{background:'var(--preview-bg)', borderRadius:10, padding:'24px 20px', marginBottom:16}}>
+          <svg width={460} height={48} style={{display:'block', overflow:'visible'}}>
+            <path d="M172 24H210M342 24H380" stroke="#b0a898" strokeWidth={1.5} fill="none"/>
+            <rect x={0.75} y={0.75} width={171} height={46} rx={9} fill={MM_TYPES[0].fill} stroke={MM_TYPES[0].border} strokeWidth={1.5}/>
+            <text x={86} y={30} textAnchor="middle" fontFamily="'DM Sans',sans-serif" fontSize={18} fill={MM_TYPES[0].text}>A week in Porto</text>
+            <PlainNode type={MM_TYPES[1]} content="Where to stay" x={210} y={5}/>
+            <text x={388} y={29} fontFamily="'DM Sans',sans-serif" fontSize={13} fill={MM_TYPES[1].text}>Ribeira</text>
+          </svg>
+        </div>
+        <div className="note" style={{marginBottom:32}}>
+          Two types and still no badge: the Topic is told by its size and by being in the middle, and a badge
+          on every thought would outweigh the thoughts. Topic text is 18px, Node text 13px. A Node with nothing
+          hanging on it is its text alone, in the Node's text colour, unless its author gave it a background
+          colour. Lines carry no arrowheads, since they only say what belongs to what.
+        </div>
+
         <div style={{fontSize:14,fontWeight:600,color:'var(--ink)',marginTop:40,marginBottom:16,paddingBottom:8,borderBottom:'1px solid var(--rule)'}}>Benefit Breakdown Structure (BBS)</div>
         <IconNodeRow
           types={BBS_TYPES}
@@ -2196,6 +2220,9 @@ function App() {
 
           <div className="palette-section-title">Concept Map · Causal Loop</div>
           <PaletteRow types={[CM_TYPE, CLD_TYPE]} />
+
+          <div className="palette-section-title">Mind Map</div>
+          <PaletteRow types={MM_TYPES} />
 
           <div className="palette-section-title">Benefit Breakdown Structure (BBS)</div>
           <PaletteRow types={BBS_TYPES} />

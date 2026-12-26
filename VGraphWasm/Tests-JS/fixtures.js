@@ -59,6 +59,10 @@ export const fixtures = {
     node n1: DecisionPoint "Decision 1";
     node n2: DecisionPoint "Decision 2";
   }`,
+  MindMap: `vgraph t: MindMap "Smoke" {
+    node n1: Topic "Topic";
+    node n2: Node "Node";
+  }`,
   Timeline: `vgraph t: Timeline "Smoke" {
     node n1: TimePoint "1900";
     node n2: TimePoint "2000";
