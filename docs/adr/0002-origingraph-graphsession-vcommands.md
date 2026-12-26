@@ -1,7 +1,11 @@
 # 2. OriginGraph as source of truth, GraphSession, and VCommands
 
-Date: 2026-07-17, updated 2026-12-13
+Date: 2026-07-17, updated 2026-12-26
 
+## Status
+
+Accepted. The commands are named methods on a port, not a registry: see
+[0013](./0013-driving-ports-and-named-commands.md).
 
 The VGL is the source of truth. 
 "Source of truth" below means among graphs: every derived graph (folded, laid
