@@ -78,10 +78,10 @@ text surface; `apply(...)` pushes a snapshot and seals the run.
 
 - **`load(vgl:)` is gone.** Every call site had to pick an intent, which is a
   strictly clearer API even apart from undo.
-- **The keydown binding cannot be a `JSClosure`** (ADR-0001's constraint), so it
-  rides ElementaryUI's `_onEvent` seam with a custom `KeyDownConfig` — the
-  built-in `KeyboardEvent` exposes only `.key`, with no modifiers and no
-  `preventDefault`.
+- **The keydown binding cannot be a `JSClosure`** (see the header of
+  `VGraphWasm/VGraphEditor/Editor.swift`), so it rides ElementaryUI's
+  `_onEvent` seam with a custom `KeyDownConfig` — the built-in `KeyboardEvent`
+  exposes only `.key`, with no modifiers and no `preventDefault`.
 - **Focus is moved into the editor after a context-menu command**, so the
   root-bound handler receives the next Cmd-Z; a right-click otherwise leaves
   focus on `body`, whose keydown does not bubble into the editor subtree.
