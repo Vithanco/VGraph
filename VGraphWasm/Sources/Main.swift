@@ -144,7 +144,7 @@ public func _vgraph_bjs_release_swift_closure(_ pointer: UnsafeMutableRawPointer
 ///
 /// Restored: this export existed as `renderGraphWithQuality` until 99c8d5c,
 /// where the Graphviz-decoupling refactor reused its body for a layout
-/// variant and dropped the quality half — leaving `App.renderGraphJSON`
+/// variant and dropped the quality half — leaving `App.renderGraphWrappedInJSON`
 /// ("the shape JavaScript callers read") with no JavaScript caller.
 /// `renderGraph` discards the report the editor already displays.
 ///
@@ -152,7 +152,7 @@ public func _vgraph_bjs_release_swift_closure(_ pointer: UnsafeMutableRawPointer
 /// that declares views. An unknown name returns the error listing them.
 @JS public func renderGraphWithQuality(graph: String, view: String) -> String {
     VGraphWasmApp().jsonOrError { app throws(VError) in
-        try app.renderGraphJSON(graph, view: view.isEmpty ? nil : view)
+        try app.renderGraphWrappedInJSON(graph, view: view.isEmpty ? nil : view)
     }
 }
 
@@ -180,7 +180,7 @@ public func _vgraph_bjs_release_swift_closure(_ pointer: UnsafeMutableRawPointer
 @JS public func report(name: String, graph: String, nodeTypes: String, reach: String, pictures: String) -> String {
     VGraphWasmApp().jsonOrError { app throws(VError) in
         let types = nodeTypes.split(separator: ",").map { $0.filter { $0 != " " } }
-        return try app.reportJSON(
+        return try app.reportWrappedInJSON(
             name, of: graph, nodeTypes: types, reach: reach.isEmpty ? nil : reach, pictures: pictures.isEmpty ? nil : pictures)
     }
 }

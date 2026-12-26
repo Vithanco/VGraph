@@ -17,7 +17,7 @@ struct ReportJSONTests {
 
     @Test("The text names the pictures that come with it")
     func findings() throws {
-        let json = try VGraphTestApp().reportJSON(
+        let json = try VGraphTestApp().reportWrappedInJSON(
             "findings", of: "vgraph t: IBIS \"A \\\"quoted\\\" title\" { node a: Question \"Q\"; }", pictures: "plan")
         let written = try JSONDecoder().decode(Written.self, from: Data(json.utf8))
         #expect(written.text.hasPrefix("# Findings: A \"quoted\" title\n"))
@@ -27,7 +27,7 @@ struct ReportJSONTests {
 
     @Test("A host that names no pictures gets the text alone")
     func textOnly() throws {
-        let json = try VGraphTestApp().reportJSON("findings", of: "vgraph t: IBIS \"T\" { node a: Question \"Q\"; }", pictures: nil)
+        let json = try VGraphTestApp().reportWrappedInJSON("findings", of: "vgraph t: IBIS \"T\" { node a: Question \"Q\"; }", pictures: nil)
         let written = try JSONDecoder().decode(Written.self, from: Data(json.utf8))
         #expect(written.pictures.isEmpty)
         #expect(written.text.contains("## Warnings") && !written.text.contains("!["))

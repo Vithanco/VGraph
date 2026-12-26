@@ -186,7 +186,7 @@ public struct VGraphApplication<Ports: AppPorts> {
         }
     }
 
-    /// Internal, not private: `renderGraphJSON` in `Composition/` builds JSON too.
+    /// Internal, not private: `renderGraphWrappedInJSON` in `Composition/` builds JSON too.
     func escapeJSON(_ string: String) -> String {
         string
             .replacingOccurrences(of: "\\", with: "\\\\")

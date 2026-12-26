@@ -4,7 +4,8 @@ import VGraphSVG
 extension VGraphApplication where Ports.Renderer == VSVGRenderer<Ports.Logger> {
     /// `{"text": "…", "pictures": [{"name": "plan-1.svg", "svg": "…"}]}` where
     /// `pictures` is `plan`; `nil` leaves them out. The text refers to them by name.
-    public func reportJSON(_ name: String, of input: String, nodeTypes: [String] = [], reach: String? = nil, pictures: String?) throws(VError)
+    public func reportWrappedInJSON(_ name: String, of input: String, nodeTypes: [String] = [], reach: String? = nil, pictures: String?)
+        throws(VError)
         -> String
     {
         let written = try report(name, of: input, nodeTypes: nodeTypes, reach: reach, pictureName: pictures.map { stem in { "\(stem)-\($0).svg" } })
