@@ -3,6 +3,7 @@
 import Testing
 import VGLanguage
 import VGraph
+import VGraphMarkdown
 
 @testable import App
 
@@ -16,6 +17,8 @@ final class CountingParser: ForParseAGraph {
         parseCount += 1
         return try inner.parse(source: source)
     }
+
+    func reach(_ text: String) throws(VError) -> Selector.Reach { try inner.reach(text) }
 }
 
 /// Parse-only ports with the parse port swapped for a spy.
@@ -27,6 +30,7 @@ struct SpyPorts: AppPorts {
     let layoutEngine = NullLayoutEngine()
     let documentExporter = VGLExporter()
     let fragments = VGLFragments(logger: NoOpLogger())
+    let reportWriter = MarkdownReportWriter()
 }
 
 /// Answers a fixed string, so a session that exports through anything but the
@@ -55,6 +59,7 @@ struct SentinelRendererPorts: AppPorts {
     let layoutEngine = NullLayoutEngine()
     let documentExporter = VGLExporter()
     let fragments = VGLFragments(logger: NoOpLogger())
+    let reportWriter = MarkdownReportWriter()
 }
 
 struct SentinelExporterPorts: AppPorts {
@@ -65,6 +70,7 @@ struct SentinelExporterPorts: AppPorts {
     let layoutEngine = NullLayoutEngine()
     let documentExporter = SentinelExporter()
     let fragments = VGLFragments(logger: NoOpLogger())
+    let reportWriter = MarkdownReportWriter()
 }
 
 /// Succeeds without doing anything, so a render can reach the renderer.
@@ -81,6 +87,7 @@ struct NoRendererPorts: AppPorts {
     let layoutEngine = IdentityLayoutEngine()
     let documentExporter = VGLExporter()
     let fragments = VGLFragments(logger: NoOpLogger())
+    let reportWriter = MarkdownReportWriter()
 }
 
 struct SessionPortsTest {

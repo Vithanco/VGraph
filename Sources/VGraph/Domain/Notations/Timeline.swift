@@ -131,7 +131,7 @@ extension Notations {
                         Attributes.Edge.style(.dashed),
                         Attributes.Edge.color(influenceEdgeColor),
                         Attributes.Edge.constraint(false),
-                        Attributes.Edge.dir("forward"),
+                        Attributes.Edge.dir(.forward),
                         Attributes.Edge.arrowHead("normal"),
                     ]),
                 // Left-to-right layout: time flows horizontally

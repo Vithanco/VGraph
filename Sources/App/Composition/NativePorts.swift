@@ -1,5 +1,6 @@
 import VGLanguage
 import VGraph
+import VGraphMarkdown
 import VGraphSVG
 import VGraphvizLib
 
@@ -14,6 +15,7 @@ public struct NativePorts<Logger: ForLogMessages>: AppPorts {
     public let layoutEngine: GraphvizLibLayoutEngine<Logger>
     public let documentExporter: VGLExporter
     public let fragments: VGLFragments<Logger>
+    public let reportWriter = MarkdownReportWriter()
 
     public init(logger: Logger) {
         // One instance for both ports: semantic highlighting reuses its parse.
@@ -38,6 +40,7 @@ public struct ParseOnlyPorts<Logger: ForLogMessages>: AppPorts {
     public let layoutEngine = NullLayoutEngine()
     public let documentExporter = VGLExporter()
     public let fragments: VGLFragments<Logger>
+    public let reportWriter = MarkdownReportWriter()
 
     public init(logger: Logger) {
         let parser = VGraphParser(logger: logger)

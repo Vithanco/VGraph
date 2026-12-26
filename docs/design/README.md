@@ -61,6 +61,8 @@ Open the HTML files directly in a browser (they load React/Babel + Google Fonts 
 | `--edge` | `#b0a898` | `#6e6a60` |
 | `--group-fill` | `#f4f3f0` | `#1c1a16` |
 | `--junctor` | `#303030` | `#e8e3db` |
+| back link | `#7c3aed` | `#a78bfa` |
+| loop tint | `#b590f1` | `#7a66b3` |
 | `--timeline-axis` | `#5a564e` @0.5 | `#a8a49a` @0.5 |
 | `--timeline-guide` | `#5a564e` @0.35 | `#a8a49a` @0.30 |
 | `--timeline-year` | `#18160f` | `#ecebe5` |

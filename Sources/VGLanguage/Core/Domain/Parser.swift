@@ -183,20 +183,32 @@ class Parser {
             throw VParserError.unexpectedToken("'\(word)' takes node, group or *")
         }
 
-        var reach: Selector.Reach?
-        if check(.unknown), peek().lexeme == "+" {
-            _ = advance()
-            reach = .around(try distance(after: "+"))
-        } else if check(.identifier), ["downstream", "upstream"].contains(peek().lexeme) {
-            let direction = advance().lexeme
-            markPrevious(.keyword)
-            let distance = try distance(after: direction)
-            reach = direction == "downstream" ? .downstream(distance) : .upstream(distance)
-        }
+        let reach = try reachIfPresent()
         if check(.leftBracket) {
             throw VParserError.unexpectedToken("\(word) only chooses elements; it sets no attribute")
         }
         return Selector(subject, reach: reach)
+    }
+
+    func reach() throws(VParserError) -> Selector.Reach {
+        guard let reach = try reachIfPresent(), isAtEnd() else {
+            throw VParserError.unexpectedToken("a reach is 'upstream', 'downstream' or '+' with a number of steps or all, as in 'upstream all'")
+        }
+        return reach
+    }
+
+    private func reachIfPresent() throws(VParserError) -> Selector.Reach? {
+        if check(.unknown), peek().lexeme == "+" {
+            _ = advance()
+            return .around(try distance(after: "+"))
+        }
+        if check(.identifier), ["downstream", "upstream"].contains(peek().lexeme) {
+            let direction = advance().lexeme
+            markPrevious(.keyword)
+            let distance = try distance(after: direction)
+            return direction == "downstream" ? .downstream(distance) : .upstream(distance)
+        }
+        return nil
     }
 
     private func distance(after word: String) throws(VParserError) -> Distance {
@@ -313,6 +325,11 @@ class Parser {
 
     // MARK: - vnotation declaration
 
+    private func softKeyword(_ word: String, else message: String, colon: String) throws(VParserError) {
+        guard try identifier(.keyword) == word else { throw VParserError.unexpectedToken(message) }
+        try consume(.colon, colon)
+    }
+
     private func vnotationDecl() throws(VParserError) -> ASTNode {
         try consume(.vnotation, "Expected 'vnotation'")
         let name = try identifier(.notation)
@@ -338,49 +355,29 @@ class Parser {
         while !check(.rightBrace) && !isAtEnd() {
             if match(.node) {
                 // node type: <TypeName> [attrs]
-                let typeWord = try identifier(.keyword)
-                guard typeWord == "type" else {
-                    throw VParserError.unexpectedToken("Expected 'type' after 'node' in vnotation body")
-                }
-                try consume(.colon, "Expected ':' after 'node type'")
+                try softKeyword("type", else: "Expected 'type' after 'node' in vnotation body", colon: "Expected ':' after 'node type'")
                 let typeName = try identifier(.nodeType)
                 let block = try parseVNotationAttrs(detailedByAllowed: true)
                 _ = match(.semicolon)
                 nodeTypes.append(VNotationNodeTypeDecl(name: typeName, attrs: block.attrs, detailedBy: block.detailedBy))
             } else if match(.edge) {
                 // edge type: <edge_id> from: <TypeName> to: <TypeName> [attrs]
-                let typeWord = try identifier(.keyword)
-                guard typeWord == "type" else {
-                    throw VParserError.unexpectedToken("Expected 'type' after 'edge' in vnotation body")
-                }
-                try consume(.colon, "Expected ':' after 'edge type'")
+                try softKeyword("type", else: "Expected 'type' after 'edge' in vnotation body", colon: "Expected ':' after 'edge type'")
                 let edgeId = try identifier(.edgeType)
 
                 // from: <TypeName>
-                let fromWord = try identifier(.keyword)
-                guard fromWord == "from" else {
-                    throw VParserError.unexpectedToken("Expected 'from:' in edge type declaration")
-                }
-                try consume(.colon, "Expected ':' after 'from'")
+                try softKeyword("from", else: "Expected 'from:' in edge type declaration", colon: "Expected ':' after 'from'")
                 let fromType = try identifier(.nodeType)
 
                 // to: <TypeName>
-                let toWord = try identifier(.keyword)
-                guard toWord == "to" else {
-                    throw VParserError.unexpectedToken("Expected 'to:' in edge type declaration")
-                }
-                try consume(.colon, "Expected ':' after 'to'")
+                try softKeyword("to", else: "Expected 'to:' in edge type declaration", colon: "Expected ':' after 'to'")
                 let toType = try identifier(.nodeType)
 
                 let rawAttributes = try parseVNotationAttrs()
                 _ = match(.semicolon)
                 edgeTypes.append(VNotationEdgeTypeDecl(id: edgeId, from: fromType, to: toType, attrs: rawAttributes))
             } else if match(.group) {
-                let typeWord = try identifier(.keyword)
-                guard typeWord == "type" else {
-                    throw VParserError.unexpectedToken("Expected 'type' after 'group' in vnotation body")
-                }
-                try consume(.colon, "Expected ':' after 'group type'")
+                try softKeyword("type", else: "Expected 'type' after 'group' in vnotation body", colon: "Expected ':' after 'group type'")
                 let typeName = try identifier(.groupType)
                 let rawAttributes = try parseVNotationAttrs()
                 _ = match(.semicolon)
@@ -735,9 +732,39 @@ class Parser {
     private func attribute() throws(VParserError) -> ASTNode {
         let id = try identifier(.attrKey)
         try consume(.colon, "Expected ':' after attribute id")
-        let value = try value()
+        let isList = check(.leftParen) && Attributes.listKeys.contains(id.lowercased())
+        let value = isList ? try list().asString : try value()
 
         return .attribute(id: id, value: value)
+    }
+
+    private func list() throws(VParserError) -> VGLList {
+        try consume(.leftParen, "Expected '(' before the list")
+        var entries: [[VGLList.Word]] = []
+        while !check(.rightParen) && !isAtEnd() {
+            entries.append(try listEntry())
+            if !match(.comma) { break }
+        }
+        try consume(.rightParen, "Expected ',' or ')' in the list")
+        return VGLList(entries)
+    }
+
+    private func listEntry() throws(VParserError) -> [VGLList.Word] {
+        var words: [VGLList.Word] = []
+        while true {
+            if check(.label) {
+                words.append(.text(text(of: advance())))
+            } else if check(.identifier) {
+                words.append(.name(try identifier(words.isEmpty ? .attrValue : .keyword)))
+            } else if match(.leftParen) {
+                words.append(.nested(try listEntry()))
+                try consume(.rightParen, "Expected ')' in the list")
+            } else if words.isEmpty {
+                throw VParserError.expectedValue
+            } else {
+                return words
+            }
+        }
     }
 
     /// The lexeme of a `.label` token still carries its quotes and its escape

@@ -53,7 +53,7 @@ public enum GenericQualityChecks {
                 message:
                     "Edge from \"\(graph.name(of: edge.from))\" to \"\(graph.name(of: edge.to))\" uses an invalid edge type for this notation",
                 severity: .error,
-                target: .edge(from: edge.from.description, to: edge.to.description)
+                target: .edge(edge)
             )
         }
     }
@@ -88,29 +88,17 @@ public enum GenericQualityChecks {
     /// Sufficient-cause logic: multiple unjoined causes are implicitly OR — `OrJunctor` is redundant.
     /// Necessary-condition logic: multiple unjoined inputs are implicitly AND — `AndJunctor` is redundant.
     public static func redundantJunctor(graph: VGraph) -> [MessageWithSeverity] {
-        guard let logic = try? graph.get(attribute: Attributes.Group.diagramLogic) else { return [] }
-
-        // Notations spell junctor node-type IDs differently (e.g. CRT uses "OrJunctor",
-        // PrerequisiteTree uses "OR"). Match both spellings for each connective.
-        let redundantTypeIds: Set<String>
-        let implicitConnective: String
-        switch logic {
-        case .noLogic:
-            return []
-        case .sufficientCause:
-            redundantTypeIds = ["OrJunctor", "OR"]
-            implicitConnective = "OR"
-        case .necessaryCondition:
-            redundantTypeIds = ["AndJunctor", "AND"]
-            implicitConnective = "AND"
-        }
+        guard let logic = try? graph.get(attribute: Attributes.Group.diagramLogic), logic != .noLogic else { return [] }
 
         return graph.nodes.compactMap { node in
-            guard let nodeType = try? graph.nodeType(for: node), redundantTypeIds.contains(nodeType.id.description)
-            else { return nil }
+            guard let nodeType = try? graph.nodeType(for: node) else { return nil }
+            switch logic {
+            case .sufficientCause where nodeType.isOr, .necessaryCondition where nodeType.isAnd: break
+            default: return nil
+            }
             return MessageWithSeverity(
                 message:
-                    "Node \"\(graph.name(of: node))\" is a \(nodeType.id.description), but \(logic.readableName) logic already treats multiple unjoined inputs as implicit \(implicitConnective). Replace the junctor with direct edges.",
+                    "Node \"\(graph.name(of: node))\" is a \(nodeType.id.description), but \(logic.readableName) logic already treats multiple unjoined inputs as implicit \(nodeType.isAnd ? "AND" : "OR"). Replace the junctor with direct edges.",
                 severity: .warning,
                 target: .node(node.description)
             )
@@ -160,6 +148,23 @@ public enum GenericQualityChecks {
         }
     }
 
+    /// A review reads them only where there is a sentence to doubt, so anywhere else
+    /// they would be lost without a word.
+    public static func misplacedReservations(graph: VGraph) -> [MessageWithSeverity] {
+        let written = ((try? graph.attributeStore.attributes(in: .model)) ?? []).filter { Attributes.ofReview.contains($0.attribute.definition.id) }
+        guard !written.isEmpty else { return [] }
+        let reviewable = Review.reviewable(in: graph)
+        return written.filter { reviewable?.contains($0.key) != true }.map { key, attribute in
+            let (owner, target) = graph.owner(of: key)
+            let reason =
+                reviewable == nil
+                ? "but this notation has no reviews yet"
+                : key.kind == .edge ? "but only the edge that ends at the result can hold it" : "but only a box can hold it"
+            return MessageWithSeverity(
+                message: "\(owner) has \(attribute.definition.camelCaseKey), \(reason)", severity: .warning, target: target)
+        }
+    }
+
     /// The document still loads, with the current spelling's value; this says
     /// which value it overruled, since saving drops it for good.
     public static func keysGivenTwice(graph: VGraph) -> [MessageWithSeverity] {
@@ -197,6 +202,10 @@ public enum GenericQualityChecks {
             QualityCheck(
                 "badlyTypedValues", rule: "Every attribute value has the type its attribute expects, such as a number where a number belongs.",
                 findings: badlyTypedValues),
+            QualityCheck(
+                "misplacedReservations",
+                rule: "Reservations are on a box, or on the edge that ends at a result, in a \(NotationRegistry.reviewableNames).",
+                findings: misplacedReservations),
             QualityCheck("keysGivenTwice", rule: "No attribute is given twice for the same item.", findings: keysGivenTwice),
             QualityCheck("unknownNodeTypes", rule: "Every node has a node type of the notation.", findings: unknownNodeTypes),
             QualityCheck("unknownEdgeTypes", rule: "Every edge has an edge type of the notation.", findings: unknownEdgeTypes),
@@ -230,8 +239,8 @@ extension VGraph {
             let node = Node(rawValue: key.id)
             return ("Node \"\(name(of: node))\"", .node(node.description))
         case .edge:
-            guard let edge = edges.first(where: { ItemKey($0.id) == key }) else { return ("Edge \"\(key.id)\"", .graph) }
-            return ("Edge \"\(name(of: edge))\"", .edge(from: edge.from.description, to: edge.to.description))
+            guard let edge = get(edge: Edge.Id(rawValue: key.id)) else { return ("Edge \"\(key.id)\"", .graph) }
+            return ("Edge \"\(name(of: edge))\"", .edge(edge))
         case .group: return ("Group \"\(name(of: Group(rawValue: key.id)))\"", .graph)
         case .root: return ("The diagram", .graph)
         case .nodeType: return ("Node type \"\(key.id)\"", .graph)

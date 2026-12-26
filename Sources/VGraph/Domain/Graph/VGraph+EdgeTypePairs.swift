@@ -11,8 +11,8 @@ extension VGraph {
     public func edgeTypes(holdingFrom from: NodeType, to: NodeType) -> [EdgeType] {
         let pair = NodeTypePair(from: from, to: to)
         let exact = edgeTypes.filter { $0.from == from && $0.to == to }
+        if exact.contains(where: { gains($0) }) { return exact }
         let declared = declaredPairs
-        if declared.contains(pair) { return exact }
         return exact + edgeTypes.filter { gainedPairs(of: $0, declared: declared).contains(pair) }
     }
 
@@ -52,11 +52,7 @@ extension VGraph {
         let candidates =
             allDetailTypes(of: edgeType.from).map { NodeTypePair(from: $0, to: edgeType.to) }
             + allDetailTypes(of: edgeType.to).map { NodeTypePair(from: edgeType.from, to: $0) }
-        var result: [NodeTypePair] = []
-        for pair in candidates where !declared.contains(pair) && !result.contains(pair) {
-            result.append(pair)
-        }
-        return result
+        return candidates.filter { !declared.contains($0) }.uniqued()
     }
 
     /// Breadth first, so nearer detail types come first.

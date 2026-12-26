@@ -93,20 +93,6 @@ public indirect enum ASTNode {
         return result
     }
 
-    func findFirstNode(where predicate: (ASTNode) -> Bool) -> ASTNode? {
-        if predicate(self) {
-            return self
-        }
-
-        for child in children() {
-            if let found = child.findFirstNode(where: predicate) {
-                return found
-            }
-        }
-
-        return nil
-    }
-
     func children() -> [ASTNode] {
         switch self {
         case .file(let vnotations, let document, _):
@@ -120,72 +106,5 @@ public indirect enum ASTNode {
         case .attribute, .vnotationDecl, .metagraph, .metadescription:
             return []
         }
-    }
-
-    func prettyPrint(indent: Int = 0) -> String {
-        let indentation = String(repeating: "  ", count: indent)
-        var result = indentation
-
-        switch self {
-        case .file:
-            result += "File"
-        case .vnotationDecl(let name, let extendsNotation, _, _, _, _, _, _, _):
-            result += "VNotation \(name)"
-            if let ext = extendsNotation { result += " extends \(ext)" }
-        case .document(let id, let type, let extensions, let label, _, _):
-            let typeDecl = ([type] + extensions).joined(separator: ", ")
-            result += "Document \(id) : \(typeDecl)"
-            if let label = label, !label.isEmpty {
-                result += " \"\(label)\""
-            }
-        case .metagraph(let notationName, let label):
-            result += "Metagraph \(notationName)"
-            if let label = label, !label.isEmpty {
-                result += " \"\(label)\""
-            }
-        case .metadescription(let notationName, let label):
-            result += "Metadescription \(notationName)"
-            if let label = label, !label.isEmpty {
-                result += " \"\(label)\""
-            }
-        case .group(let id, let type, let label, let isFolded, _, _):
-            if isFolded {
-                result += "Folded Group \(id)"
-            } else {
-                result += "Group \(id)"
-            }
-            if let type = type, !type.isEmpty {
-                result += " : \(type)"
-            }
-            if let label = label, !label.isEmpty {
-                result += " \"\(label)\""
-            }
-        case .node(let id, let type, let label, _, _):
-            result += "Node \(id) : \(type)"
-            if let label = label, !label.isEmpty {
-                result += " \"\(label)\""
-            }
-        case .edge(let sourceId, let targetId, let type, let label, _, _):
-            result += "Edge \(sourceId) -> \(targetId)"
-            if let type = type, !type.isEmpty {
-                result += " : \(type)"
-            }
-            if let label = label, !label.isEmpty {
-                result += " \"\(label)\""
-            }
-        case .attribute(let id, let value):
-            result += "Attribute \(id) : \(value)"
-        }
-
-        let children = self.children()
-        if !children.isEmpty {
-            result += " {\n"
-            for child in children {
-                result += child.prettyPrint(indent: indent + 1) + "\n"
-            }
-            result += indentation + "}"
-        }
-
-        return result
     }
 }

@@ -138,8 +138,13 @@ public enum NotationOverlayRegistry {
 
     /// Default registry of built-in overlay providers. Keyed by notation
     /// name (matches `VGraph.notationName`).
-    public static let `default`: [String: NotationOverlayEntry] = [
-        Notations.Timeline.id.id: TimelineOverlayProvider().overlayEntry,
-        Notations.CausalLoopDiagram.id.id: CLDOverlayProvider().overlayEntry,
-    ]
+    public static let `default`: [String: NotationOverlayEntry] = {
+        let trees = NotationRegistry.entries.filter { $0.entry.step?.id == .recordBackLinks }
+            .map { ($0.id, BackLinkOverlayProvider($0.id).overlayEntry) }
+        let others = [
+            (Notations.Timeline.id.id, TimelineOverlayProvider().overlayEntry),
+            (Notations.CausalLoopDiagram.id.id, CLDOverlayProvider().overlayEntry),
+        ]
+        return Dictionary(others + trees, uniquingKeysWith: { first, _ in first })
+    }()
 }

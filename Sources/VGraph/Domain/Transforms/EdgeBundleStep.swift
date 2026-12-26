@@ -58,7 +58,8 @@ public func applyEdgeBundling(to graph: VGraph) throws(VError) -> VGraph {
     try parallelEdgesAtStandIns(in: graph).filter { $0.edges.count > 1 }.folding(graph) { (result, parallel) throws(VError) in
         // A derived edge says only that its ends are related, so one says it for all.
         guard !parallel.ends.derived else {
-            return try parallel.edges.dropFirst().folding(result) { (graph, edge) throws(VError) in
+            let marked = try result.recordingBackLink(on: parallel.edges[0].id, standingFor: parallel.edges, in: result)
+            return try parallel.edges.dropFirst().folding(marked) { (graph, edge) throws(VError) in
                 try graph.deleting(edge: edge.id)
             }
         }
@@ -71,11 +72,10 @@ public func applyEdgeBundling(to graph: VGraph) throws(VError) -> VGraph {
 private func parallelEdgesAtStandIns(in graph: VGraph) -> [(ends: EndsKey, edges: [Edge])] {
     let touching = graph.edges.filter { graph.isFoldedStandIn($0.from) || graph.isFoldedStandIn($0.to) }
     let ends = touching.map { edge in
-        EndsKey(from: edge.from.id, to: edge.to.id, derived: (try? graph.edgeType(for: edge))?.isDerived == true)
+        EndsKey(from: edge.from.id, to: edge.to.id, derived: graph.isDerived(edge.id))
     }
     let edgesByEnds = Dictionary(zip(ends, touching.map { [$0] }), uniquingKeysWith: +)
-    let firstOccurrences = ends.enumerated().filter { index, key in ends.firstIndex(of: key) == index }.map { $0.element }
-    return firstOccurrences.map { (ends: $0, edges: edgesByEnds[$0] ?? []) }
+    return ends.uniqued().map { (ends: $0, edges: edgesByEnds[$0] ?? []) }
 }
 
 private func bundle(_ bundled: [Edge], in graph: VGraph) throws(VError) -> VGraph {
@@ -93,6 +93,7 @@ private func bundle(_ bundled: [Edge], in graph: VGraph) throws(VError) -> VGrap
             attribute: Attributes.Edge.bundledEdges(bundled.map { $0.id.id }.joined(separator: String(idSeparator)))
         )
         .setting(edge: bundle.id, attribute: Attributes.Edge.bundleMembers(descriptions.joined(separator: "\n")))
+        .recordingBackLink(on: bundle.id, standingFor: bundled, in: graph)
 }
 
 /// The members' own type when they share one. Otherwise no member's look can

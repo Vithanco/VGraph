@@ -4,7 +4,7 @@
 //
 //  The Foundation-free string search these extensions provide. Embedded Swift
 //  has no Foundation, so `range(of:)`, `replacingOccurrences(of:with:)` and
-//  `components(separatedBy:)` are ours — and `renderGraphJSON` escapes a whole
+//  `components(separatedBy:)` are ours — and `renderGraphWrappedInJSON` escapes a whole
 //  SVG through them, which is how their cost became a correctness-adjacent
 //  concern rather than a detail.
 //

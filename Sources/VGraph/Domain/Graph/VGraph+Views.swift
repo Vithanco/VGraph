@@ -16,7 +16,7 @@ extension VGraph {
     /// Prefixed so a view can never take the name of a layer the engine owns.
     public static func layer(ofView name: String) -> AttributeLayer { AttributeLayer("view:\(name)") }
 
-    private func viewLayer(_ name: String) throws(VError) -> AttributeLayer {
+    func viewLayer(_ name: String) throws(VError) -> AttributeLayer {
         guard views.contains(where: { $0.name == name }) else {
             throw VError.unknownView(name, available: views.map { $0.name })
         }
@@ -115,6 +115,13 @@ extension VGraph {
         }
     }
 
+    /// What a notation finds out about its loops, which hiding and folding would lose.
+    func recordingLoops() throws(VError) -> VGraph {
+        guard let step = Notations.compiledEntry(of: self)?.step, [.recordLoops, .recordBackLinks].contains(step.id)
+        else { return self }
+        return try step(self)
+    }
+
     /// The view graph: what the Display pipeline reads and writes. It reads
     /// through the named view, or through the model when none is named — the
     /// default view, shown even in a document that declares views. The origin
@@ -124,8 +131,10 @@ extension VGraph {
         let shown = try subset(of: name)
         let unrecorded = VGraph(base: self, readLayer: try viewLayer(name))
         // Recorded before hiding: a loop with a hidden stretch keeps its marker on the edges that survive.
-        let view = unrecorded.marksLoops ? try FeedbackLoop.recordStep(unrecorded) : unrecorded
+        let view = try unrecorded.recordingLoops()
         let kept = try view.keeping(shown)
-        return view.drawsDerivedEdges ? try kept.addingDerivedEdges(of: self, visible: shown.nodes) : kept
+        guard view.drawsDerivedEdges else { return kept }
+        return try kept.addingDerivedEdges(of: self, visible: shown.nodes)
+            .recordingBackLinksOnDerivedEdges(from: view, visible: shown.nodes)
     }
 }

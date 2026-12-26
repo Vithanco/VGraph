@@ -10,6 +10,9 @@ public struct AttributeDefinition: VProtocol {
     /// read from VGL means in its type: `nil` where it is not of the type. Not part
     /// of the definition's identity.
     private let canonical: @Sendable (String) -> String?
+    /// Every read asks this, so it must not pay for writing the value back as text.
+    private let parses: @Sendable (String) -> Bool
+    public let holdsAList: Bool
 
     public init(
         id: Id, name: String, description: String, defaultValue: String, target: AttributeTarget,
@@ -22,6 +25,8 @@ public struct AttributeDefinition: VProtocol {
         self.target = target
         self.typeAsString = typeAsString
         self.canonical = { $0 }
+        self.parses = { _ in true }
+        self.holdsAList = false
     }
 
     public init<T: AttributeType>(
@@ -39,10 +44,12 @@ public struct AttributeDefinition: VProtocol {
         self.target = target
         self.typeAsString = type.typeName
         self.canonical = { (try? T.fromString($0))?.asString }
+        self.parses = { (try? T.fromString($0)) != nil }
+        self.holdsAList = T.isList
     }
 
     public func accepts(_ value: String) -> Bool {
-        canonical(value) != nil
+        parses(value)
     }
 
     /// Whether two spellings mean one value, as `LR` and `leftToRight` do.

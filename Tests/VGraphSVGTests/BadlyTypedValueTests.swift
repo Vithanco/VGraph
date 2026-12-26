@@ -88,6 +88,60 @@ struct BadlyTypedValueTests {
                 == [#"The diagram has layoutDirection "sideways", which is not a valid LayoutDirection"#])
     }
 
+    @Test(
+        "Given an edge direction that is none, when the document is rendered, then it is warned about once and the arrowhead stays",
+        arguments: ["Back", "backwards"])
+    func aBadEdgeDirectionIsAWarning(dir: String) throws {
+        func source(_ attributes: String) -> String {
+            "vgraph g: IBIS \"G\" {\n node q: Question \"Why?\";\n node a: Answer \"Because\";\n edge q -> a \(attributes);\n}\n"
+        }
+        let badly = try app.renderGraph(source("[dir: \(dir)]"))
+
+        #expect(
+            badly.qualityReport.warnings.map { $0.message }
+                == ["Edge \"Why? → Because\" has dir \"\(dir)\", which is not a valid EdgeDirection"])
+        #expect(drawn(badly.rendered) == drawn(try VGraphTestApp().renderGraph(source("")).rendered))
+    }
+
+    @Test("Given an edge type with a direction that is none, when it is rendered, then it loads, is warned about once and the arrowhead stays")
+    func aBadEdgeTypeDirectionIsAWarning() throws {
+        func source(_ attributes: String) -> String {
+            """
+            vnotation Work {
+                node type: Task [nodeStyle: simpleRoundedBox]
+                edge type: then from: Task to: Task \(attributes)
+            }
+            vgraph plan: Work "Plan" { node a: Task "A"; node b: Task "B"; edge a -> b; }
+            """
+        }
+        let badly = try app.renderGraph(source("[dir: backwards]"))
+
+        #expect(
+            badly.qualityReport.warnings.map { $0.message }
+                == [#"Edge type "then" has dir "backwards", which is not a valid EdgeDirection"#])
+        #expect(drawn(badly.rendered) == drawn(try VGraphTestApp().renderGraph(source("")).rendered))
+    }
+
+    @Test("Given a back link with a direction that is none, when it is rendered, then it is warned about once and keeps its arrowhead")
+    func aBadDirectionOnABackLinkIsAWarning() throws {
+        func source(_ dir: String) -> String {
+            """
+            vgraph g: CRT "G" {
+                node a: IntermediateEffect "A";
+                node b: UndesirableEffect "B";
+                edge a -> b;
+                edge b -> a [backLink: true\(dir)];
+            }
+            """
+        }
+        let badly = try app.renderGraph(source(", dir: Back"))
+
+        #expect(
+            badly.qualityReport.warnings.map { $0.message }.filter { $0.contains("not a valid") }
+                == [#"Edge "B → A" has dir "Back", which is not a valid EdgeDirection"#])
+        #expect(drawn(badly.rendered) == drawn(try VGraphTestApp().renderGraph(source("")).rendered))
+    }
+
     /// The SVG without the VGL source it carries, which differs by the value under
     /// test. Each render needs an app of its own, since edge ids count on across parses.
     private func drawn(_ svg: String) -> String {

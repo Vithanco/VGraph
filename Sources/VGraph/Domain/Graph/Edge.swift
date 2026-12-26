@@ -126,6 +126,37 @@ extension Attributes {
             public static let typeName: String = "StyleType"
         }
 
+        public enum Direction: EnumAttributeType {
+            case forward
+            case back
+            case both
+            case none
+
+            public var value: String {
+                switch self {
+                case .forward: return "forward"
+                case .back: return "back"
+                case .both: return "both"
+                case .none: return "none"
+                }
+            }
+
+            public var readableName: String { value }
+
+            public static let typeName: String = "EdgeDirection"
+
+            public var pointsAtHead: Bool { self == .forward || self == .both }
+            public var pointsAtTail: Bool { self == .back || self == .both }
+
+            public var reversed: Direction {
+                switch self {
+                case .forward: return .back
+                case .back: return .forward
+                case .both, .none: return self
+                }
+            }
+        }
+
         public static let label = TypedAttributeDefinition<String>(
             id: "edge.label",
             name: "Label on Edge",
@@ -237,11 +268,11 @@ extension Attributes {
             target: .edge
         )
 
-        public static let dir = TypedAttributeDefinition<String>(
+        public static let dir = TypedAttributeDefinition<Direction>(
             id: "edge.dir",
             name: "Dir",
             description: "The direction of the edge",
-            defaultValue: "forward",
+            defaultValue: .forward,
             target: .edge
         )
 
@@ -376,6 +407,9 @@ extension Attributes {
             Edge.label.asDefinition,
             Edge.url.asDefinition,
             Edge.menuTitle.asDefinition,
+            Edge.backLink.asDefinition,
+            Edge.backLinkNumber.asDefinition,
+            Edge.loopNumbers.asDefinition,
             Edge.foldedDescription.asDefinition,
             Edge.bundledEdges.asDefinition,
             Edge.bundleMembers.asDefinition,
@@ -396,7 +430,7 @@ extension Attributes {
             Edge.len.asDefinition,
             Edge.labelangle.asDefinition,
             Edge.labeldistance.asDefinition,
-        ])
+        ]).merging(AttributeDefContainer(ofReview)) { first, _ in first }
     }
 }
 

@@ -9,6 +9,10 @@ public enum QualityTarget: Sendable, Equatable, Hashable {
     case graph
     case node(String)
     case edge(from: String, to: String)
+
+    static func edge(_ edge: Edge) -> QualityTarget {
+        .edge(from: edge.from.description, to: edge.to.description)
+    }
 }
 
 public struct MessageWithSeverity: VProtocol {

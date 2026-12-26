@@ -10,17 +10,12 @@ public enum VSVGGraph {
             onExitGroup: { (_: Group, _: VGraph, _: Int) throws(VError) -> VSVGNode in .empty },
             onNode: { (node: Node, graph: VGraph, _: Int) throws(VError) -> VSVGNode in
                 if let keep = keepSet, !keep.contains(node) { return .empty }
-                guard let pos = try? graph.get(node: node, attribute: Attributes.Node.layoutedPos) else {
-                    return .empty
-                }
+                guard let nodeBounds = SVGRenderQueries.nodeRect(node, in: graph) else { return .empty }
                 let wrappedText = (try? graph.get(node: node, attribute: Attributes.Node.wrappedText)) ?? []
                 let nodeTextSize = try? graph.get(node: node, attribute: Attributes.Node.nodeTextSize)
                 let style: NodeStyleLayout =
                     (try? graph.get(node: node, attribute: Attributes.Node.style)) ?? NodeStyleLayout.bareText
                 let font: VFont = graph.font(of: node)
-                let nodeSize: VSize = (try? graph.get(node: node, attribute: Attributes.Node.layoutedSize)) ?? .zero
-                let nodeBounds = VRect(
-                    origin: VPoint(x: pos.x - nodeSize.width / 2, y: pos.y - nodeSize.height / 2), size: nodeSize)
                 let content = try VSVGNodeLayout.render(
                     style: style, wrappedText: wrappedText, bounds: nodeBounds, font: font,
                     nodeTextSize: nodeTextSize, darkMode: darkMode)
@@ -54,12 +49,7 @@ public enum VSVGGraph {
         }
 
         let font = graph.font(of: rootGrp)
-        let color: VColor
-        if let fontColor = try? graph.get(group: rootGrp, attribute: Attributes.Group.fontcolor) {
-            color = SVGThemeColor.group(fontColor, semantic: SemanticColor.groupText, darkMode: darkMode)
-        } else {
-            color = SemanticColor.groupText.resolve(darkMode: darkMode)
-        }
+        let color = SVGThemeColor.groupText(of: rootGrp, in: graph, darkMode: darkMode)
 
         let block = (try? graph.get(group: rootGrp, attribute: Attributes.Group.labelLayoutedSize)) ?? .zero
         let location = (try? graph.get(group: rootGrp, attribute: Attributes.Group.labelLocation)) ?? "b"

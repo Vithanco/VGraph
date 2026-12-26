@@ -198,7 +198,7 @@ extension Notations {
                     message:
                         "Relationship from \"\(graph.name(of: edge.from))\" to \"\(graph.name(of: edge.to))\" has no label — say what it is for",
                     severity: .warning,
-                    target: .edge(from: edge.from.description, to: edge.to.description))
+                    target: .edge(edge))
             }
         }
 

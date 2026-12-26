@@ -19,6 +19,13 @@ struct CountedEdge {
     let to: BoundElement
 
     var pair: String { "\(from.id)\u{1}\(to.id)" }
+
+    func element(at end: VEdgeEnd) -> BoundElement {
+        switch end {
+        case .from: return from
+        case .to: return to
+        }
+    }
 }
 
 extension VGraph {
@@ -54,7 +61,7 @@ extension VGraph {
     /// the check never disagree (ADR-0011).
     func count(edgesOf edgeType: EdgeType, at node: Node, end: VEdgeEnd) -> Int {
         let element = boundElement(at: node, declared: edgeType.nodeType(at: end))
-        return counted(edgesOf: edgeType).filter { (end == .from ? $0.from : $0.to) == element }.count
+        return counted(edgesOf: edgeType).filter { $0.element(at: end) == element }.count
     }
 
     func count(edgesOf edgeType: EdgeType, from: Node, to: Node) -> Int {
@@ -82,16 +89,17 @@ extension VGraph {
         exhausted(definition, of: nodeType, count: degree(of: node, end: end))
     }
 
-    func exhausted(_ definition: TypedAttributeDefinition<Int>, of nodeType: NodeType, count: Int) -> Bool {
+    func exhausted(_ definition: TypedAttributeDefinition<Int>, of nodeType: NodeType, count: @autoclosure () -> Int) -> Bool {
         Self.isReached((try? get(nodeType: nodeType, attribute: definition)) ?? Bound.unbounded, by: count)
     }
 
-    func exhausted(_ definition: TypedAttributeDefinition<Int>, of edgeType: EdgeType, count: Int) -> Bool {
+    func exhausted(_ definition: TypedAttributeDefinition<Int>, of edgeType: EdgeType, count: @autoclosure () -> Int) -> Bool {
         Self.isReached((try? get(edgeType: edgeType.id, attribute: definition)) ?? Bound.unbounded, by: count)
     }
 
-    private static func isReached(_ max: Int, by count: Int) -> Bool {
-        Bound.isStated(max) && count >= max
+    /// Counting walks every edge, and most maxima are unstated.
+    private static func isReached(_ max: Int, by count: () -> Int) -> Bool {
+        Bound.isStated(max) && count() >= max
     }
 
     private func degree(of node: Node, end: VEdgeEnd) -> Int {

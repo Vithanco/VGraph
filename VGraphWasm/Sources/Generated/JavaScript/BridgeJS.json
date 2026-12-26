@@ -286,7 +286,7 @@
       },
       {
         "abiName" : "bjs_renderGraphWithQuality",
-        "documentation" : "SVG *and* the quality report, as `{\"svg\": …, \"quality\": [{part, severity, message}]}`.\n\nRestored: this export existed as `renderGraphWithQuality` until 99c8d5c,\nwhere the Graphviz-decoupling refactor reused its body for a layout\nvariant and dropped the quality half — leaving `App.renderGraphJSON`\n(\"the shape JavaScript callers read\") with no JavaScript caller.\n`renderGraph` discards the report the editor already displays.\n\nAn empty `view` is the default view: the model, shown even in a document\nthat declares views. An unknown name returns the error listing them.",
+        "documentation" : "SVG *and* the quality report, as `{\"svg\": …, \"quality\": [{part, severity, message}]}`.\n\nRestored: this export existed as `renderGraphWithQuality` until 99c8d5c,\nwhere the Graphviz-decoupling refactor reused its body for a layout\nvariant and dropped the quality half — leaving `App.renderGraphWrappedInJSON`\n(\"the shape JavaScript callers read\") with no JavaScript caller.\n`renderGraph` discards the report the editor already displays.\n\nAn empty `view` is the default view: the model, shown even in a document\nthat declares views. An unknown name returns the error listing them.",
         "effects" : {
           "isAsync" : false,
           "isStatic" : false,
@@ -358,6 +358,68 @@
           {
             "label" : "notation",
             "name" : "notation",
+            "type" : {
+              "string" : {
+
+              }
+            }
+          }
+        ],
+        "returnType" : {
+          "string" : {
+
+          }
+        }
+      },
+      {
+        "abiName" : "bjs_report",
+        "documentation" : "`{\"text\": …, \"pictures\": [{name, svg}]}` for the report called `name`\n(`review`, `findings`, `overview`, `details`), or `{\"error\": …}`. `nodeTypes`\n(`\"Pro, Con\"`) are for the last two and `reach` (`\"upstream all\"`) for the\nlast. The pictures are named after `pictures`: `\"plan\"` gives `plan-1.svg`.\n`\"\"` leaves any of the three out; without pictures nothing is laid out.",
+        "effects" : {
+          "isAsync" : false,
+          "isStatic" : false,
+          "isThrows" : false
+        },
+        "name" : "report",
+        "parameters" : [
+          {
+            "label" : "name",
+            "name" : "name",
+            "type" : {
+              "string" : {
+
+              }
+            }
+          },
+          {
+            "label" : "graph",
+            "name" : "graph",
+            "type" : {
+              "string" : {
+
+              }
+            }
+          },
+          {
+            "label" : "nodeTypes",
+            "name" : "nodeTypes",
+            "type" : {
+              "string" : {
+
+              }
+            }
+          },
+          {
+            "label" : "reach",
+            "name" : "reach",
+            "type" : {
+              "string" : {
+
+              }
+            }
+          },
+          {
+            "label" : "pictures",
+            "name" : "pictures",
             "type" : {
               "string" : {
 

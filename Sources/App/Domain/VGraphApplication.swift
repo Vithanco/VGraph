@@ -58,6 +58,17 @@ public struct VGraphApplication<Ports: AppPorts> {
         GenericQualityChecks.all.map { StatedRule(rule: $0.rule, check: $0.name, counterexample: nil) }
     }
 
+    /// `name` is one of `Report.Kind`, and `reach` is written as in a view.
+    public func report(
+        _ name: String, of input: String, nodeTypes: [String] = [], reach: String? = nil, pictureName: ((Int) -> String)? = nil
+    ) throws(VError) -> WrittenReport {
+        let kind = try Report.Kind(named: name)
+        let reach = try reach.map { (text) throws(VError) in try ports.parser.reach(text) }
+        let report = try parseGraph(input).report(
+            kind, Report.Parameters(nodeTypes: nodeTypes, reach: reach), figures: pictureName != nil)
+        return try write(report, pictureName: pictureName)
+    }
+
     /// Render targets only — `VGLExporter` refuses the transformed graph this produces.
     public func exportGraph(_ input: String, using exporter: some ForExportAGraph) throws(VError)
         -> String
@@ -115,6 +126,22 @@ public struct VGraphApplication<Ports: AppPorts> {
             qualityReport: qualityReport)
     }
 
+    public func write(_ report: Report, pictureName: ((Int) -> String)? = nil) throws(VError) -> WrittenReport {
+        var pictures: [WrittenReport.Picture] = []
+        if let pictureName {
+            for figure in report.figures {
+                // Each figure has a caption; the diagram's title would repeat under every one.
+                let untitled = try figure.graph.setting(graphAttribute: Attributes.Group.label(""))
+                // Not `renderGraph`: showing no view would drop the settings of the one the figure came from.
+                let drawing = try ports.renderer.draw(graph: try displayPipeline(untitled), darkMode: false, interactive: false)
+                pictures.append(
+                    WrittenReport.Picture(
+                        name: pictureName(pictures.count + 1), rendered: ports.renderer.serialize(drawing, sourceVGL: nil)))
+            }
+        }
+        return WrittenReport(text: ports.reportWriter.write(report, pictures: pictures.map { $0.name }), pictures: pictures)
+    }
+
     public func analyzeQuality(_ input: String) throws(VError) -> QualityReport {
         Notations.analyzeQuality(graph: try parseGraph(input))
     }
@@ -130,6 +157,16 @@ public struct VGraphApplication<Ports: AppPorts> {
             : ports.highlighter.lexicalHighlightHTML(source: input)
     }
 
+    public func debugReport(_ input: String) throws(VError) -> String {
+        let graph = try parseGraph(input)
+        let typedGraph = graph.typedGraph
+        return graph.debugDescription + "\n\nTypedGraph stats:"
+            + "\n  Nodes: \(typedGraph.nodes.count)"
+            + "\n  Edges: \(typedGraph.edges.count)"
+            + "\n  Node types: \(typedGraph.nodeTypes.count)"
+            + "\n  Edge types: \(typedGraph.edgeTypes.count)"
+    }
+
     /// `[{"name": "…", "label": "…"}]` in document order; `label` is omitted when the
     /// view has none.
     public func listViewsJSON(_ input: String) throws(VError) -> String {
@@ -140,7 +177,16 @@ public struct VGraphApplication<Ports: AppPorts> {
         return "[\(entries.joined(separator: ","))]"
     }
 
-    /// Internal, not private: `renderGraphJSON` in `Composition/` builds JSON too.
+    /// The JSON `body` makes, or `{"error": "…"}`.
+    public func jsonOrError(_ body: (Self) throws(VError) -> String) -> String {
+        do {
+            return try body(self)
+        } catch {
+            return "{\"error\":\"\(escapeJSON("\(error)"))\"}"
+        }
+    }
+
+    /// Internal, not private: `renderGraphWrappedInJSON` in `Composition/` builds JSON too.
     func escapeJSON(_ string: String) -> String {
         string
             .replacingOccurrences(of: "\\", with: "\\\\")

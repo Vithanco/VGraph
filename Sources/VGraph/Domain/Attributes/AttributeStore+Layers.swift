@@ -36,8 +36,9 @@ extension AttributeStore {
         let redundant =
             definition.category != .computed
             && isRedundant(attribute.stringValue, attribute.id, for: key, in: layer, definition, chains)
-        return writing(redundant ? nil : attribute.stringValue, attribute.id, for: key, in: layer)
-            .repruned(affected(by: key, chains), fromLayer: layer, chains)
+        let written = writing(redundant ? nil : attribute.stringValue, attribute.id, for: key, in: layer)
+        guard definition.category != .computed else { return written }
+        return written.repruned(affected(by: key, chains), fromLayer: layer, only: attribute.id, chains)
     }
 
     /// Checked like `set`, but pruned once at the end, so no value is judged
@@ -49,7 +50,7 @@ extension AttributeStore {
         var touched: Set<ItemKey> = []
         for (key, attribute) in values {
             _ = try checked(attribute, for: key, in: layer)
-            result = result.writing(attribute.stringValue, attribute.id, for: key, in: layer)
+            result.write(attribute.stringValue, attribute.id, for: key, in: layer)
             touched.formUnion(affected(by: key, chains))
         }
         return result.repruned(touched, fromLayer: layer, chains)
@@ -73,7 +74,7 @@ extension AttributeStore {
     ) throws(VError) -> AttributeStore {
         _ = try admitted(id, key: key, in: layer)
         return writing(nil, id, for: key, in: layer)
-            .repruned(affected(by: key, chains), fromLayer: layer, chains)
+            .repruned(affected(by: key, chains), fromLayer: layer, only: id, chains)
     }
 
     public func removingKey(_ key: ItemKey) -> AttributeStore {
@@ -104,7 +105,7 @@ extension AttributeStore {
         for layer in layerValues.keys {
             for (id, _) in layerValues[layer]?[key.kind]?[key.id] ?? [:] {
                 guard let definition = definitions[id], discard(definition) else { continue }
-                result = result.writing(nil, id, for: key, in: layer)
+                result.write(nil, id, for: key, in: layer)
             }
         }
         return result
@@ -242,10 +243,17 @@ extension AttributeStore {
         _ value: String?, _ id: Attribute.Id, for key: ItemKey, in layer: AttributeLayer
     ) -> AttributeStore {
         var result = self
+        result.write(value, id, for: key, in: layer)
+        return result
+    }
+
+    /// In place, so a function that writes many values copies the store once.
+    private mutating func write(
+        _ value: String?, _ id: Attribute.Id, for key: ItemKey, in layer: AttributeLayer
+    ) {
         var container = layerValues[layer]?[key.kind]?[key.id] ?? [:]
         container[id] = value
-        result.layerValues[layer, default: [:]][key.kind, default: [:]][key.id] = container.isEmpty ? nil : container
-        return result
+        layerValues[layer, default: [:]][key.kind, default: [:]][key.id] = container.isEmpty ? nil : container
     }
 
     /// `layer` and the layers below it (all of them if nil), parents before
@@ -265,17 +273,19 @@ extension AttributeStore {
     }
 
     /// Drops values that became redundant: for `keys`, or for every key if nil.
+    /// One attribute never makes another redundant, so a single write names `only` its own.
     private func repruned(
-        _ keys: Set<ItemKey>?, fromLayer layer: AttributeLayer?, _ chains: some ChainSource
+        _ keys: Set<ItemKey>?, fromLayer layer: AttributeLayer?, only id: Attribute.Id? = nil, _ chains: some ChainSource
     ) -> AttributeStore {
         var result = self
         for name in layersFrom(layer) {
             for key in keys.map({ Array($0) }) ?? result.keys(in: name) {
-                for (attribute, value) in result.layerValues[name]?[key.kind]?[key.id] ?? [:] {
+                let held = result.layerValues[name]?[key.kind]?[key.id] ?? [:]
+                for (attribute, value) in id.map({ id in held.filter { $0.key == id } }) ?? held {
                     guard let definition = definitions[attribute], definition.category != .computed,
                         result.isRedundant(value, attribute, for: key, in: name, definition, chains)
                     else { continue }
-                    result = result.writing(nil, attribute, for: key, in: name)
+                    result.write(nil, attribute, for: key, in: name)
                 }
             }
         }

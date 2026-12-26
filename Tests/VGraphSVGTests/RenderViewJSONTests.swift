@@ -32,8 +32,8 @@ struct RenderViewJSONTests {
 
     @Test("Given a view, when rendered as JSON, then the view's picture and the model's report come back")
     func rendersNamedView() throws {
-        let model = try app.renderGraphJSON(twoViews)
-        let view = try app.renderGraphJSON(twoViews, view: "context")
+        let model = try app.renderGraphWrappedInJSON(twoViews)
+        let view = try app.renderGraphWrappedInJSON(twoViews, view: "context")
         #expect(view != model)
         #expect(view.contains("\"quality\":"))
     }
@@ -41,19 +41,19 @@ struct RenderViewJSONTests {
     /// The plugins, the website and the MCP host read the picture under `svg`.
     @Test("Given a graph, when rendered as JSON, then the picture is under the key the hosts read")
     func pictureKeyIsTheWireContract() throws {
-        #expect(try app.renderGraphJSON(noViews).hasPrefix("{\"svg\":\"<svg "))
+        #expect(try app.renderGraphWrappedInJSON(noViews).hasPrefix("{\"svg\":\"<svg "))
     }
 
     @Test("Given findings from the model and from the view, when rendered as JSON, then each says which part it is")
     func eachFindingSaysItsPart() throws {
-        let json = try app.renderGraphJSON(twoViews + "\nvview named {\n include node customer, nobody;\n}\n", view: "named")
+        let json = try app.renderGraphWrappedInJSON(twoViews + "\nvview named {\n include node customer, nobody;\n}\n", view: "named")
         #expect(json.contains(#"{"part":"view","severity":"warning","message":"View \"named\" names \"nobody\", but there is no such node"}"#))
     }
 
     @Test("Given an unknown view, when rendered as JSON, then the error lists the views")
     func unknownView() {
         #expect(throws: VError.unknownView("nope", available: ["context", "containers"])) {
-            try app.renderGraphJSON(twoViews, view: "nope")
+            try app.renderGraphWrappedInJSON(twoViews, view: "nope")
         }
     }
 }

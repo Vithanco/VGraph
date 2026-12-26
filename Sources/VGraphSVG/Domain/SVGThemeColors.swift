@@ -18,6 +18,13 @@ enum SVGThemeColor {
         return raw
     }
 
+    static func groupText(of group: Group, in graph: VGraph, darkMode: Bool) -> VColor {
+        guard let fontColor = try? graph.get(group: group, attribute: Attributes.Group.fontcolor) else {
+            return SemanticColor.groupText.resolve(darkMode: darkMode)
+        }
+        return Self.group(fontColor, semantic: SemanticColor.groupText, darkMode: darkMode)
+    }
+
     /// Edge and arrowhead colors are read back from the colors Graphviz echoes in
     /// its draw ops. An edge we emit *without* an explicit color comes back as
     /// Graphviz's default black (`#000000`); map that to the `--edge` token
@@ -27,7 +34,8 @@ enum SVGThemeColor {
         guard let raw = try? VColor.fromString(hex), raw.hexString.lowercased() != "#000000" else {
             return SemanticColor.edge.resolve(darkMode: darkMode)
         }
-        return raw
+        let loopTokens = [SemanticColor.backLink, SemanticColor.loopTint]
+        return loopTokens.reduce(raw) { group($0, semantic: $1, darkMode: darkMode) }
     }
 
     /// `IconInfo` stores one concrete colour, so — as with groups — an icon in the

@@ -51,10 +51,7 @@ extension Bound {
             clauses(of: edgeType, in: graph, definition: definitions.first { $0.edgeType == edgeType })
         }
         let clauses = edgeClauses + graph.nodeTypes.flatMap { clauses(of: $0, in: graph) }
-        let subjects = clauses.reduce(into: [NodeType]()) { seen, clause in
-            if !seen.contains(clause.subject) { seen.append(clause.subject) }
-        }
-        let perType = subjects.map { subject in
+        let perType = clauses.map { $0.subject }.uniqued().map { subject in
             sentence(about: subject, clauses.filter { $0.subject == subject })
         }
         return perType + graph.edgeTypes.compactMap { pairRule(of: $0, in: graph) }
@@ -130,7 +127,7 @@ extension Bound {
         var said: String { qualifier == "between" ? "between \(amount)" : "\(qualifier) \(amount)" }
 
         init?(_ min: Int, _ max: Int) {
-            let hasMin = Bound.isStated(min) && min > 0
+            let hasMin = min > 0
             let hasMax = Bound.isStated(max)
             switch (hasMin, hasMax) {
             case (false, false): return nil
@@ -204,7 +201,7 @@ extension GenericQualityChecks {
                 MessageWithSeverity(
                     message: "Too many \"\(name)\" edges \(reason(counted)) — at most \(max) allowed",
                     severity: .error,
-                    target: .edge(from: counted.edge.from.description, to: counted.edge.to.description)))
+                    target: .edge(counted.edge)))
         }
         return messages
     }
@@ -215,9 +212,9 @@ extension GenericQualityChecks {
         under min: Int, of nodeType: NodeType, counting edges: [CountedEdge], at end: VEdgeEnd,
         named name: String, in graph: VGraph
     ) -> [MessageWithSeverity] {
-        guard Bound.isStated(min), min > 0 else { return [] }
+        guard min > 0 else { return [] }
         return graph.boundElements(of: nodeType).compactMap { element in
-            let count = edges.filter { (end == .from ? $0.from : $0.to) == element }.count
+            let count = edges.filter { $0.element(at: end) == element }.count
             guard count < min else { return nil }
             return MessageWithSeverity(
                 message:
@@ -233,27 +230,17 @@ extension GenericQualityChecks {
     private static func pairShortfallMessages(
         under min: Int, in edges: [CountedEdge], named name: String, in graph: VGraph
     ) -> [MessageWithSeverity] {
-        guard Bound.isStated(min), min > 0 else { return [] }
-        var counts: [String: Int] = [:]
-        var firstOfPair: [String: Edge] = [:]
-        for counted in edges {
-            counts[counted.pair] = (counts[counted.pair] ?? 0) + 1
-            if firstOfPair[counted.pair] == nil { firstOfPair[counted.pair] = counted.edge }
+        guard min > 0 else { return [] }
+        let edgesByPair = Dictionary(grouping: edges) { $0.pair }
+        return edges.map { $0.pair }.uniqued().compactMap { pair in
+            guard let joining = edgesByPair[pair], let first = joining.first, joining.count < min else { return nil }
+            return MessageWithSeverity(
+                message:
+                    "\(quoted(graph.name(of: first.from))) → \(quoted(graph.name(of: first.to))) "
+                    + "needs at least \(min) \"\(name)\" edges — has \(joining.count)",
+                severity: .warning,
+                target: .edge(first.edge))
         }
-        var messages: [MessageWithSeverity] = []
-        for counted in edges {
-            guard let count = counts[counted.pair], count < min, let first = firstOfPair[counted.pair],
-                first.id == counted.edge.id
-            else { continue }
-            messages.append(
-                MessageWithSeverity(
-                    message:
-                        "\(quoted(graph.name(of: counted.from))) → \(quoted(graph.name(of: counted.to))) "
-                        + "needs at least \(min) \"\(name)\" edges — has \(count)",
-                    severity: .warning,
-                    target: .edge(from: counted.edge.from.description, to: counted.edge.to.description)))
-        }
-        return messages
     }
 
     // MARK: - Per node type
@@ -285,9 +272,9 @@ extension GenericQualityChecks {
             MessageWithSeverity(
                 message: "\(quoted(graph.name(of: node))) has too many \(direction) edges — at most \(max) allowed",
                 severity: .error,
-                target: .edge(from: edge.from.description, to: edge.to.description))
+                target: .edge(edge))
         }
-        guard Bound.isStated(min), min > 0, edges.count < min else { return excess }
+        guard min > 0, edges.count < min else { return excess }
         return excess + [
             MessageWithSeverity(
                 message:

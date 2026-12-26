@@ -3,41 +3,16 @@ import VGraph
 public enum VSVGEdge {
 
     static func renderShape(_ shape: Shape, color: VColor) -> VSVGNode {
+        let style = VShapeStyle(fill: color, stroke: color, strokeWidth: 1)
         switch shape {
         case .circle(let center, let radius):
-            return VSVGBuilder.circle(
-                cx: center.x, cy: center.y, r: radius,
-                style: VShapeStyle(fill: color, stroke: color, strokeWidth: 1))
-
+            return VSVGBuilder.circle(cx: center.x, cy: center.y, r: radius, style: style)
         case .ellipse(let center, let radiusX, let radiusY):
-            return VSVGBuilder.ellipse(
-                cx: center.x, cy: center.y, rx: radiusX, ry: radiusY,
-                style: VShapeStyle(fill: color, stroke: color, strokeWidth: 1))
-
-        case .polygon(let points):
-            let polygonPoints = points.map { "\($0.x),\($0.y)" }.joined(separator: " ")
-            return VSVGBuilder.polygon(points: polygonPoints, style: VShapeStyle(fill: color, stroke: color, strokeWidth: 1))
-
-        case .spline(let controlPoints):
-            guard controlPoints.count >= 4 else {
-                let polygonPoints = controlPoints.map { "\($0.x),\($0.y)" }.joined(separator: " ")
-                return VSVGBuilder.polygon(
-                    points: polygonPoints, style: VShapeStyle(fill: color, stroke: color, strokeWidth: 1))
-            }
-
-            let start = controlPoints[0]
-            var pathData = "M \(start.x) \(start.y)"
-            var i = 1
-            while i + 2 < controlPoints.count {
-                let cp1 = controlPoints[i]
-                let cp2 = controlPoints[i + 1]
-                let end = controlPoints[i + 2]
-                pathData += " C \(cp1.x) \(cp1.y), \(cp2.x) \(cp2.y), \(end.x) \(end.y)"
-                i += 3
-            }
-            pathData += " Z"
-
-            return VSVGBuilder.path(d: pathData, style: VShapeStyle(fill: color, stroke: color, strokeWidth: 1))
+            return VSVGBuilder.ellipse(cx: center.x, cy: center.y, rx: radiusX, ry: radiusY, style: style)
+        case .spline(let controlPoints) where controlPoints.count >= 4:
+            return VSVGBuilder.path(d: SVGRenderQueries.bezierPath(controlPoints) + " Z", style: style)
+        case .polygon(let points), .spline(let points):
+            return VSVGBuilder.polygon(points: points.map { "\($0.x),\($0.y)" }.joined(separator: " "), style: style)
         }
     }
 
@@ -92,7 +67,7 @@ public enum VSVGEdge {
     static func renderEndHandle(
         graph: VGraph, edge: Edge, end: VEdgeEnd, at point: VPoint, color: VColor, darkMode: Bool
     ) -> VSVGNode {
-        let node = end == .from ? edge.from : edge.to
+        let node = edge.node(at: end)
         guard !graph.isFoldedStandIn(node) else { return .empty }
 
         return .element(
@@ -157,17 +132,14 @@ public enum VSVGEdge {
                         d: svgPath,
                         style: VShapeStyle(stroke: strokeColor, strokeWidth: strokeWidth, strokeDashArray: strokeDashArray)))
 
-                let dir = (try? graph.get(edge: edge.id, attribute: Attributes.Edge.dir))?.lowercased() ?? "forward"
-                let drawHead = (dir == "forward" || dir == "both")
-                let drawTail = (dir == "back" || dir == "both")
-
-                if drawHead, let arrowHead = layout.arrowHead, let end = layout.splinePoints.last {
+                let dir = (try? graph.get(edge: edge.id, attribute: Attributes.Edge.dir)) ?? .forward
+                if dir.pointsAtHead, let arrowHead = layout.arrowHead, let end = layout.splinePoints.last {
                     children.append(
                         renderShape(
                             arrowHead.shape, color: SVGThemeColor.edge(arrowHead.color, darkMode: darkMode),
                             anchoredAt: end))
                 }
-                if drawTail, let arrowTail = layout.arrowTail, let start = layout.splinePoints.first {
+                if dir.pointsAtTail, let arrowTail = layout.arrowTail, let start = layout.splinePoints.first {
                     children.append(
                         renderShape(
                             arrowTail.shape, color: SVGThemeColor.edge(arrowTail.color, darkMode: darkMode),

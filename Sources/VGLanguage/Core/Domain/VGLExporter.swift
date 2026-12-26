@@ -67,7 +67,7 @@ public struct VGLExporter: ForExportAGraph {
             except: CommentAttributes.group.union([Attributes.Group.id.id, Attributes.Group.label.id]))
 
         for (key, value) in sortedForOutput(authoredGraphAttrs, in: graph) {
-            output += "\t\(pair(graph.attributeDefinitions[key]!, value))\n"
+            output += "\t\(pair(graph.attributeDefinitions[key]!, value, indentation: "\t"))\n"
         }
 
         if !authoredGraphAttrs.isEmpty {
@@ -115,7 +115,7 @@ public struct VGLExporter: ForExportAGraph {
         var header = "vview \(view.name)"
         if let label = view.label { header += " \"\(StringEscaping.escape(label))\"" }
         let rootValues = authored(try graph.attributes(inView: view.name, of: .root), in: graph, except: [])
-        if !rootValues.isEmpty { header += " \(bracketed(rootValues, in: graph))" }
+        if !rootValues.isEmpty { header += " \(bracketed(rootValues, in: graph, indentation: "\t"))" }
 
         var output = header + " {\n"
         for rule in view.rules { output += "\t\(format(rule))\n" }
@@ -134,7 +134,7 @@ public struct VGLExporter: ForExportAGraph {
                 keyword = "folded " + keyword
             }
             output += "\t\(keyword)"
-            if !values.isEmpty { output += " \(bracketed(values, in: graph))" }
+            if !values.isEmpty { output += " \(bracketed(values, in: graph, indentation: "\t"))" }
             output += "\n"
         }
         return output + "}\n"
@@ -173,9 +173,9 @@ public struct VGLExporter: ForExportAGraph {
         }
     }
 
-    private func bracketed(_ values: AttributeContainer, in graph: VGraph) -> String {
+    private func bracketed(_ values: AttributeContainer, in graph: VGraph, indentation: String) -> String {
         let pairs = sortedForOutput(values, in: graph).map { key, value -> String in
-            pair(graph.attributeDefinitions[key]!, value)
+            pair(graph.attributeDefinitions[key]!, value, indentation: indentation)
         }
         return "[\(pairs.joined(separator: ", "))]"
     }
@@ -204,12 +204,7 @@ public struct VGLExporter: ForExportAGraph {
             ownAttributes, in: graph, except: CommentAttributes.node.union([Attributes.Node.label.id]))
 
         if !nonDefaultAttrs.isEmpty {
-            output += " ["
-            let attrStrings = sortedForOutput(nonDefaultAttrs, in: graph).map { key, value in
-                pair(graph.attributeDefinitions[key]!, value)
-            }
-            output += attrStrings.joined(separator: ", ")
-            output += "]"
+            output += " \(bracketed(nonDefaultAttrs, in: graph, indentation: indentation))"
         }
 
         output += trailingComment(ownAttributes, Attributes.Node.trailingComment.id)
@@ -250,7 +245,7 @@ public struct VGLExporter: ForExportAGraph {
         let nonDefaultAttrs = authored(attributes, in: graph, except: excluded)
 
         for (key, value) in sortedForOutput(nonDefaultAttrs, in: graph) {
-            output += "\(indentation)\t\(pair(graph.attributeDefinitions[key]!, value))\n"
+            output += "\(indentation)\t\(pair(graph.attributeDefinitions[key]!, value, indentation: "\(indentation)\t"))\n"
         }
 
         return output
@@ -282,12 +277,7 @@ public struct VGLExporter: ForExportAGraph {
         let nonDefaultAttrs = authored(
             ownAttributes, in: graph, except: CommentAttributes.edge.union([Attributes.Edge.label.id]))
         if !nonDefaultAttrs.isEmpty {
-            output += " ["
-            let attrStrings = sortedForOutput(nonDefaultAttrs, in: graph).map { key, value in
-                pair(graph.attributeDefinitions[key]!, value)
-            }
-            output += attrStrings.joined(separator: ", ")
-            output += "]"
+            output += " \(bracketed(nonDefaultAttrs, in: graph, indentation: indentation))"
         }
 
         output += trailingComment(ownAttributes, Attributes.Edge.trailingComment.id)
@@ -356,41 +346,18 @@ public struct VGLExporter: ForExportAGraph {
             }
         }
 
-        var hasNodeTypes = false
-        for nodeType in graph.nodeTypes {
-            if let line = try reconstructNodeTypeSpec(nodeType: nodeType, graph: graph, base: base) {
-                if !hasNodeTypes {
-                    output += "\n"
-                    hasNodeTypes = true
-                }
-                output += "\t\(line)\n"
-            }
-        }
+        output += section(
+            try graph.nodeTypes.map { (type) throws(VError) in try reconstructNodeTypeSpec(nodeType: type, graph: graph, base: base) })
+        output += section(graph.edgeTypes.map { reconstructEdgeTypeSpec(edgeType: $0, graph: graph, base: base) })
 
-        var hasEdgeTypes = false
-        for edgeType in graph.edgeTypes {
-            if let line = try reconstructEdgeTypeSpec(edgeType: edgeType, graph: graph, base: base) {
-                if !hasEdgeTypes {
-                    output += "\n"
-                    hasEdgeTypes = true
-                }
-                output += "\t\(line)\n"
-            }
-        }
-
-        let groupTypeLines = graph.groupTypes.compactMap { type -> String? in
+        let groupTypeLines = graph.groupTypes.map { type -> String? in
             guard !type.isUnknown else { return nil }
             let keys = ownFrameKeys(at: ItemKey(type), in: graph)
             guard !(base?.has(groupType: type) ?? false) || !keys.isEmpty else { return nil }
             let attrsStr = keys.isEmpty ? "" : " [" + keys.map { "\($0.key): \($0.value)" }.joined(separator: ", ") + "]"
             return "group type: \(type.description)\(attrsStr)"
         }
-        if !groupTypeLines.isEmpty {
-            output += "\n"
-            for line in groupTypeLines {
-                output += "\t\(line)\n"
-            }
-        }
+        output += section(groupTypeLines)
 
         let declaredChecks = graph.notationDefinition.declaredQualityChecks
         if !declaredChecks.isEmpty {
@@ -410,6 +377,11 @@ public struct VGLExporter: ForExportAGraph {
 
         output += "}\n"
         return output
+    }
+
+    private func section(_ lines: [String?]) -> String {
+        let written = lines.compactMap { $0 }
+        return written.isEmpty ? "" : "\n" + written.map { "\t\($0)\n" }.joined()
     }
 
     private func ownFrameKeys(at key: ItemKey, in graph: VGraph) -> [(key: String, value: String)] {
@@ -457,8 +429,7 @@ public struct VGLExporter: ForExportAGraph {
             attrs.append(("backgroundColor", "\"\(bgColor.hexString)\""))
             if let iconInfo, nodeStyle.needsIcon && !iconInfo.iconName.isEmpty {
                 attrs.append(("icon", "\"\(iconInfo.iconName)\""))
-                let defaultIconColorHex = (nodeStyle == .iconOnly) ? "#000000" : "#ffffff"
-                if iconInfo.iconColor.hexString != defaultIconColorHex {
+                if iconInfo.iconColor.hexString != VNotationTypeAttributes.defaultIconColorHex(for: nodeStyle) {
                     attrs.append(("iconColor", "\"\(iconInfo.iconColor.hexString)\""))
                 }
             }
@@ -512,78 +483,36 @@ public struct VGLExporter: ForExportAGraph {
         return result
     }
 
-    private func reconstructEdgeTypeSpec(edgeType: EdgeType, graph: VGraph, base: Base?) throws(VError) -> String? {
+    private func reconstructEdgeTypeSpec(edgeType: EdgeType, graph: VGraph, base: Base?) -> String? {
         let isInBase = base?.has(edgeType: edgeType.id) ?? false
         let key = ItemKey(edgeType.id)
+        let written = (try? graph.attributes(in: .vnotation, of: key)) ?? [:]
         var attrs: [(key: String, value: String)] = []
 
-        // Read current attribute values (fall back to defaults on missing).
-        let arrowHead: String =
-            (try? graph.get(edgeType: edgeType.id, attribute: Attributes.Edge.arrowHead)) ?? Attributes.Edge.arrowHead.defaultValue
-        let arrowTail: String =
-            (try? graph.get(edgeType: edgeType.id, attribute: Attributes.Edge.arrowTail)) ?? Attributes.Edge.arrowTail.defaultValue
-        let style: Attributes.Edge.StyleType =
-            (try? graph.get(edgeType: edgeType.id, attribute: Attributes.Edge.style)) ?? Attributes.Edge.style.defaultValue
-        let gColor: VColor =
-            (try? graph.get(edgeType: edgeType.id, attribute: Attributes.Edge.color)) ?? Attributes.Edge.color.defaultValue
-        let penwidth: Double = (try? graph.get(edgeType: edgeType.id, attribute: Attributes.Edge.penwidth)) ?? Attributes.Edge.penwidth.defaultValue
-        let constraint: Bool =
-            (try? graph.get(edgeType: edgeType.id, attribute: Attributes.Edge.constraint)) ?? Attributes.Edge.constraint.defaultValue
-        let dir: String = (try? graph.get(edgeType: edgeType.id, attribute: Attributes.Edge.dir)) ?? Attributes.Edge.dir.defaultValue
-        let headLabel: String =
-            (try? graph.get(edgeType: edgeType.id, attribute: Attributes.Edge.headLabel)) ?? Attributes.Edge.headLabel.defaultValue
-        let tailLabel: String =
-            (try? graph.get(edgeType: edgeType.id, attribute: Attributes.Edge.tailLabel)) ?? Attributes.Edge.tailLabel.defaultValue
-        let len: String = (try? graph.get(edgeType: edgeType.id, attribute: Attributes.Edge.len)) ?? Attributes.Edge.len.defaultValue
-        let labelangle: String =
-            (try? graph.get(edgeType: edgeType.id, attribute: Attributes.Edge.labelangle)) ?? Attributes.Edge.labelangle.defaultValue
-        let labeldistance: String =
-            (try? graph.get(edgeType: edgeType.id, attribute: Attributes.Edge.labeldistance)) ?? Attributes.Edge.labeldistance.defaultValue
-
-        if isInBase {
-            let base = base!
-            let baseArrowHead = base.value(Attributes.Edge.arrowHead, of: key) ?? Attributes.Edge.arrowHead.defaultValue
-            let baseArrowTail = base.value(Attributes.Edge.arrowTail, of: key) ?? Attributes.Edge.arrowTail.defaultValue
-            let baseStyle = base.value(Attributes.Edge.style, of: key) ?? Attributes.Edge.style.defaultValue
-            let baseGColor = base.value(Attributes.Edge.color, of: key) ?? Attributes.Edge.color.defaultValue
-            let basePenwidth = base.value(Attributes.Edge.penwidth, of: key) ?? Attributes.Edge.penwidth.defaultValue
-            let baseConstraint = base.value(Attributes.Edge.constraint, of: key) ?? Attributes.Edge.constraint.defaultValue
-            let baseDir = base.value(Attributes.Edge.dir, of: key) ?? Attributes.Edge.dir.defaultValue
-            let baseHeadLabel = base.value(Attributes.Edge.headLabel, of: key) ?? Attributes.Edge.headLabel.defaultValue
-            let baseTailLabel = base.value(Attributes.Edge.tailLabel, of: key) ?? Attributes.Edge.tailLabel.defaultValue
-            let baseLen = base.value(Attributes.Edge.len, of: key) ?? Attributes.Edge.len.defaultValue
-            let baseLabelangle = base.value(Attributes.Edge.labelangle, of: key) ?? Attributes.Edge.labelangle.defaultValue
-            let baseLabeldistance = base.value(Attributes.Edge.labeldistance, of: key) ?? Attributes.Edge.labeldistance.defaultValue
-
-            if arrowHead != baseArrowHead { attrs.append(("arrowHead", arrowHead)) }
-            if arrowTail != baseArrowTail { attrs.append(("arrowTail", arrowTail)) }
-            if style != baseStyle { attrs.append(("style", style.asString)) }
-            if gColor != baseGColor { attrs.append(("color", gColor.hexString)) }
-            if penwidth != basePenwidth { attrs.append(("penwidth", formatDouble(penwidth))) }
-            if constraint != baseConstraint { attrs.append(("constraint", constraint ? "true" : "false")) }
-            if dir != baseDir { attrs.append(("dir", dir)) }
-            if headLabel != baseHeadLabel { attrs.append(("headLabel", headLabel)) }
-            if tailLabel != baseTailLabel { attrs.append(("tailLabel", tailLabel)) }
-            if len != baseLen { attrs.append(("len", len)) }
-            if labelangle != baseLabelangle { attrs.append(("labelangle", labelangle)) }
-            if labeldistance != baseLabeldistance { attrs.append(("labeldistance", labeldistance)) }
-
-            // Deliberately no early return here — see the isEmpty check below the
-            // bound append.
-        } else {
-            if arrowHead != Attributes.Edge.arrowHead.defaultValue { attrs.append(("arrowHead", arrowHead)) }
-            if arrowTail != Attributes.Edge.arrowTail.defaultValue { attrs.append(("arrowTail", arrowTail)) }
-            if style != Attributes.Edge.style.defaultValue { attrs.append(("style", style.asString)) }
-            if gColor != Attributes.Edge.color.defaultValue { attrs.append(("color", gColor.hexString)) }
-            if penwidth != Attributes.Edge.penwidth.defaultValue { attrs.append(("penwidth", formatDouble(penwidth))) }
-            if constraint != Attributes.Edge.constraint.defaultValue { attrs.append(("constraint", constraint ? "true" : "false")) }
-            if dir != Attributes.Edge.dir.defaultValue { attrs.append(("dir", dir)) }
-            if headLabel != Attributes.Edge.headLabel.defaultValue { attrs.append(("headLabel", headLabel)) }
-            if tailLabel != Attributes.Edge.tailLabel.defaultValue { attrs.append(("tailLabel", tailLabel)) }
-            if len != Attributes.Edge.len.defaultValue { attrs.append(("len", len)) }
-            if labelangle != Attributes.Edge.labelangle.defaultValue { attrs.append(("labelangle", labelangle)) }
-            if labeldistance != Attributes.Edge.labeldistance.defaultValue { attrs.append(("labeldistance", labeldistance)) }
+        func append<T: AttributeType>(
+            _ key: String, _ definition: TypedAttributeDefinition<T>, spelled: (T) -> String = { $0.asString }
+        ) {
+            if let badlyTyped = written[definition.id], !definition.asDefinition.accepts(badlyTyped) {
+                attrs.append((key, badlyTyped))
+                return
+            }
+            let value = (try? graph.get(edgeType: edgeType.id, attribute: definition)) ?? definition.defaultValue
+            let reference = (isInBase ? base?.value(definition, of: ItemKey(edgeType.id)) : nil) ?? definition.defaultValue
+            if value != reference { attrs.append((key, spelled(value))) }
         }
+        append("arrowHead", Attributes.Edge.arrowHead)
+        append("arrowTail", Attributes.Edge.arrowTail)
+        append("style", Attributes.Edge.style)
+        append("color", Attributes.Edge.color) { $0.hexString }
+        // `asString` rounds.
+        append("penwidth", Attributes.Edge.penwidth) { "\($0)" }
+        append("constraint", Attributes.Edge.constraint)
+        append("dir", Attributes.Edge.dir)
+        append("headLabel", Attributes.Edge.headLabel)
+        append("tailLabel", Attributes.Edge.tailLabel)
+        append("len", Attributes.Edge.len)
+        append("labelangle", Attributes.Edge.labelangle)
+        append("labeldistance", Attributes.Edge.labeldistance)
 
         attrs.append(
             contentsOf: boundAttrs(
@@ -602,16 +531,15 @@ public struct VGLExporter: ForExportAGraph {
         return line
     }
 
-    private func formatDouble(_ value: Double) -> String {
-        return "\(value)"
-    }
-
     private func quoteIfNeeded(_ value: String) -> String {
         needsQuoting(value) ? "\"\(StringEscaping.escape(value))\"" : value
     }
 
-    private func pair(_ def: AttributeDefinition, _ storedValue: String) -> String {
-        "\(def.camelCaseKey): \(quoteIfNeeded(written(storedValue, for: def)))"
+    private func pair(_ def: AttributeDefinition, _ storedValue: String, indentation: String) -> String {
+        if def.holdsAList, let list = VGLList(storedValue) {
+            return "\(def.camelCaseKey): \(list.laidOut(indentation: indentation))"
+        }
+        return "\(def.camelCaseKey): \(quoteIfNeeded(written(storedValue, for: def)))"
     }
 
     /// A direction has several spellings (`LR`, `"Left to Right"`); one that is

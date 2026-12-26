@@ -141,8 +141,8 @@ extension Notations {
         }
 
         public static var values: [TypeValues] {
-            let fromConcept = [Attributes.Edge.dir("back"), Attributes.Edge.arrowHead("none"), Attributes.Edge.arrowTail("dot")]
-            let toConcept = [Attributes.Edge.dir("forward"), Attributes.Edge.arrowHead("normal"), Attributes.Edge.arrowTail("none")]
+            let fromConcept = [Attributes.Edge.dir(.back), Attributes.Edge.arrowHead("none"), Attributes.Edge.arrowTail("dot")]
+            let toConcept = [Attributes.Edge.dir(.forward), Attributes.Edge.arrowHead("normal"), Attributes.Edge.arrowTail("none")]
             return [
                 .preset(NodeTypes.concept, .contentNode(fill: conceptFill, border: conceptBorder, textColor: conceptText)),
                 .preset(NodeTypes.emphasizedConcept, .contentNode(fill: emphFill, border: emphBorder, textColor: emphText)),

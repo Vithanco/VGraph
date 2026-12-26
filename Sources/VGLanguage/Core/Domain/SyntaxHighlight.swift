@@ -187,18 +187,7 @@ private func appendPlainGap(_ chars: [Character], _ lo: Int, _ hi: Int, into htm
 }
 
 private func htmlAttrEscape(_ s: String) -> String {
-    var out = ""
-    out.reserveCapacity(s.count)
-    for c in s {
-        switch c {
-        case "&": out += "&amp;"
-        case "<": out += "&lt;"
-        case ">": out += "&gt;"
-        case "\"": out += "&quot;"
-        default: out.append(c)
-        }
-    }
-    return out
+    htmlEscape(Array(s)[...]).split(separator: "\"", omittingEmptySubsequences: false).joined(separator: "&quot;")
 }
 
 /// `tokens` are flat leaf spans; `markers` are diagnostic regions that wrap whole

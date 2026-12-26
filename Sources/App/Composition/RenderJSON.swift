@@ -7,7 +7,7 @@ import VGraphSVG
 extension VGraphApplication where Ports.Renderer == VSVGRenderer<Ports.Logger> {
     /// `{"svg": "…", "quality": [{"part": "model", "severity": "warning", "message": "…"}]}`
     /// — the shape JavaScript callers read.
-    public func renderGraphJSON(_ input: String, view: String? = nil, darkMode: Bool = false) throws(VError)
+    public func renderGraphWrappedInJSON(_ input: String, view: String? = nil, darkMode: Bool = false) throws(VError)
         -> String
     {
         let result = try renderGraph(input, view: view, darkMode: darkMode)

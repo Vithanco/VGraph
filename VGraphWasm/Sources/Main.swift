@@ -144,28 +144,21 @@ public func _vgraph_bjs_release_swift_closure(_ pointer: UnsafeMutableRawPointer
 ///
 /// Restored: this export existed as `renderGraphWithQuality` until 99c8d5c,
 /// where the Graphviz-decoupling refactor reused its body for a layout
-/// variant and dropped the quality half — leaving `App.renderGraphJSON`
+/// variant and dropped the quality half — leaving `App.renderGraphWrappedInJSON`
 /// ("the shape JavaScript callers read") with no JavaScript caller.
 /// `renderGraph` discards the report the editor already displays.
 ///
 /// An empty `view` is the default view: the model, shown even in a document
 /// that declares views. An unknown name returns the error listing them.
 @JS public func renderGraphWithQuality(graph: String, view: String) -> String {
-    let app = VGraphWasmApp()
-    do {
-        return try app.renderGraphJSON(graph, view: view.isEmpty ? nil : view)
-    } catch let error {
-        return "{\"error\":\"\(error)\"}"
+    VGraphWasmApp().jsonOrError { app throws(VError) in
+        try app.renderGraphWrappedInJSON(graph, view: view.isEmpty ? nil : view)
     }
 }
 
 /// `[{"name": …, "label": …}]` in document order; `[]` for a document without views.
 @JS public func listViews(graph: String) -> String {
-    do {
-        return try VGraphWasmApp().listViewsJSON(graph)
-    } catch let error {
-        return "{\"error\":\"\(error)\"}"
-    }
+    VGraphWasmApp().jsonOrError { app throws(VError) in try app.listViewsJSON(graph) }
 }
 
 /// A notation's self-describing Markdown, or `Error: …`.
@@ -179,24 +172,26 @@ public func _vgraph_bjs_release_swift_closure(_ pointer: UnsafeMutableRawPointer
         ?? "Error: notation '\(notation)' has no self-description content yet."
 }
 
+/// `{"text": …, "pictures": [{name, svg}]}` for the report called `name`
+/// (`review`, `findings`, `overview`, `details`), or `{"error": …}`. `nodeTypes`
+/// (`"Pro, Con"`) are for the last two and `reach` (`"upstream all"`) for the
+/// last. The pictures are named after `pictures`: `"plan"` gives `plan-1.svg`.
+/// `""` leaves any of the three out; without pictures nothing is laid out.
+@JS public func report(name: String, graph: String, nodeTypes: String, reach: String, pictures: String) -> String {
+    VGraphWasmApp().jsonOrError { app throws(VError) in
+        let types = nodeTypes.split(separator: ",").map { $0.filter { $0 != " " } }
+        return try app.reportWrappedInJSON(
+            name, of: graph, nodeTypes: types, reach: reach.isEmpty ? nil : reach, pictures: pictures.isEmpty ? nil : pictures)
+    }
+}
+
 @JS public func engineVersion() -> String {
     EngineVersion.current
 }
 
 @JS public func debugGraph(graph: String) -> String {
-    let app = VGraphWasmApp()
     do {
-        let parsedGraph = try app.parseGraph(graph)
-        let typedGraph = parsedGraph.typedGraph
-
-        var output = parsedGraph.debugDescription
-        output += "\n\nTypedGraph stats:"
-        output += "\n  Nodes: \(typedGraph.nodes.count)"
-        output += "\n  Edges: \(typedGraph.edges.count)"
-        output += "\n  Node types: \(typedGraph.nodeTypes.count)"
-        output += "\n  Edge types: \(typedGraph.edgeTypes.count)"
-
-        return output
+        return try VGraphWasmApp().debugReport(graph)
     } catch let error {
         return "Error parsing graph: \(error)"
     }

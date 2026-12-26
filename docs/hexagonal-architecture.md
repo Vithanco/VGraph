@@ -14,6 +14,8 @@ state.
   │ VGraphWasm       │      │ GraphSession   │ports │  VGLExporter       │
   └──────────────────┘      │                │      │ VGraphSVG          │
                             └────────┬───────┘      │  VSVGRenderer      │
+                                     │              │ VGraphMarkdown     │
+                                     │              │  MarkdownReportWr. │
                                      │              │ VGraphvizLib       │
                                      ▼              │  GraphvizLibLayout │
                                VGraph (core)        │  DotExporter       │
@@ -38,6 +40,7 @@ without being able to see `App`.
 | `ForParseAGraph` | `VGraphParser` (VGLanguage) |
 | `ForHighlightVGL` | `VGraphParser`, `NullHighlighter` |
 | `ForExportAGraph` | `VGLExporter` (VGLanguage), `DotExporter` (VGraphvizLib) |
+| `ForWriteAReport` | `MarkdownReportWriter` (VGraphMarkdown) — see [ADR-0045](adr/0045-a-report-is-a-value-made-from-a-diagram.md) |
 | `ForExchangeAFragment` | `VGLFragments` (VGLanguage) — see [ADR-0039](adr/0039-copy-and-paste-as-vgl-fragments.md) |
 | `ForLayoutAGraph` | `GraphvizLibLayoutEngine` (VGraphvizLib), `NullLayoutEngine` |
 | `ForRenderAGraph` | `VSVGRenderer` (VGraphSVG), `NullRenderer` — see [ADR-0015](adr/0015-svg-ir-and-elementary-upstreaming.md) |

@@ -121,9 +121,9 @@ struct VSVGEdgeTests {
         let graph = try makeGraph()
         let withLayout = try withLayoutData(graph, layout)
 
-        for dir in ["forward", "back", "both", "none"] {
+        for dir in Attributes.Edge.Direction.allCases {
             let withDir = try withLayout.setting(edge: edgeId(graph), attribute: Attributes.Edge.dir(dir))
-            expectSnapshot(withDir, variant: dir)
+            expectSnapshot(withDir, variant: dir.value)
         }
     }
 

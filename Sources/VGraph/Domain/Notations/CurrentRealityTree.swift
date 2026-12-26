@@ -3,13 +3,14 @@ extension Notations {
     /// Current Reality Tree (CRT) is a root cause analysis tool from Theory of Constraints.
     /// It uses "If...Then..." logic to answer "WHAT to change?" by modeling cause-and-effect
     /// relationships between undesirable effects and their root causes.
-    public struct CurrentRealityTree: NotationDeclaration {
+    public struct CurrentRealityTree: SufficientCauseTree {
 
-        public static var namedQualityChecks: [QualityCheckSpec] { [.noParallelEdges] }
+        public static var step: TransformStep? {
+            VGraph.recordBackLinksStep(leadingTo: [NodeTypes.undesirableEffect], describing: whatEachMarkerStandsFor)
+        }
         public static let id: Identifier<Notation> = .init(rawValue: "CRT")
         public static let description =
             "Reveals root causes of problems by tracing cause-and-effect links from Undesirable Effects down to core drivers, answering 'What to change?'"
-        public static var diagramLogic: DiagramLogic { .sufficientCause }
 
         // MARK: - Self-description
 
@@ -54,36 +55,7 @@ extension Notations {
             ),
         ]
 
-        // Color palette — from Vithanco Diagram Style Guide
-        public static let udeFill = SemanticColor(id: "crt.ude.fill", lightHex: "#fdeef1")
-        public static let udeBorder = SemanticColor(id: "crt.ude.border", lightHex: "#c84060")
-        public static let udeText = SemanticColor(id: "crt.ude.text", lightHex: "#8a1830")
-        public static let imeFill = SemanticColor(id: "crt.intermediate.fill", lightHex: "#edfdf6")
-        public static let imeBorder = SemanticColor(id: "crt.intermediate.border", lightHex: "#20a068")
-        public static let imeText = SemanticColor(id: "crt.intermediate.text", lightHex: "#0a5838")
-        // The guide gives Desirable Effect only to FRT/TRT; CRT borrows that palette.
-        public static let deFill = SemanticColor(id: "crt.desiredEffect.fill", lightHex: "#d8fce0")
-        public static let deBorder = SemanticColor(id: "crt.desiredEffect.border", lightHex: "#18a848")
-        public static let deText = SemanticColor(id: "crt.desiredEffect.text", lightHex: "#085028")
-        public static let givFill = SemanticColor(id: "crt.given.fill", lightHex: "#edf0fd")
-        public static let givBorder = SemanticColor(id: "crt.given.border", lightHex: "#4858c8")
-        public static let givText = SemanticColor(id: "crt.given.text", lightHex: "#202878")
-        public static let chgFill = SemanticColor(id: "crt.change.fill", lightHex: "#fdf6ed")
-        public static let chgBorder = SemanticColor(id: "crt.change.border", lightHex: "#c07820")
-        public static let chgText = SemanticColor(id: "crt.change.text", lightHex: "#784808")
-
-        public struct NodeTypes: NotationNodeTypes {
-            public static var all: [NodeType] {
-                return [
-                    Self.undesirableEffect,
-                    Self.intermediateEffect,
-                    Self.desirableEffect,
-                    Self.given,
-                    Self.changeable,
-                    Self.andJunctor,
-                ]
-            }
-
+        public struct NodeTypes: SufficientCauseNodeTypes {
             public static var allDefinitions: [NodeTypeDefinition] {
                 return [
                     NodeTypeDefinition(
@@ -116,51 +88,9 @@ extension Notations {
                     ),
                 ]
             }
-
-            private static let undesirableEffectId = "UndesirableEffect"
-            private static let intermediateEffectId = "IntermediateEffect"
-            private static let desirableEffectId = "DesirableEffect"
-            private static let givenId = "Given"
-            private static let changeableId = "Changeable"
-            private static let andJunctorId = "AndJunctor"
-
-            public static let undesirableEffect: NodeType = NodeType(rawValue: undesirableEffectId)
-            public static let intermediateEffect: NodeType = NodeType(rawValue: intermediateEffectId)
-            public static let desirableEffect: NodeType = NodeType(rawValue: desirableEffectId)
-            public static let given: NodeType = NodeType(rawValue: givenId)
-            public static let changeable: NodeType = NodeType(rawValue: changeableId)
-            public static let andJunctor: NodeType = NodeType(rawValue: andJunctorId)
         }
 
-        public struct EdgeTypes: NotationEdgeTypes {
-            public static var all: [EdgeType] {
-                return [
-                    Self.undesirableCausesUndesirable,
-                    Self.undesirableCausesIntermediate,
-                    Self.undesirableCausesDesirable,
-                    Self.intermediateCausesUndesirable,
-                    Self.intermediateCausesIntermediate,
-                    Self.intermediateCausesDesirable,
-                    Self.desirableCausesUndesirable,
-                    Self.desirableCausesIntermediate,
-                    Self.desirableCausesDesirable,
-                    Self.givenCausesUndesirable,
-                    Self.givenCausesIntermediate,
-                    Self.givenCausesDesirable,
-                    Self.changeableCausesUndesirable,
-                    Self.changeableCausesIntermediate,
-                    Self.changeableCausesDesirable,
-                    Self.undesirableToAndJunctor,
-                    Self.intermediateToAndJunctor,
-                    Self.desirableToAndJunctor,
-                    Self.givenToAndJunctor,
-                    Self.changeableToAndJunctor,
-                    Self.andJunctorCausesUndesirable,
-                    Self.andJunctorCausesIntermediate,
-                    Self.andJunctorCausesDesirable,
-                ]
-            }
-
+        public struct EdgeTypes: SufficientCauseEdgeTypes {
             public static var allDefinitions: [EdgeTypeDefinition] {
                 return [
                     EdgeTypeDefinition(
@@ -239,121 +169,8 @@ extension Notations {
                         description: "An AND junctor drives a Desirable Effect when all inputs are present."),
                 ]
             }
-
-            public static let undesirableCausesUndesirable: EdgeType = EdgeType(
-                id: "undesirable_causes_undesirable",
-                from: Notations.CurrentRealityTree.NodeTypes.undesirableEffect,
-                to: Notations.CurrentRealityTree.NodeTypes.undesirableEffect)
-            public static let undesirableCausesIntermediate: EdgeType = EdgeType(
-                id: "undesirable_causes_intermediate",
-                from: Notations.CurrentRealityTree.NodeTypes.undesirableEffect,
-                to: Notations.CurrentRealityTree.NodeTypes.intermediateEffect)
-            public static let undesirableCausesDesirable: EdgeType = EdgeType(
-                id: "undesirable_causes_desirable",
-                from: Notations.CurrentRealityTree.NodeTypes.undesirableEffect,
-                to: Notations.CurrentRealityTree.NodeTypes.desirableEffect)
-
-            public static let intermediateCausesUndesirable: EdgeType = EdgeType(
-                id: "intermediate_causes_undesirable",
-                from: Notations.CurrentRealityTree.NodeTypes.intermediateEffect,
-                to: Notations.CurrentRealityTree.NodeTypes.undesirableEffect)
-            public static let intermediateCausesIntermediate: EdgeType = EdgeType(
-                id: "intermediate_causes_intermediate",
-                from: Notations.CurrentRealityTree.NodeTypes.intermediateEffect,
-                to: Notations.CurrentRealityTree.NodeTypes.intermediateEffect)
-            public static let intermediateCausesDesirable: EdgeType = EdgeType(
-                id: "intermediate_causes_desirable",
-                from: Notations.CurrentRealityTree.NodeTypes.intermediateEffect,
-                to: Notations.CurrentRealityTree.NodeTypes.desirableEffect)
-
-            public static let desirableCausesUndesirable: EdgeType = EdgeType(
-                id: "desirable_causes_undesirable",
-                from: Notations.CurrentRealityTree.NodeTypes.desirableEffect,
-                to: Notations.CurrentRealityTree.NodeTypes.undesirableEffect)
-            public static let desirableCausesIntermediate: EdgeType = EdgeType(
-                id: "desirable_causes_intermediate",
-                from: Notations.CurrentRealityTree.NodeTypes.desirableEffect,
-                to: Notations.CurrentRealityTree.NodeTypes.intermediateEffect)
-            public static let desirableCausesDesirable: EdgeType = EdgeType(
-                id: "desirable_causes_desirable",
-                from: Notations.CurrentRealityTree.NodeTypes.desirableEffect,
-                to: Notations.CurrentRealityTree.NodeTypes.desirableEffect)
-
-            public static let givenCausesUndesirable: EdgeType = EdgeType(
-                id: "given_causes_undesirable",
-                from: Notations.CurrentRealityTree.NodeTypes.given,
-                to: Notations.CurrentRealityTree.NodeTypes.undesirableEffect)
-            public static let givenCausesIntermediate: EdgeType = EdgeType(
-                id: "given_causes_intermediate",
-                from: Notations.CurrentRealityTree.NodeTypes.given,
-                to: Notations.CurrentRealityTree.NodeTypes.intermediateEffect)
-            public static let givenCausesDesirable: EdgeType = EdgeType(
-                id: "given_causes_desirable",
-                from: Notations.CurrentRealityTree.NodeTypes.given,
-                to: Notations.CurrentRealityTree.NodeTypes.desirableEffect)
-
-            public static let changeableCausesUndesirable: EdgeType = EdgeType(
-                id: "changeable_causes_undesirable",
-                from: Notations.CurrentRealityTree.NodeTypes.changeable,
-                to: Notations.CurrentRealityTree.NodeTypes.undesirableEffect)
-            public static let changeableCausesIntermediate: EdgeType = EdgeType(
-                id: "changeable_causes_intermediate",
-                from: Notations.CurrentRealityTree.NodeTypes.changeable,
-                to: Notations.CurrentRealityTree.NodeTypes.intermediateEffect)
-            public static let changeableCausesDesirable: EdgeType = EdgeType(
-                id: "changeable_causes_desirable",
-                from: Notations.CurrentRealityTree.NodeTypes.changeable,
-                to: Notations.CurrentRealityTree.NodeTypes.desirableEffect)
-
-            public static let undesirableToAndJunctor: EdgeType = EdgeType(
-                id: "undesirable_to_and_junctor",
-                from: Notations.CurrentRealityTree.NodeTypes.undesirableEffect,
-                to: Notations.CurrentRealityTree.NodeTypes.andJunctor)
-            public static let intermediateToAndJunctor: EdgeType = EdgeType(
-                id: "intermediate_to_and_junctor",
-                from: Notations.CurrentRealityTree.NodeTypes.intermediateEffect,
-                to: Notations.CurrentRealityTree.NodeTypes.andJunctor)
-            public static let desirableToAndJunctor: EdgeType = EdgeType(
-                id: "desirable_to_and_junctor",
-                from: Notations.CurrentRealityTree.NodeTypes.desirableEffect,
-                to: Notations.CurrentRealityTree.NodeTypes.andJunctor)
-            public static let givenToAndJunctor: EdgeType = EdgeType(
-                id: "given_to_and_junctor",
-                from: Notations.CurrentRealityTree.NodeTypes.given,
-                to: Notations.CurrentRealityTree.NodeTypes.andJunctor)
-            public static let changeableToAndJunctor: EdgeType = EdgeType(
-                id: "changeable_to_and_junctor",
-                from: Notations.CurrentRealityTree.NodeTypes.changeable,
-                to: Notations.CurrentRealityTree.NodeTypes.andJunctor)
-
-            public static let andJunctorCausesUndesirable: EdgeType = EdgeType(
-                id: "and_junctor_causes_undesirable",
-                from: Notations.CurrentRealityTree.NodeTypes.andJunctor,
-                to: Notations.CurrentRealityTree.NodeTypes.undesirableEffect)
-            public static let andJunctorCausesIntermediate: EdgeType = EdgeType(
-                id: "and_junctor_causes_intermediate",
-                from: Notations.CurrentRealityTree.NodeTypes.andJunctor,
-                to: Notations.CurrentRealityTree.NodeTypes.intermediateEffect)
-            public static let andJunctorCausesDesirable: EdgeType = EdgeType(
-                id: "and_junctor_causes_desirable",
-                from: Notations.CurrentRealityTree.NodeTypes.andJunctor,
-                to: Notations.CurrentRealityTree.NodeTypes.desirableEffect)
-        }
-
-        public static var values: [TypeValues] {
-            [
-                .badge(NodeTypes.undesirableEffect, "UDE", icon: "undesirable-effect", fill: udeFill, border: udeBorder, text: udeText),
-                .badge(NodeTypes.intermediateEffect, "IME", icon: "intermediate-effect", fill: imeFill, border: imeBorder, text: imeText),
-                .badge(NodeTypes.desirableEffect, "DE", icon: "desirable-effect", fill: deFill, border: deBorder, text: deText),
-                .badge(NodeTypes.given, "Given", icon: "given", fill: givFill, border: givBorder, text: givText),
-                .badge(NodeTypes.changeable, "CHG", icon: "changeable", fill: chgFill, border: chgBorder, text: chgText),
-                .junctor(NodeTypes.andJunctor, "and"),
-                // Bottom-to-top layout: causes at bottom, effects flow upward
-                .diagram([Attributes.Group.layoutDirection(.bottomToTop)]),
-            ]
         }
     }
-
 }
 
 // MARK: - Core problem
@@ -368,61 +185,111 @@ extension Notations.CurrentRealityTree {
         ]
     }
 
-    public static var metrics: [GraphAnalysis<[MessageWithSeverity]>] { [coreProblemCandidates] }
+    public static var metrics: [GraphAnalysis<[MessageWithSeverity]>] { [rootCauseMetrics] }
 
     /// Dettmer's threshold: below it, the tree more likely misses a link than has
     /// several independent problems.
     static func noCoreProblem(_ graph: VGraph) -> [MessageWithSeverity] {
-        let tally = RootCauseTally(graph)
-        guard tally.undesirableEffects > 0, tally.most * 10 < tally.undesirableEffects * 7 else { return [] }
+        let found = RootCauses(graph)
+        guard found.undesirableEffects > 0, found.most * 10 < found.undesirableEffects * 7 else { return [] }
         return [
             MessageWithSeverity(
                 message:
-                    "No root cause accounts for 70% of the \(tally.undesirableEffects) undesirable effects — a link or a deeper cause may be missing",
+                    "No root cause accounts for 70% of the \(found.undesirableEffects) undesirable effects — a link or a deeper cause may be missing",
                 severity: .warning)
         ]
     }
 
-    static func coreProblemCandidates(_ graph: VGraph) -> [MessageWithSeverity] {
-        let tally = RootCauseTally(graph)
-        guard tally.most > 0 else { return [] }
-        return tally.rootCauses.filter { $0.effects == tally.most }.map { root in
+    static func rootCauseMetrics(_ graph: VGraph) -> [MessageWithSeverity] {
+        let found = RootCauses(graph)
+        return coreProblemCandidates(found, in: graph) + whatKeepsLoopsGoing(found, in: graph)
+    }
+
+    private static func coreProblemCandidates(_ found: RootCauses, in graph: VGraph) -> [MessageWithSeverity] {
+        let most = found.most
+        guard most > 0 else { return [] }
+        let share = "accounts for \(most) of \(found.undesirableEffects) undesirable effects"
+        let loops = found.selfSustaining.filter { $0.effects == most }.map { root in
             MessageWithSeverity(
-                message:
-                    "Core problem candidate \"\(graph.name(of: root.cause))\" accounts for \(root.effects) of \(tally.undesirableEffects) undesirable effects",
+                message: "Core problem candidate: the self-sustaining loop through \(graph.names(on: root.loop)) \(share)",
+                severity: .info)
+        }
+        let causes = found.causes.filter { $0.effects == most }.map { root in
+            MessageWithSeverity(
+                message: "Core problem candidate \"\(graph.name(of: root.cause))\" \(share)",
                 severity: .info, target: .node(root.cause.description))
+        }
+        return loops + causes
+    }
+
+    private static func whatKeepsLoopsGoing(_ found: RootCauses, in graph: VGraph) -> [MessageWithSeverity] {
+        let fed = found.selfSustaining.map { $0.loop }.filter { !$0.causes.isEmpty }.map { loop in
+            let causes = listed(loop.causes.map { "\"\(graph.name(of: $0))\"" }, joinedBy: "and")
+            return
+                "\(causes) \(loop.causes.count == 1 ? "feeds" : "feed") the self-sustaining loop through \(graph.names(on: loop)), which goes on without \(loop.causes.count == 1 ? "it" : "them")"
+        }
+        let dependent = found.dependentLoops().map { loop in
+            let stopping = loop.causes.map { "without \"\(graph.name(of: $0))\"" }
+            return "The loop through \(graph.names(on: loop)) stops "
+                + (stopping.isEmpty ? "only when several root causes go" : listed(stopping, joinedBy: "or"))
+        }
+        return (fed + dependent).map { MessageWithSeverity(message: $0, severity: .info) }
+    }
+
+    private static func whatEachMarkerStandsFor(_ graph: VGraph) -> [String] {
+        let tree = CausalTree(graph)
+        let lasting = tree.lasting(without: tree.rootCauses)
+        return graph.edgesByLoop.sorted { $0.key < $1.key }.map { loop in
+            switch tree.sustenance(ofLoopsAlong: loop.value, within: lasting) {
+            case .itself: return "It is self-sustaining: it goes on without any root cause."
+            case .rootCauses: return "It is dependent: it stops without a root cause outside it."
+            case .mixed: return "It stands for several loops, self-sustaining and dependent ones."
+            case nil: return ""
+            }
         }
     }
 }
 
-/// How many undesirable effects each root cause is or leads to; see [[Core problem]].
-private struct RootCauseTally {
-    let undesirableEffects: Int
-    /// In the order the graph lists its nodes.
-    let rootCauses: [(cause: Node, effects: Int)]
-
-    var most: Int { rootCauses.map { $0.effects }.max() ?? 0 }
-
-    init(_ graph: VGraph) {
-        typealias Types = Notations.CurrentRealityTree.NodeTypes
-        let topology = GraphTopology(edges: graph.edges)
-        let undesirable = Set(graph.nodes(ofType: Types.undesirableEffect))
-
-        func isRootCause(_ node: Node) -> Bool {
-            guard topology.incomingSources[node] == nil, let type = try? graph.nodeType(for: node) else { return false }
-            return type != Types.given && type != Types.andJunctor
-        }
-
-        undesirableEffects = undesirable.count
-        rootCauses = graph.nodes.filter(isRootCause).map { cause in
-            (cause, undesirable.intersection(topology.reachable(from: cause).union([cause])).count)
-        }
+extension VGraph {
+    fileprivate func names(on loop: RootCauses.Loop) -> String {
+        loop.nodes.filter { !isJunctor($0) }.map { "\"\(name(of: $0))\"" }.joined(separator: ", ")
     }
 }
 
 extension Notations.CurrentRealityTree {
     public static var counterexamples: [Counterexample] {
         [
+            Counterexample(
+                "junctorsJoinSeveral",
+                """
+                vgraph overtime: CRT "Overtime" {
+                    node late: Changeable "Orders arrive late in the week";
+                    node both: AndJunctor;
+                    node overtime: UndesirableEffect "People work overtime";
+                    edge late -> both: changeable_to_and_junctor;
+                    edge both -> overtime: and_junctor_causes_undesirable;
+                }
+                """),
+            Counterexample(
+                "nodesHaveText",
+                """
+                vgraph overtime: CRT "Overtime" {
+                    node late: Changeable "";
+                    node overtime: UndesirableEffect "People work overtime";
+                    edge late -> overtime: changeable_causes_undesirable;
+                }
+                """),
+            Counterexample(
+                "noRepeatedText",
+                """
+                vgraph overtime: CRT "Overtime" {
+                    node late: Changeable "Orders arrive late in the week";
+                    node overtime: UndesirableEffect "People work overtime";
+                    node again: UndesirableEffect "People work overtime";
+                    edge late -> overtime: changeable_causes_undesirable;
+                    edge late -> again: changeable_causes_undesirable;
+                }
+                """),
             Counterexample(
                 "coreProblem",
                 """

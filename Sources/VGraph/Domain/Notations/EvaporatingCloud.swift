@@ -126,7 +126,6 @@ extension Notations {
             private static let needId = "Need"
             private static let wantId = "Want"
             private static let conflictId = "Conflict"
-            private static let orJunctorId = "OrJunctor"
             private static let assumptionId = "Assumption"
             private static let solutionId = "Solution"
 
@@ -134,7 +133,7 @@ extension Notations {
             public static let need: NodeType = NodeType(rawValue: needId)
             public static let want: NodeType = NodeType(rawValue: wantId)
             public static let conflict: NodeType = NodeType(rawValue: conflictId)
-            public static let orJunctor: NodeType = NodeType(rawValue: orJunctorId)
+            public static let orJunctor: NodeType = .orJunctor
             public static let assumption: NodeType = NodeType(rawValue: assumptionId)
             public static let solution: NodeType = NodeType(rawValue: solutionId)
         }
@@ -288,7 +287,7 @@ extension Notations {
                 .badge(NodeTypes.need, "Need", icon: "need", fill: needFill, border: needBorder, text: needText),
                 .badge(NodeTypes.want, "Want", icon: "want", fill: wantFill, border: wantBorder, text: wantText),
                 .icon(NodeTypes.conflict, "conflict"),
-                .junctor(NodeTypes.orJunctor, "or"),
+                .junctor(NodeTypes.orJunctor),
                 .badge(NodeTypes.assumption, "Assumption", icon: "assumption", fill: asmFill, border: asmBorder, text: asmText),
                 .badge(NodeTypes.solution, "Solution", icon: "solution", fill: solFill, border: solBorder, text: solText),
                 // Left-to-right layout: Common Objective on left, Conflict on right

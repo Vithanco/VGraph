@@ -512,6 +512,7 @@ extension Attributes {
             Group.id.asDefinition,
             Group.completedSteps.asDefinition,
             Group.recordedLoops.asDefinition,
+            Group.loopNotes.asDefinition,
             Group.url.asDefinition,
             Group.labelLocation.asDefinition,
             Group.ratio.asDefinition,

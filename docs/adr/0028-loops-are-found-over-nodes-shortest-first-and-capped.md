@@ -40,7 +40,7 @@ that marks loops has to choose which to show.
   document already reports that link through `noParallelEdges`.
 - **The author chooses what is marked**, with the graph attribute `loopMarkers`:
   `all` (the default, as above), `independent` or `none`. `independent` marks a set
-  that together covers every feedback link, shortest where possible: from the loops
+  that together covers every link on a loop, shortest where possible: from the loops
   found, shortest first, it keeps taking the one adding the *fewest* uncovered
   links, as Oliva's selection does, until every link on a loop is covered. It is
   offered, never switched to: it can leave unmarked a loop the author drew, and it

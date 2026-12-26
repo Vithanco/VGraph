@@ -30,12 +30,7 @@ public struct BandCandidate: Sendable, Equatable {
 public func bandCatch(
     _ band: VRect, over candidates: [BandCandidate], in session: some ForEditAGraphVisually
 ) -> [String] {
-    var caught: [String] = []
-    for candidate in candidates
-    where catchable(candidate.id, in: session) && encloses(band, candidate.bounds) {
-        caught.append(candidate.id)
-    }
-    return caught
+    candidates.filter { encloses(band, $0.bounds) && catchable($0.id, in: session) }.map { $0.id }
 }
 
 /// Only what is drawn as a single box: a node, or a folded group — which is one

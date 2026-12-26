@@ -170,6 +170,22 @@ public func _bjs_describeNotation(_ notationBytes: Int32, _ notationLength: Int3
     #endif
 }
 
+@_expose(wasm, "bjs_report")
+@_cdecl("bjs_report")
+public func _bjs_report(_ nameBytes: Int32, _ nameLength: Int32, _ graphBytes: Int32, _ graphLength: Int32, _ nodeTypesBytes: Int32, _ nodeTypesLength: Int32, _ reachBytes: Int32, _ reachLength: Int32, _ picturesBytes: Int32, _ picturesLength: Int32) -> Void {
+    #if arch(wasm32)
+    let pictures = String.bridgeJSLiftParameter(picturesBytes, picturesLength)
+    let reach = String.bridgeJSLiftParameter(reachBytes, reachLength)
+    let nodeTypes = String.bridgeJSLiftParameter(nodeTypesBytes, nodeTypesLength)
+    let graph = String.bridgeJSLiftParameter(graphBytes, graphLength)
+    let name = String.bridgeJSLiftParameter(nameBytes, nameLength)
+    let ret = report(name: name, graph: graph, nodeTypes: nodeTypes, reach: reach, pictures: pictures)
+    return ret.bridgeJSLowerReturn()
+    #else
+    fatalError("Only available on WebAssembly")
+    #endif
+}
+
 @_expose(wasm, "bjs_engineVersion")
 @_cdecl("bjs_engineVersion")
 public func _bjs_engineVersion() -> Void {

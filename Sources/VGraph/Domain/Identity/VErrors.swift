@@ -62,6 +62,11 @@ public enum VError: Error & Equatable & Sendable {
     case duplicateAttributeLayer(AttributeLayer)
     case duplicateView(String)
     case unknownView(String, available: [String])
+    case unknownReport(String, available: [String])
+    case notReviewable
+    case reportTakesNo(parameter: String, report: String)
+    case reportNeedsNodeTypes(report: String, available: [String])
+    case unknownNodeType(String, available: [String])
     /// The label cannot give a view a name (empty, odd characters, a leading digit, a keyword); re-asking is right.
     case viewLabelRefused(label: String)
     /// The default view is the model: it has no layer to rename, duplicate or delete.
@@ -91,6 +96,16 @@ extension VError: CustomStringConvertible {
         case .unknownView(let name, let available):
             let known = available.isEmpty ? "it declares none" : "it has: \(available.joined(separator: ", "))"
             return "The document has no view '\(name)'; \(known)"
+        case .unknownReport(let name, let available):
+            return "There is no report '\(name)'; there is: \(available.joined(separator: ", "))"
+        case .notReviewable:
+            return "Only a \(NotationRegistry.reviewableNames) can be reviewed so far"
+        case .reportTakesNo(let parameter, let report):
+            return "The report '\(report)' takes no \(parameter)"
+        case .reportNeedsNodeTypes(let report, let available):
+            return "The report '\(report)' needs at least one node type; there is: \(available.joined(separator: ", "))"
+        case .unknownNodeType(let name, let available):
+            return "There is no node type '\(name)'; there is: \(available.joined(separator: ", "))"
         case .viewLabelRefused(let label):
             return "Not a label a view can be named from: '\(label)'"
         case .defaultViewIsFixed:

@@ -828,12 +828,24 @@ to — which is what a [[Degree bound]] is for. Only pairs already joined are
 counted, so a minimum never demands that two nodes be connected.
 *Avoid*: "uniqueness" — true only of a maximum of one.
 
+### Back link
+In a notation drawn in one direction, the link at which a loop is drawn as
+closing, so the one that runs against that direction. It says nothing about the
+link itself: every link on a loop is a cause like any other, and which of them is
+the back link is the author's choice of how to tell the story. Nothing judges it.
+*Avoid*: "feedback link", which sounds like any link on a loop.
+
 ### Loop marker
-The R, B or ? drawn inside a feedback loop of a Causal Loop Diagram: reinforcing,
-balancing, or unknown because a link on it is drawn with both polarities. Which
-loops get one is the author's choice (`loopMarkers`): **all** of them, shortest
-first, up to a cap; an **independent** set that together covers every feedback
-link; or **none**. An independent set is not "the important loops" — it can leave
+The R, B or ? that marks a feedback loop: reinforcing, balancing, or unknown
+because a link on it is drawn with both polarities. In a notation drawn in one
+direction it carries a number instead of a letter and sits on the [[Back link]],
+one for each, standing for every loop that closes there; `loopMarkers` turns them
+on (**all**) or off (**none**).
+
+In a Causal Loop Diagram it is drawn inside the loop, and which
+loops get one is the author's choice: **all** of them, shortest
+first, up to a cap; an **independent** set that together covers every link on a
+loop; or **none**. An independent set is not "the important loops" — it can leave
 a loop the author drew unmarked. See [[0028-loops-are-found-over-nodes-shortest-first-and-capped]].
 The markers exist only in the [[View graph]]; the choice is a presentation
 setting of the diagram, so a [[View]] may make its own.
@@ -860,14 +872,70 @@ that is not a thing.
 In a Current Reality Tree, the root cause that accounts for most of the
 undesirable effects: what the tree is drawn to find. A **root cause** has no
 cause drawn beneath it and is neither a [[Junctor]] nor a Given, which the
-organisation cannot change and so is no problem to solve. It **accounts for**
-every undesirable effect it leads to and the one it is, since a core problem is
-often itself undesirable. The report names the root causes accounting for the
+organisation cannot change and so is no problem to solve; or it is a
+[[Self-sustaining loop]] as a whole. It **accounts for** every undesirable effect
+it leads to and the one it is, since a core problem is often itself undesirable,
+but not for those it reaches only through a self-sustaining loop. The report names the root causes accounting for the
 most as candidates (a [[Metric]]), and a [[Quality check]] warns when none
 reaches Dettmer's 70%, which more often means a missing link than several
 independent problems.
 *Avoid*: "root cause" for the core problem; every node without a cause beneath
 it is one.
+
+### Self-sustaining loop
+In a Current Reality Tree, a loop that keeps running when every cause that could
+be changed from outside is taken away, so it needs nothing but itself and Givens.
+Asking "why?" never leads out of it, which makes the loop as a whole a root cause
+(see [[Core problem]]). Those that share a node count as one. See
+[[0046-a-self-sustaining-loop-can-be-the-core-problem]].
+
+### Dependent loop
+A loop that stops when the causes from outside that could be changed are taken
+away, usually because an AND on it needs one. It strengthens its causes and is not
+a root cause itself. The opposite of a [[Self-sustaining loop]].
+
+### Logical edge
+An edge together with every [[Junctor]] it passes through, so it joins one or
+more boxes to one result. A plain edge between two boxes is the simplest one; "A
+and B lead to C" is three drawn edges and one logical edge. An AND leading to two
+results makes two. It is a reading of what is drawn and is never stored, and what
+is set on it is held by the one edge at its result
+([[0043-a-junctor-is-part-of-a-logical-edge]]).
+
+Its notation can read it aloud: If "I work long hours" and "my time is limited",
+then "I am exhausted". That sentence is what a person agrees with or disputes.
+*Avoid*: "claim"; "hyperedge"; "connection", which is an [[Assistant]]'s.
+
+### Reservation
+A challenge to one box of a Theory of Constraints diagram, or to one [[Logical edge]],
+in one of Goldratt's eight Categories of Legitimate Reservation: "is that cause
+enough on its own?". A person or an [[Assistant]] raises it, and it is open to an
+answer, because it questions whether the diagram is *true*.
+It holds any number of [[Hunch]]es.
+
+That is what separates it from a finding in the [[Quality report]]. The engine
+sees form only, so it reports an AND with a single input, which is a mistake and
+not a matter of debate, and it never raises a reservation.
+*Avoid*: "CLR" for a single reservation; the CLRs are the eight categories.
+
+### Hunch
+One guess at what is behind a [[Reservation]]: "too many interruptions" may be why
+a cause is not enough on its own. A reservation often starts with several, and only
+some turn out to matter, so each is settled by itself: it is open, accepted,
+answered or dismissed. Only a person settles one.
+
+### Report
+A document for readers, made from a diagram on request and never stored: headings,
+text, lists, tables and figures, in no output format until it is written. The
+[[Review report]] is one. The [[Quality report]] is not: it is what the
+[[Quality check]]s return.
+
+### Review report
+The [[Report]] on where the review of a diagram stands: which [[Hunch]]es are open or
+accepted but not fixed yet, and which boxes and [[Logical edge]]s changed since a
+person last looked at them, or were never looked at. It is made on request and
+never stored. "Nothing open" does not mean the logic is proven.
+*Avoid*: "review sheet"; "report" alone, which is any [[Report]].
 
 ### Notation break
 A deliberate deviation from the notation's rules. The user must reach for it

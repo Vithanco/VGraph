@@ -41,4 +41,14 @@ extension VGraph {
         guard let existing = get(edge: edge), let withoutEdge = try? deleting(edge: edge) else { return [] }
         return withoutEdge.connectCandidates(from: from ?? existing.from, to: to ?? existing.to)
     }
+
+    /// Takes `edge` out once, where `connectCandidates(replacing:)` would for every node.
+    public func reattachTargets(for edge: Edge.Id, end: VEdgeEnd, among nodes: [Node]) -> [Node] {
+        guard let existing = get(edge: edge), let withoutEdge = try? deleting(edge: edge) else { return [] }
+        return nodes.filter { node in
+            let from = end == .from ? node : existing.from
+            let to = end == .to ? node : existing.to
+            return !withoutEdge.connectCandidates(from: from, to: to).isEmpty
+        }
+    }
 }

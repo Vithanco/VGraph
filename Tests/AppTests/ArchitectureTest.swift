@@ -180,7 +180,7 @@ struct ArchitectureTest {
     /// preview by building an ElementaryUI view over `VSVGNode`, so the wasm
     /// editor is *meant* to depend on the SVG hexagon's IR.
     @Test func nativeDriversImportNoAdapterModules() throws {
-        let adapters: Set<String> = ["VGraphSVG", "VGLanguage", "VGraphvizLib"]
+        let adapters: Set<String> = ["VGraphSVG", "VGLanguage", "VGraphvizLib", "VGraphMarkdown"]
         var violations: [String] = []
 
         // vgraph-mcp holds its own servers to the same rule.
@@ -337,7 +337,9 @@ struct ArchitectureTest {
                 "node",
                 // Which loops a CLD marks, a setting of the whole diagram offered
                 // on the canvas menu (ADR-0028).
-                "loopMarkers", "setLoopMarkers",
+                "loopMarkers", "loopMarkerChoices", "setLoopMarkers",
+                // Where a tree's loop is drawn as closing (ADR-0042).
+                "canBeBackLink", "isChosenBackLink", "toggleBackLink",
                 // The same for the layout direction, and the views: which one is
                 // shown, and making, relabelling and deleting them (ADR-0029).
                 "layoutDirection", "setLayoutDirection",
@@ -511,7 +513,7 @@ private func pairs(of names: [String]) -> [(String, String)] {
 private func wasmGraphSwiftFiles() -> [URL] {
     let dirs = [
         "Sources/VGraph", "Sources/VGLanguage", "Sources/VGraphSVG", "Sources/VGraphvizLib",
-        "Sources/App", "Sources/EditorCore", "Sources/MathUtils", "VGraphWasm/VGraphEditor",
+        "Sources/VGraphMarkdown", "Sources/App", "Sources/EditorCore", "Sources/MathUtils", "VGraphWasm/VGraphEditor",
     ]
     let main = repoRoot.appendingPathComponent("VGraphWasm/Sources/Main.swift")
     return dirs.flatMap(swiftFiles(under:)) + [main]

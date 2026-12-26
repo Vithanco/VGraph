@@ -98,7 +98,7 @@ jobs:
 
   engine:
     # The optimized engine `just publish` ships. Checked here on every change, so a
-    # release is not the first time it meets a new toolchain or outgrows 5 MB.
+    # release is not the first time it meets a new toolchain or outgrows 5.5 MB.
     name: Release engine build
     runs-on: ubuntu-24.04
     container: swift:6.4.3-noble

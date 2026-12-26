@@ -64,6 +64,17 @@ struct GainedPairNewNodeTest {
         #expect(s.origin.detailedNode(holding: s.origin.group(of: person)) == nil)
     }
 
+    @Test("Given a Container in a System, when adding a Person under Other type…, then it is placed and joined as from the menu")
+    func aTypeChosenDirectlyUsesTheGainedPair() throws {
+        let s = try session()
+
+        try s.addSuccessor(from: "spa", ofType: NodeType(rawValue: "Person"))
+
+        let person = try added(in: s)
+        #expect(s.origin.detailedNode(holding: s.origin.group(of: person)) == nil)
+        #expect(try s.origin.edgeType(for: s.origin.edges[0]).id.id == "delivers")
+    }
+
     @Test("Given an edge from a Person to a Container, when splitting it, then a System between them is offered")
     func splittingAGainedPairOffersTheDeclaredLevel() throws {
         let s = try makeTestSession(

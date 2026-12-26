@@ -316,16 +316,10 @@ public struct VGraph {
 
 extension VGraph {
     public init() {
-        self.graph = TypedGraph()
-        self.groupStructure = GroupStructure()
         // Anything beyond VGraph's own vocabulary is defined before it is written.
-        self.attributeStore = AttributeStore(definitions: Attributes.standard)
-        self.declarationOrder = DeclarationOrder()
-        self.notationDefinition = NotationDefinition()
-        self.derivedEdgeTypes = [:]
-        self.views = []
-        self.attributesGivenTwice = []
-        self.readLayer = .model
+        self.init(
+            graph: TypedGraph(), attributeStore: AttributeStore(definitions: Attributes.standard),
+            groupStructure: GroupStructure())
     }
 
     public init(
@@ -589,11 +583,11 @@ extension VGraph {
     }
 
     public func get(edgeType: EdgeType.Id) -> EdgeType? {
-        return graph.edgeTypes.first { $0.id == edgeType }
+        return graph.get(edgeType: edgeType)
     }
 
     public func get(edgeType: String) -> EdgeType? {
-        return graph.edgeTypes.first { $0.id.description == edgeType }
+        return graph.get(edgeType: EdgeType.Id(rawValue: edgeType))
     }
 
     public func has(nodeTypeName: String) -> Bool {
@@ -644,23 +638,27 @@ extension VGraph {
     }
 
     public func get<T>(node: Node, attribute: TypedAttributeDefinition<T>) throws(VError) -> T {
-        try T.fromString(get(node: node, attribute: attribute.asDefinition))
+        guard has(node: node) else { throw VError.nodeNotFound(node) }
+        return try resolvedValue(attribute, for: ItemKey(node))
     }
 
     public func get<T>(edge: Edge.Id, attribute: TypedAttributeDefinition<T>) throws(VError) -> T {
-        try T.fromString(get(edge: edge, attribute: attribute.asDefinition))
+        guard has(edge: edge) else { throw VError.edgeNotFound(edge) }
+        return try resolvedValue(attribute, for: ItemKey(edge))
     }
 
     public func get<T>(nodeType: NodeType, attribute: TypedAttributeDefinition<T>) throws(VError) -> T {
-        try T.fromString(get(nodeType: nodeType, attribute: attribute.asDefinition))
+        guard has(nodeType: nodeType) else { throw VError.nodeTypeNotFound(nodeType) }
+        return try resolvedValue(attribute, for: ItemKey(nodeType))
     }
 
     public func get<T>(edgeType: EdgeType.Id, attribute: TypedAttributeDefinition<T>) throws(VError) -> T {
-        try T.fromString(get(edgeType: edgeType, attribute: attribute.asDefinition))
+        guard has(edgeType: edgeType) else { throw VError.edgeTypeNotFound(edgeType) }
+        return try resolvedValue(attribute, for: ItemKey(edgeType))
     }
 
     public func get<T>(group: Group, attribute: TypedAttributeDefinition<T>) throws(VError) -> T {
-        try T.fromString(get(group: group, attribute: attribute.asDefinition))
+        try resolvedValue(attribute, for: ItemKey(group))
     }
 
     /// The value set on the group or its type, or `nil` when only the default
@@ -694,7 +692,7 @@ extension VGraph {
     }
 
     public func get<T: AttributeType>(attribute: TypedAttributeDefinition<T>) throws(VError) -> T {
-        return try T.fromString(get(graphAttribute: attribute.asDefinition))
+        try resolvedValue(attribute, for: .root)
     }
 }
 
@@ -776,12 +774,14 @@ extension VGraph {
 }
 
 extension VGraph {
+    func isDerived(_ edge: Edge.Id) -> Bool { (try? edgeType(for: edge))?.isDerived == true }
+
     /// The graph's loops, shortest first and capped (ADR-0028).
     ///
     /// A derived edge is drawing, not the model: it could close a loop that the
     /// model does not have.
     public func findLoops() -> TypedGraph.Graph.LoopSearch {
-        let derived = edges.filter { (try? edgeType(for: $0))?.isDerived == true }
+        let derived = edges.filter { isDerived($0.id) }
         let modelOnly = derived.reduce(graph) { judged, edge in (try? judged.deleting(edge: edge.id)) ?? judged }
         return modelOnly.findLoops()
     }
@@ -825,10 +825,10 @@ extension VGraph {
     private func findExactly(attributeByName: String, for target: AttributeTarget) -> AttributeDefinition? {
         let lowered = attributeByName.lowercased()
         if let exact = attributeStore.definitions.values.first(where: {
-            $0.name.lowercased() == lowered && $0.target == target
+            $0.target == target && $0.name.lowercased() == lowered
         }) {
             return exact
         }
-        return attributeStore.definitions.values.first { $0.vglKey == lowered && $0.target == target }
+        return attributeStore.definitions.values.first { $0.target == target && $0.vglKey == lowered }
     }
 }

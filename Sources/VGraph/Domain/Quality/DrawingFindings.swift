@@ -18,7 +18,7 @@ public enum DrawingFindings {
                 message:
                     "Edge from \"\(graph.name(of: edge.from))\" to \"\(graph.name(of: edge.to))\" could not be routed: it is drawn as a plain straight line, without arrowhead or label",
                 severity: .error,
-                target: .edge(from: edge.from.description, to: edge.to.description))
+                target: .edge(edge))
         }
     }
 
@@ -28,10 +28,7 @@ public enum DrawingFindings {
             guard let centre = try? graph.get(node: node, attribute: Attributes.Node.layoutedPos),
                 let size = try? graph.get(node: node, attribute: Attributes.Node.layoutedSize)
             else { return nil }
-            return (
-                node,
-                VRect(x: centre.x - size.width / 2, y: centre.y - size.height / 2, width: size.width, height: size.height)
-            )
+            return (node, VRect(center: centre, size: size))
         }
         var findings: [MessageWithSeverity] = []
         for (index, first) in boxes.enumerated() {
@@ -63,7 +60,7 @@ public enum DrawingFindings {
                 message:
                     "Edge from \"\(graph.name(of: edge.from))\" to \"\(graph.name(of: edge.to))\" winds: its line turns back \(numberInWords(turns)) times",
                 severity: .warning,
-                target: .edge(from: edge.from.description, to: edge.to.description))
+                target: .edge(edge))
         }
     }
 }

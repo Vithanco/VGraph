@@ -83,39 +83,28 @@ public struct NotationReference: Sendable {
     }
 }
 
-/// The registry's unified entry for both compiled notations and runtime `vnotation`
-/// ones. A value type with closures rather than `any NotationDeclaration.Type`, because
+/// A value type with closures rather than `any NotationDeclaration.Type`, because
 /// Embedded Swift rejected stored metatypes before 6.4 — not a pattern to copy (AGENTS.md).
 public struct NotationEntry: @unchecked Sendable {
     public let id: Identifier<Notation>
     public let notation: Notation
     public let diagramLogic: DiagramLogic
+    public let sentenceForm: SentenceForm?
     public let description: String
     public let purpose: String
     public let whenToUse: [String]
     public let history: String
     public let references: [NotationReference]
-    /// Empty for dynamic notations.
     public let nodeTypeDefinitions: [NodeTypeDefinition]
-    /// Empty for dynamic notations.
     public let edgeTypeDefinitions: [EdgeTypeDefinition]
-    /// Empty for dynamic notations, and for every notation without group types.
     public let groupTypeDefinitions: [GroupTypeDefinition]
     public let content: NotationContent
     public let step: TransformStep?
-    /// Pre-resolved from a `vnotation … extends …` clause, so the parser can stamp
-    /// `Group.extendsNotation` without a runtime cast.
-    public let baseId: Identifier<Notation>?
-    /// Synthesised from a `vnotation` block rather than a compiled `NotationDeclaration`.
-    /// A dynamic notation is described from its document instead: `NotationMarkdown.render(notationOf:)`.
-    public let isDynamic: Bool
     /// The [[Quality check]]s the notation declares by name.
     public let namedQualityChecks: [QualityCheckSpec]
-    /// Empty for dynamic notations: a `vnotation` names its checks, as `namedQualityChecks`.
     public let qualityChecks: [QualityCheck]
     /// Reported beside the findings, but judging nothing, so no rule to list.
     public let metrics: [GraphAnalysis<[MessageWithSeverity]>]
-    /// Empty for dynamic notations.
     public let counterexamples: [Counterexample]
 }
 
@@ -129,6 +118,7 @@ public protocol NotationDeclaration: AddNotationBase {
     static var id: Identifier<Notation> { get }
     static var notation: Notation { get }
     static var diagramLogic: DiagramLogic { get }
+    static var sentenceForm: SentenceForm? { get }
 
     // The self-description fields below are prose lifted from the notation's own
     // authoritative documentation, not written here; `metadescription` assembles
@@ -157,6 +147,7 @@ extension NotationDeclaration {
             id: id,
             notation: notation,
             diagramLogic: diagramLogic,
+            sentenceForm: sentenceForm,
             description: description,
             purpose: purpose,
             whenToUse: whenToUse,
@@ -167,8 +158,6 @@ extension NotationDeclaration {
             groupTypeDefinitions: GroupTypes.allDefinitions,
             content: content,
             step: Self.step,
-            baseId: nil,
-            isDynamic: false,
             namedQualityChecks: namedQualityChecks,
             qualityChecks: qualityChecks,
             metrics: metrics,
@@ -199,6 +188,8 @@ extension NotationDeclaration {
     }
 
     public static var diagramLogic: DiagramLogic { .noLogic }
+
+    public static var sentenceForm: SentenceForm? { nil }
 
     public static var qualityChecks: [QualityCheck] { [] }
 
@@ -266,7 +257,7 @@ extension Notations {
     }
 
     public static var extensionSteps: [TransformStep] {
-        [notationTransformsStep, FoldGroups.foldStep, FoldGroups.bundleStep, groupFrameStep]
+        [notationTransformsStep, FoldGroups.foldStep, FoldGroups.bundleStep, VGraph.paintBackLinksStep, groupFrameStep]
     }
 
     /// The compiled notation whose own checks and metrics judge `graph`: none once a
@@ -277,7 +268,7 @@ extension Notations {
     }
 
     /// The compiled notation `graph` is written in, or the one its `vnotation` extends.
-    private static func compiledEntry(of graph: VGraph) -> NotationEntry? {
+    static func compiledEntry(of graph: VGraph) -> NotationEntry? {
         NotationRegistry.entry(for: graph.notationName)
             ?? graph.notationDefinition.extends.flatMap { NotationRegistry.entry(for: $0) }
     }
@@ -399,6 +390,10 @@ public enum NotationRegistry {
 
     public static var validNames: String { entries.map { $0.id }.joined(separator: ", ") }
 
+    public static var reviewableNames: String {
+        listed(entries.filter { $0.entry.sentenceForm != nil }.map { $0.id }, joinedBy: "or")
+    }
+
     public static func entry(for name: String) -> NotationEntry? {
         entries.first(where: { $0.id == name })?.entry
     }
@@ -408,9 +403,20 @@ public enum NotationRegistry {
     }
 }
 
+extension Node {
+    /// Keeps a node's id apart from the id of the type it stands for.
+    private static let metagraphPrefix = "_meta_"
+
+    public static func standing(for type: NodeType) -> Node {
+        Node(rawValue: "\(metagraphPrefix)\(type.id)")
+    }
+
+    var standsForAType: Bool { description.hasPrefix(Self.metagraphPrefix) }
+}
+
 extension VGraph {
     /// Every node is a notation type, which is how `metagraph` names them.
     var isMetagraph: Bool {
-        !nodes.isEmpty && nodes.allSatisfy { $0.description.hasPrefix("_meta_") }
+        !nodes.isEmpty && nodes.allSatisfy { $0.standsForAType }
     }
 }

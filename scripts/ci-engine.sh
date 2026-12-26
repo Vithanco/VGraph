@@ -10,7 +10,7 @@ apt-get update
 # npm installs the esbuild that bundles embed.js.
 apt-get install -y --no-install-recommends curl ca-certificates python3 nodejs npm wabt
 
-# Pinned because the optimizer decides the size the 5 MB limit checks, and noble ships
+# Pinned because the optimizer decides the size the 5.5 MB limit checks, and noble ships
 # binaryen 108, too far behind what a maintainer's release is built with.
 BINARYEN=binaryen-version_133
 SHA256=2dc9c7813f5375db93d96ead4b78222fcc3e2677bbb832297af4797782a37489

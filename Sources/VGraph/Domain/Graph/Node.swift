@@ -345,7 +345,7 @@ extension Attributes {
             Node.fontColor.asDefinition,
             Node.comment.asDefinition,
             Node.trailingComment.asDefinition,
-        ])
+        ]).merging(AttributeDefContainer(ofReview)) { first, _ in first }
     }
 }
 

@@ -228,6 +228,11 @@ public final class GraphSession<
         return edge
     }
 
+    private func group(_ elementId: String) -> Group? {
+        guard case .group(let group)? = origin.resolveCommandTarget(id: elementId) else { return nil }
+        return group
+    }
+
     /// What kind of thing this id names — what `appliesTo` decides today.
     public func kind(of elementId: String) -> VItemKind? {
         origin.resolveCommandTarget(id: elementId)?.kind
@@ -235,7 +240,7 @@ public final class GraphSession<
 
     /// One of the two dynamic titles: "Fold group" vs "Unfold group".
     public func isFolded(_ groupId: String) -> Bool {
-        guard case .group(let group)? = origin.resolveCommandTarget(id: groupId),
+        guard let group = group(groupId),
             let folded = try? shown.get(group: group, attribute: Attributes.Group.isFolded)
         else { return false }
         return folded
@@ -244,7 +249,7 @@ public final class GraphSession<
     /// The node's own type, for a pane that wants to name it — or exclude it
     /// from a list of what the node could become.
     public func nodeType(of elementId: String) -> NodeType? {
-        if case .group(let group)? = origin.resolveCommandTarget(id: elementId) {
+        if let group = group(elementId) {
             return origin.nodeType(of: group)
         }
         guard let node = node(elementId) else { return nil }
@@ -252,12 +257,11 @@ public final class GraphSession<
     }
 
     public func isDetailed(_ elementId: String) -> Bool {
-        guard case .group(let group)? = origin.resolveCommandTarget(id: elementId) else { return false }
-        return origin.isDetailed(group)
+        group(elementId).map { origin.isDetailed($0) } ?? false
     }
 
     public func detailCount(of elementId: String) -> Int {
-        guard case .group(let group)? = origin.resolveCommandTarget(id: elementId), origin.isDetailed(group),
+        guard let group = group(elementId), origin.isDetailed(group),
             let (groups, nodes) = try? origin.directContent(of: group)
         else { return 0 }
         return groups.count + nodes.count
@@ -304,7 +308,7 @@ public final class GraphSession<
     }
 
     public func retypeCandidates(for nodeId: String) -> [NodeType] {
-        if case .group(let group)? = origin.resolveCommandTarget(id: nodeId) {
+        if let group = group(nodeId) {
             return origin.retypeCandidates(for: group)
         }
         guard let node = node(nodeId) else { return [] }
@@ -339,9 +343,7 @@ public final class GraphSession<
     /// Every node a drag may start from — all of them. "Where can this go?" is
     /// answered by a red line while dragging, not by refusing the grab (ADR-0012).
     public func connectSources() -> [String] {
-        var result: [String] = []
-        for node in origin.nodes { result.append(node.id) }
-        return result
+        origin.nodes.map { $0.id }
     }
 
     /// Where a drag from `nodeId` may legally land. A permitted break opens
@@ -351,15 +353,10 @@ public final class GraphSession<
     ) -> [String] {
         guard let grabbed = node(nodeId) else { return [] }
 
-        var result: [String] = []
-        for node in origin.nodes where node != grabbed {
-            guard
-                notationBreak == .permitted
-                    || !origin.connectCandidates(from: grabbed, to: node).isEmpty
-            else { continue }
-            result.append(node.id)
-        }
-        return result
+        return origin.nodes.filter { node in
+            node != grabbed
+                && (notationBreak == .permitted || !origin.connectCandidates(from: grabbed, to: node).isEmpty)
+        }.map { $0.id }
     }
 
     /// The edge types the notation allows between two existing nodes — the
@@ -382,20 +379,10 @@ public final class GraphSession<
     public func reattachTargets(
         for edgeId: String, end: VEdgeEnd, notationBreak: VNotationBreak = .forbidden
     ) -> [String] {
-        guard case .edge(let edge)? = origin.resolveCommandTarget(id: edgeId),
-            let existing = origin.get(edge: edge)
-        else { return [] }
-        let moving = end == .from ? existing.from : existing.to
-
-        var result: [String] = []
-        for node in origin.nodes where node != moving {
-            guard
-                notationBreak == .permitted
-                    || !origin.reattachCandidates(for: edge, end: end, to: node).isEmpty
-            else { continue }
-            result.append(node.id)
-        }
-        return result
+        guard let edge = edge(edgeId), let moving = origin.get(edge: edge)?.node(at: end) else { return [] }
+        let others = origin.nodes.filter { $0 != moving }
+        let legal = notationBreak == .permitted ? others : origin.reattachTargets(for: edge, end: end, among: others)
+        return legal.map { $0.id }
     }
 
     /// The edge types the notation allows once `end` has moved to `nodeId` — the
@@ -403,19 +390,14 @@ public final class GraphSession<
     public func reattachCandidates(
         for edgeId: String, end: VEdgeEnd, to nodeId: String
     ) -> [EdgeType] {
-        guard case .edge(let edge)? = origin.resolveCommandTarget(id: edgeId),
-            let node = node(nodeId)
-        else { return [] }
+        guard let edge = edge(edgeId), let node = node(nodeId) else { return [] }
         return origin.reattachCandidates(for: edge, end: end, to: node)
     }
 
     /// The node id at one end of an edge — what a [[Reattach]] choice prompt
     /// needs for the end the drag left untouched.
     public func node(atEdge edgeId: String, end: VEdgeEnd) -> String? {
-        guard case .edge(let edge)? = origin.resolveCommandTarget(id: edgeId),
-            let existing = origin.get(edge: edge)
-        else { return nil }
-        return (end == .from ? existing.from : existing.to).id
+        edge(edgeId).flatMap { origin.get(edge: $0) }?.node(at: end).id
     }
 
     /// Empty is the notation declining to name it, which reads the same to a
@@ -430,11 +412,7 @@ public final class GraphSession<
     /// Every type a [[Notation break]] may reach for. Unknown types are excluded:
     /// they exist only as the *result* of a break and are never offered as one.
     public func nodeTypes() -> [NodeType] {
-        var result: [NodeType] = []
-        for type in origin.nodeTypes where !type.id.hasPrefix(NodeType.unknownPrefix) {
-            result.append(type)
-        }
-        return result
+        origin.nodeTypes.filter { !$0.id.hasPrefix(NodeType.unknownPrefix) }
     }
 
     public func nodeTypes(placeableIn groupId: String) -> [NodeType] {
@@ -445,17 +423,12 @@ public final class GraphSession<
     /// The unknown type is excluded for the same reason an unknown node type is:
     /// it is the *result* of a bad document, never something to offer.
     public func groupTypes() -> [GroupType] {
-        var result: [GroupType] = []
-        for type in origin.groupTypes where !type.isUnknown {
-            result.append(type)
-        }
-        return result
+        origin.groupTypes.filter { !$0.isUnknown }
     }
 
     /// The group's own type, not one inherited from a group it sits inside.
     public func groupType(of elementId: String) -> GroupType? {
-        guard case .group(let group)? = origin.resolveCommandTarget(id: elementId) else { return nil }
-        return origin.groupType(of: group)
+        group(elementId).flatMap { origin.groupType(of: $0) }
     }
 
     /// Asked for rather than hard-coded: a blank-canvas click carries no id, so
@@ -511,10 +484,33 @@ public final class GraphSession<
 
     private func destination(_ groupId: String?, _ command: VCommandID) throws(VError) -> Group? {
         guard let groupId else { return nil }
-        guard case .group(let group) = try target(groupId, command) else {
-            throw VError.commandUnavailable(command, target: groupId)
-        }
+        return try group(groupId, for: command)
+    }
+
+    private func node(_ elementId: String, for command: VCommandID) throws(VError) -> Node {
+        guard let node = node(elementId) else { throw VError.commandUnavailable(command, target: elementId) }
+        return node
+    }
+
+    private func edge(_ elementId: String, for command: VCommandID) throws(VError) -> Edge.Id {
+        guard let edge = edge(elementId) else { throw VError.commandUnavailable(command, target: elementId) }
+        return edge
+    }
+
+    private func group(_ elementId: String, for command: VCommandID) throws(VError) -> Group {
+        guard let group = group(elementId) else { throw VError.commandUnavailable(command, target: elementId) }
         return group
+    }
+
+    private func chosen(
+        _ named: EdgeType.Id?, among candidates: [EdgeType], for command: VCommandID, target: String
+    ) throws(VError) -> EdgeType? {
+        guard candidates.count > 1 else { return candidates.first }
+        guard let named else { throw VError.commandAnswersMismatched(command, target: target) }
+        guard let candidate = candidates.named(named) else {
+            throw VError.commandOptionNotOffered(command, target: target, option: named.id)
+        }
+        return candidate
     }
 
     /// The [[Root group]] has always resolved as an ordinary group, so every
@@ -535,9 +531,7 @@ public final class GraphSession<
 
     public func toggleFolding(of groupId: String) throws(VError) {
         try refuseRoot(groupId, .toggleFolding)
-        guard case .group(let group) = try target(groupId, .toggleFolding) else {
-            throw VError.commandUnavailable(.toggleFolding, target: groupId)
-        }
+        let group = try group(groupId, for: .toggleFolding)
         let folded: Bool = try shownGraph().get(group: group, attribute: Attributes.Group.isFolded)
         let flipped = Attributes.Group.isFolded(!folded)
         if let view = shownView {
@@ -548,12 +542,32 @@ public final class GraphSession<
     }
 
     public func loopMarkers() -> LoopMarkers? {
-        origin.marksLoops ? shown.loopMarkers : nil
+        origin.loopMarkerChoices.isEmpty ? nil : shown.loopMarkers
     }
 
+    public func loopMarkerChoices() -> [LoopMarkers] { origin.loopMarkerChoices }
+
     public func setLoopMarkers(_ markers: LoopMarkers) throws(VError) {
-        guard origin.marksLoops else { throw VError.commandUnavailable(.loopMarkers, target: Group.rootId) }
+        guard origin.loopMarkerChoices.contains(markers) else {
+            throw VError.commandUnavailable(.loopMarkers, target: Group.rootId)
+        }
         try setPresentation(Attributes.Group.loopMarkers(markers))
+    }
+
+    public func canBeBackLink(_ edgeId: String) -> Bool {
+        edge(edgeId).map { origin.canBeBackLink($0) } ?? false
+    }
+
+    public func isChosenBackLink(_ edgeId: String) -> Bool {
+        edge(edgeId).map { origin.isChosenBackLink($0, inView: shownView) } ?? false
+    }
+
+    public func toggleBackLink(_ edgeId: String) throws(VError) {
+        let edge = try edge(edgeId, for: .toggleBackLink)
+        try commit(
+            origin.isChosenBackLink(edge, inView: shownView)
+                ? origin.forgettingBackLink(edge, inView: shownView)
+                : origin.choosingBackLink(edge, inView: shownView))
     }
 
     /// A setting of the whole diagram goes to the shown view, or to the model.
@@ -635,16 +649,18 @@ public final class GraphSession<
 
     public func delete(_ elementId: String) throws(VError) {
         try refuseRoot(elementId, .delete)
-        switch try target(elementId, .delete) {
-        case .node(let node):
-            // A command that empties a group removes it, cascading upward
-            // (ADR-0018). Part of *this* change, so one undo brings back the
-            // node and the group it was the last of.
-            let held = origin.group(of: node)
-            try commit(origin.deleting(node: node).removingEmptied(from: held))
-        case .edge(let edge): try commit(origin.deleting(edge: edge))
+        try commit(Self.deleting(try target(elementId, .delete), from: origin))
+    }
+
+    private static func deleting(_ element: VCommandTarget, from graph: VGraph) throws(VError) -> VGraph {
+        switch element {
+        // A command that empties a group removes it, cascading upward
+        // (ADR-0018). Part of *this* change, so one undo brings back the
+        // node and the group it was the last of.
+        case .node(let node): return try graph.deleting(node: node).removingEmptied(from: graph.group(of: node))
+        case .edge(let edge): return try graph.deleting(edge: edge)
         // Contents and all. `ungroup` is how you keep them (ADR-0018).
-        case .group(let group): try commit(origin.deletingWithContents(group))
+        case .group(let group): return try graph.deletingWithContents(group)
         }
     }
 
@@ -690,10 +706,11 @@ public final class GraphSession<
     /// default, so the exporter drops it and a reparse sees no link.
     public func removeURL(from elementId: String) throws(VError) {
         try refuseRoot(elementId, .removeURL)
-        guard origin.url(of: try target(elementId, .removeURL)) != nil else {
+        let target = try target(elementId, .removeURL)
+        guard origin.url(of: target) != nil else {
             throw VError.commandUnavailable(.removeURL, target: elementId)
         }
-        try commit(origin.setting(url: "", on: try target(elementId, .removeURL)))
+        try commit(origin.setting(url: "", on: target))
     }
 
     /// The link to hand the host, or `nil` when there is none worth following —
@@ -717,30 +734,16 @@ public final class GraphSession<
         of edgeId: String, to type: EdgeType.Id? = nil,
         notationBreak: VNotationBreak = .forbidden
     ) throws(VError) {
-        guard case .edge(let edge) = try target(edgeId, .changeDirection) else {
-            throw VError.commandUnavailable(.changeDirection, target: edgeId)
-        }
+        let edge = try edge(edgeId, for: .changeDirection)
         let candidates = origin.reverseCandidates(for: edge)
         // The notation offering no reversal is what makes this breakable.
         guard !candidates.isEmpty || notationBreak == .permitted else {
             throw VError.commandUnavailable(.changeDirection, target: edgeId)
         }
 
-        guard candidates.count > 1 else {
-            guard let only = candidates.first else {
-                try commit(origin.reversingWithUnknownType(edge))
-                return
-            }
-            try commit(origin.reversing(edge, as: only))
+        guard let chosen = try chosen(type, among: candidates, for: .changeDirection, target: edgeId) else {
+            try commit(origin.reversingWithUnknownType(edge))
             return
-        }
-
-        guard let type else {
-            throw VError.commandAnswersMismatched(.changeDirection, target: edgeId)
-        }
-        guard let chosen = candidates.named(type) else {
-            throw VError.commandOptionNotOffered(
-                .changeDirection, target: edgeId, option: type.id)
         }
         try commit(origin.reversing(edge, as: chosen))
     }
@@ -749,17 +752,13 @@ public final class GraphSession<
     /// type gives `nil` and there is nothing to open an editor on.
     @discardableResult
     public func split(_ edgeId: String, with candidate: VSplitCandidate) throws(VError) -> String? {
-        guard case .edge(let edge) = try target(edgeId, .split) else {
-            throw VError.commandUnavailable(.split, target: edgeId)
-        }
+        let edge = try edge(edgeId, for: .split)
         guard !origin.splitCandidates(for: edge).isEmpty else {
             throw VError.commandUnavailable(.split, target: edgeId)
         }
-        let (changed, created) = try origin.splitting(
-            edge, into: candidate.nodeType, incoming: candidate.incoming,
-            outgoing: candidate.outgoing)
-        try commit(changed)
-        return created?.id
+        return try commitNode(
+            origin.splitting(
+                edge, into: candidate.nodeType, incoming: candidate.incoming, outgoing: candidate.outgoing))
     }
 
     /// The [[Notation break]] path, for an edge the notation gives nothing to
@@ -768,13 +767,8 @@ public final class GraphSession<
     /// is nothing to grey out.
     @discardableResult
     public func split(_ edgeId: String, ofType node: NodeType) throws(VError) -> String? {
-        guard case .edge(let edge) = try target(edgeId, .split) else {
-            throw VError.commandUnavailable(.split, target: edgeId)
-        }
-        let (changed, created) = try origin.splitting(
-            edge, into: node, incoming: nil, outgoing: nil)
-        try commit(changed)
-        return created?.id
+        let edge = try edge(edgeId, for: .split)
+        return try commitNode(origin.splitting(edge, into: node, incoming: nil, outgoing: nil))
     }
 
     /// Delete a whole [[Effective selection]] in one [[Snapshot]].
@@ -794,15 +788,7 @@ public final class GraphSession<
         for member in members {
             try refuseRoot(member, .delete)
             guard let element = changed.resolveCommandTarget(id: member) else { continue }
-            switch element {
-            case .node(let node):
-                let held = changed.group(of: node)
-                changed = try changed.deleting(node: node).removingEmptied(from: held)
-            case .edge(let edge):
-                changed = try changed.deleting(edge: edge)
-            case .group(let group):
-                changed = try changed.deletingWithContents(group)
-            }
+            changed = try Self.deleting(element, from: changed)
         }
         try commit(changed)
     }
@@ -833,23 +819,18 @@ public final class GraphSession<
     /// Take a group apart, leaving its contents where the group was.
     public func ungroup(_ groupId: String) throws(VError) {
         try refuseRoot(groupId, .ungroup)
-        guard case .group(let group) = try target(groupId, .ungroup) else {
-            throw VError.commandUnavailable(.ungroup, target: groupId)
-        }
+        let group = try group(groupId, for: .ungroup)
         try commit(origin.ungrouping(group))
     }
 
     public func decompose(_ nodeId: String) throws(VError) {
-        guard case .node(let node) = try target(nodeId, .decompose) else {
-            throw VError.commandUnavailable(.decompose, target: nodeId)
-        }
+        let node = try node(nodeId, for: .decompose)
         let group = Group(rawValue: node.id)
         try commit(origin.decomposing(node).unfolding(group, onlyIn: shownView))
     }
 
     public func canDecompose(_ elementId: String) -> Bool {
-        guard case .node(let node) = origin.resolveCommandTarget(id: elementId) else { return false }
-        return origin.canDecompose(node)
+        node(elementId).map { origin.canDecompose($0) } ?? false
     }
 
     /// The [[Effective selection]] of a set the pane is holding. A query, not a
@@ -896,6 +877,11 @@ public final class GraphSession<
         return grouped.1.id.id
     }
 
+    private func commitNode(_ created: (VGraph, Node?)) throws(VError) -> String? {
+        try commit(created.0)
+        return created.1?.id
+    }
+
     public func addNode(
         in groupId: String? = nil, ofType type: NodeType, notationBreak: VNotationBreak = .forbidden
     ) throws(VError) -> String? {
@@ -903,9 +889,7 @@ public final class GraphSession<
         guard notationBreak == .permitted || origin.allows(type, in: group) else {
             throw VError.commandOptionNotOffered(.addNode, target: groupId ?? rootGroupId(), option: type.id)
         }
-        let (changed, created) = try origin.addingNode(ofType: type, in: group)
-        try commit(changed)
-        return created?.id
+        return try commitNode(origin.addingNode(ofType: type, in: group))
     }
 
     /// The new node's id, or `nil` if the command produced nothing to name.
@@ -914,9 +898,6 @@ public final class GraphSession<
         try addRelated(nodeId, using: edge, newNodeAt: .to)
     }
 
-    /// The [[Notation break]] path: any node type, joined by an unknown edge
-    /// type. Asking for it *is* permitting the break, so nothing greys it out —
-    /// which is what makes it reachable on a type the notation leads nowhere from.
     @discardableResult
     public func addSuccessor(from nodeId: String, ofType node: NodeType) throws(VError) -> String? {
         try addRelated(nodeId, ofType: node, newNodeAt: .to)
@@ -945,9 +926,7 @@ public final class GraphSession<
         _ nodeId: String, using edge: EdgeType.Id, newNodeAt end: VEdgeEnd
     ) throws(VError) -> String? {
         let command = Self.addRelatedCommand(newNodeAt: end)
-        guard case .node(let source) = try target(nodeId, command) else {
-            throw VError.commandUnavailable(command, target: nodeId)
-        }
+        let source = try node(nodeId, for: command)
         let candidates =
             switch end {
             case .to: origin.successorCandidates(from: source)
@@ -963,23 +942,16 @@ public final class GraphSession<
             throw VError.commandOptionNotOffered(command, target: nodeId, option: edge.id)
         }
 
-        let (changed, created) = try origin.addingRelated(
-            to: source, ofType: chosen.nodeType, using: chosen.edgeType, newNodeAt: end)
-        try commit(changed)
-        return created?.id
+        return try commitNode(
+            origin.addingRelated(to: source, ofType: chosen.nodeType, using: chosen.edgeType, newNodeAt: end))
     }
 
     private func addRelated(
         _ nodeId: String, ofType type: NodeType, newNodeAt end: VEdgeEnd
     ) throws(VError) -> String? {
         let command = Self.addRelatedCommand(newNodeAt: end)
-        guard case .node(let source) = try target(nodeId, command) else {
-            throw VError.commandUnavailable(command, target: nodeId)
-        }
-        let (changed, created) = try origin.addingRelated(
-            to: source, ofType: type, using: nil, newNodeAt: end)
-        try commit(changed)
-        return created?.id
+        let source = try node(nodeId, for: command)
+        return try commitNode(origin.addingRelated(to: source, ofType: type, using: nil, newNodeAt: end))
     }
 
     /// Retype a node, answering `ambiguousEdges(ifRetyping:to:)` positionally.
@@ -1051,9 +1023,7 @@ public final class GraphSession<
     /// already permits, and minting an unknown type there de-types a legal edge
     /// into a quality warning. There is no rule here worth breaking (ADR-0023).
     public func changeType(of edgeId: String, using type: EdgeType.Id? = nil) throws(VError) {
-        guard case .edge(let edge) = try target(edgeId, .changeType) else {
-            throw VError.commandUnavailable(.changeType, target: edgeId)
-        }
+        let edge = try edge(edgeId, for: .changeType)
         let candidates = origin.retypeCandidates(for: edge)
         guard !candidates.isEmpty else {
             throw VError.commandUnavailable(.changeType, target: edgeId)
@@ -1120,17 +1090,8 @@ public final class GraphSession<
         }
 
         let candidates = origin.connectCandidates(from: source, to: destination)
-        guard candidates.count > 1 else {
-            guard let only = candidates.first else {
-                throw VError.commandUnavailable(.connect, target: to)
-            }
-            try commit(origin.connecting(source, to: destination, using: only))
-            return
-        }
-
-        guard let edge else { throw VError.commandAnswersMismatched(.connect, target: to) }
-        guard let chosen = candidates.named(edge) else {
-            throw VError.commandOptionNotOffered(.connect, target: to, option: edge.id)
+        guard let chosen = try chosen(edge, among: candidates, for: .connect, target: to) else {
+            throw VError.commandUnavailable(.connect, target: to)
         }
         try commit(origin.connecting(source, to: destination, using: chosen))
     }
@@ -1201,7 +1162,7 @@ public final class GraphSession<
 
         // Releasing where the end already is is not an edit. Refused rather than
         // ignored, so it cannot burn an undo step doing nothing.
-        let moving = end == .from ? existing.from : existing.to
+        let moving = existing.node(at: end)
         guard landing != moving else {
             throw VError.commandUnavailable(.reattach, target: nodeId)
         }
@@ -1218,23 +1179,14 @@ public final class GraphSession<
         }
 
         let candidates = origin.reattachCandidates(for: target, end: end, to: landing)
-        guard candidates.count > 1 else {
-            guard let only = candidates.first else {
-                // Onto a detail, R1 decides the type and the move never fails (ADR-0032).
-                guard origin.isDetailType(try origin.nodeType(for: landing), of: try origin.nodeType(for: moving))
-                else { throw VError.commandUnavailable(.reattach, target: nodeId) }
-                try commit(
-                    origin.reattachingAndRetyping(
-                        edge: target, from: end == .from ? landing : nil, to: end == .to ? landing : nil))
-                return
-            }
-            try commit(origin.reattaching(target, end: end, to: landing, using: only))
+        guard let chosen = try chosen(edge, among: candidates, for: .reattach, target: edgeId) else {
+            // Onto a detail, R1 decides the type and the move never fails (ADR-0032).
+            guard origin.isDetailType(try origin.nodeType(for: landing), of: try origin.nodeType(for: moving))
+            else { throw VError.commandUnavailable(.reattach, target: nodeId) }
+            try commit(
+                origin.reattachingAndRetyping(
+                    edge: target, from: end == .from ? landing : nil, to: end == .to ? landing : nil))
             return
-        }
-
-        guard let edge else { throw VError.commandAnswersMismatched(.reattach, target: edgeId) }
-        guard let chosen = candidates.named(edge) else {
-            throw VError.commandOptionNotOffered(.reattach, target: edgeId, option: edge.id)
         }
         try commit(origin.reattaching(target, end: end, to: landing, using: chosen))
     }

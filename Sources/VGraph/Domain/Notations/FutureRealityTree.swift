@@ -5,13 +5,12 @@ extension Notations {
     /// relationships between proposed solutions (injections) and desired outcomes.
     /// Unlike CRT which starts with problems, FRT starts with solutions and builds upward to show
     /// how those solutions lead to desirable effects.
-    public struct FutureRealityTree: NotationDeclaration {
+    public struct FutureRealityTree: SufficientCauseTree {
 
-        public static var namedQualityChecks: [QualityCheckSpec] { [.noParallelEdges] }
+        public static var step: TransformStep? { VGraph.recordBackLinksStep(leadingTo: [NodeTypes.desirableEffect]) }
         public static let id: Identifier<Notation> = .init(rawValue: "FRT")
         public static let description =
             "Validates proposed solutions by projecting their cause-and-effect consequences forward to confirm they produce Desirable Effects without new problems, answering 'To what should we change?'"
-        public static var diagramLogic: DiagramLogic { .sufficientCause }
 
         // MARK: - Self-description
 
@@ -50,35 +49,7 @@ extension Notations {
             ),
         ]
 
-        // Color palette — Vithanco Diagram Style Guide §02/§08 (CRT colors + FRT DesirableEffect)
-        public static let udeFill = SemanticColor(id: "frt.ude.fill", lightHex: "#fdeef1")
-        public static let udeBorder = SemanticColor(id: "frt.ude.border", lightHex: "#c84060")
-        public static let udeText = SemanticColor(id: "frt.ude.text", lightHex: "#8a1830")
-        public static let imeFill = SemanticColor(id: "frt.intermediate.fill", lightHex: "#edfdf6")
-        public static let imeBorder = SemanticColor(id: "frt.intermediate.border", lightHex: "#20a068")
-        public static let imeText = SemanticColor(id: "frt.intermediate.text", lightHex: "#0a5838")
-        public static let deFill = SemanticColor(id: "frt.desiredEffect.fill", lightHex: "#d8fce0")
-        public static let deBorder = SemanticColor(id: "frt.desiredEffect.border", lightHex: "#18a848")
-        public static let deText = SemanticColor(id: "frt.desiredEffect.text", lightHex: "#085028")
-        public static let givFill = SemanticColor(id: "frt.given.fill", lightHex: "#edf0fd")
-        public static let givBorder = SemanticColor(id: "frt.given.border", lightHex: "#4858c8")
-        public static let givText = SemanticColor(id: "frt.given.text", lightHex: "#202878")
-        public static let chgFill = SemanticColor(id: "frt.change.fill", lightHex: "#fdf6ed")
-        public static let chgBorder = SemanticColor(id: "frt.change.border", lightHex: "#c07820")
-        public static let chgText = SemanticColor(id: "frt.change.text", lightHex: "#784808")
-
-        public struct NodeTypes: NotationNodeTypes {
-            public static var all: [NodeType] {
-                return [
-                    Self.undesirableEffect,
-                    Self.intermediateEffect,
-                    Self.desirableEffect,
-                    Self.given,
-                    Self.changeable,
-                    Self.andJunctor,
-                ]
-            }
-
+        public struct NodeTypes: SufficientCauseNodeTypes {
             public static var allDefinitions: [NodeTypeDefinition] {
                 return [
                     NodeTypeDefinition(
@@ -110,51 +81,9 @@ extension Notations {
                         description: "Conjunctive cause — all inputs must be present together to produce the downstream effect."),
                 ]
             }
-
-            private static let undesirableEffectId = "UndesirableEffect"
-            private static let intermediateEffectId = "IntermediateEffect"
-            private static let desirableEffectId = "DesirableEffect"
-            private static let givenId = "Given"
-            private static let changeableId = "Changeable"
-            private static let andJunctorId = "AndJunctor"
-
-            public static let undesirableEffect: NodeType = NodeType(rawValue: undesirableEffectId)
-            public static let intermediateEffect: NodeType = NodeType(rawValue: intermediateEffectId)
-            public static let desirableEffect: NodeType = NodeType(rawValue: desirableEffectId)
-            public static let given: NodeType = NodeType(rawValue: givenId)
-            public static let changeable: NodeType = NodeType(rawValue: changeableId)
-            public static let andJunctor: NodeType = NodeType(rawValue: andJunctorId)
         }
 
-        public struct EdgeTypes: NotationEdgeTypes {
-            public static var all: [EdgeType] {
-                return [
-                    Self.undesirableCausesUndesirable,
-                    Self.undesirableCausesIntermediate,
-                    Self.undesirableCausesDesirable,
-                    Self.intermediateCausesUndesirable,
-                    Self.intermediateCausesIntermediate,
-                    Self.intermediateCausesDesirable,
-                    Self.desirableCausesUndesirable,
-                    Self.desirableCausesIntermediate,
-                    Self.desirableCausesDesirable,
-                    Self.givenCausesUndesirable,
-                    Self.givenCausesIntermediate,
-                    Self.givenCausesDesirable,
-                    Self.changeableCausesUndesirable,
-                    Self.changeableCausesIntermediate,
-                    Self.changeableCausesDesirable,
-                    Self.undesirableToAndJunctor,
-                    Self.intermediateToAndJunctor,
-                    Self.desirableToAndJunctor,
-                    Self.givenToAndJunctor,
-                    Self.changeableToAndJunctor,
-                    Self.andJunctorCausesUndesirable,
-                    Self.andJunctorCausesIntermediate,
-                    Self.andJunctorCausesDesirable,
-                ]
-            }
-
+        public struct EdgeTypes: SufficientCauseEdgeTypes {
             public static var allDefinitions: [EdgeTypeDefinition] {
                 return [
                     EdgeTypeDefinition(
@@ -230,126 +159,44 @@ extension Notations {
                         description: "An AND junctor drives a Desirable Effect when all inputs are present."),
                 ]
             }
-
-            public static let undesirableCausesUndesirable: EdgeType = EdgeType(
-                id: "undesirable_causes_undesirable",
-                from: Notations.FutureRealityTree.NodeTypes.undesirableEffect,
-                to: Notations.FutureRealityTree.NodeTypes.undesirableEffect)
-            public static let undesirableCausesIntermediate: EdgeType = EdgeType(
-                id: "undesirable_causes_intermediate",
-                from: Notations.FutureRealityTree.NodeTypes.undesirableEffect,
-                to: Notations.FutureRealityTree.NodeTypes.intermediateEffect)
-            public static let undesirableCausesDesirable: EdgeType = EdgeType(
-                id: "undesirable_causes_desirable",
-                from: Notations.FutureRealityTree.NodeTypes.undesirableEffect,
-                to: Notations.FutureRealityTree.NodeTypes.desirableEffect)
-
-            public static let intermediateCausesUndesirable: EdgeType = EdgeType(
-                id: "intermediate_causes_undesirable",
-                from: Notations.FutureRealityTree.NodeTypes.intermediateEffect,
-                to: Notations.FutureRealityTree.NodeTypes.undesirableEffect)
-            public static let intermediateCausesIntermediate: EdgeType = EdgeType(
-                id: "intermediate_causes_intermediate",
-                from: Notations.FutureRealityTree.NodeTypes.intermediateEffect,
-                to: Notations.FutureRealityTree.NodeTypes.intermediateEffect)
-            public static let intermediateCausesDesirable: EdgeType = EdgeType(
-                id: "intermediate_causes_desirable",
-                from: Notations.FutureRealityTree.NodeTypes.intermediateEffect,
-                to: Notations.FutureRealityTree.NodeTypes.desirableEffect)
-
-            public static let desirableCausesUndesirable: EdgeType = EdgeType(
-                id: "desirable_causes_undesirable",
-                from: Notations.FutureRealityTree.NodeTypes.desirableEffect,
-                to: Notations.FutureRealityTree.NodeTypes.undesirableEffect)
-            public static let desirableCausesIntermediate: EdgeType = EdgeType(
-                id: "desirable_causes_intermediate",
-                from: Notations.FutureRealityTree.NodeTypes.desirableEffect,
-                to: Notations.FutureRealityTree.NodeTypes.intermediateEffect)
-            public static let desirableCausesDesirable: EdgeType = EdgeType(
-                id: "desirable_causes_desirable",
-                from: Notations.FutureRealityTree.NodeTypes.desirableEffect,
-                to: Notations.FutureRealityTree.NodeTypes.desirableEffect)
-
-            public static let givenCausesUndesirable: EdgeType = EdgeType(
-                id: "given_causes_undesirable",
-                from: Notations.FutureRealityTree.NodeTypes.given,
-                to: Notations.FutureRealityTree.NodeTypes.undesirableEffect)
-            public static let givenCausesIntermediate: EdgeType = EdgeType(
-                id: "given_causes_intermediate",
-                from: Notations.FutureRealityTree.NodeTypes.given,
-                to: Notations.FutureRealityTree.NodeTypes.intermediateEffect)
-            public static let givenCausesDesirable: EdgeType = EdgeType(
-                id: "given_causes_desirable",
-                from: Notations.FutureRealityTree.NodeTypes.given,
-                to: Notations.FutureRealityTree.NodeTypes.desirableEffect)
-
-            public static let changeableCausesUndesirable: EdgeType = EdgeType(
-                id: "changeable_causes_undesirable",
-                from: Notations.FutureRealityTree.NodeTypes.changeable,
-                to: Notations.FutureRealityTree.NodeTypes.undesirableEffect)
-            public static let changeableCausesIntermediate: EdgeType = EdgeType(
-                id: "changeable_causes_intermediate",
-                from: Notations.FutureRealityTree.NodeTypes.changeable,
-                to: Notations.FutureRealityTree.NodeTypes.intermediateEffect)
-            public static let changeableCausesDesirable: EdgeType = EdgeType(
-                id: "changeable_causes_desirable",
-                from: Notations.FutureRealityTree.NodeTypes.changeable,
-                to: Notations.FutureRealityTree.NodeTypes.desirableEffect)
-
-            public static let undesirableToAndJunctor: EdgeType = EdgeType(
-                id: "undesirable_to_and_junctor",
-                from: Notations.FutureRealityTree.NodeTypes.undesirableEffect,
-                to: Notations.FutureRealityTree.NodeTypes.andJunctor)
-            public static let intermediateToAndJunctor: EdgeType = EdgeType(
-                id: "intermediate_to_and_junctor",
-                from: Notations.FutureRealityTree.NodeTypes.intermediateEffect,
-                to: Notations.FutureRealityTree.NodeTypes.andJunctor)
-            public static let desirableToAndJunctor: EdgeType = EdgeType(
-                id: "desirable_to_and_junctor",
-                from: Notations.FutureRealityTree.NodeTypes.desirableEffect,
-                to: Notations.FutureRealityTree.NodeTypes.andJunctor)
-            public static let givenToAndJunctor: EdgeType = EdgeType(
-                id: "given_to_and_junctor",
-                from: Notations.FutureRealityTree.NodeTypes.given,
-                to: Notations.FutureRealityTree.NodeTypes.andJunctor)
-            public static let changeableToAndJunctor: EdgeType = EdgeType(
-                id: "changeable_to_and_junctor",
-                from: Notations.FutureRealityTree.NodeTypes.changeable,
-                to: Notations.FutureRealityTree.NodeTypes.andJunctor)
-
-            public static let andJunctorCausesUndesirable: EdgeType = EdgeType(
-                id: "and_junctor_causes_undesirable",
-                from: Notations.FutureRealityTree.NodeTypes.andJunctor,
-                to: Notations.FutureRealityTree.NodeTypes.undesirableEffect)
-            public static let andJunctorCausesIntermediate: EdgeType = EdgeType(
-                id: "and_junctor_causes_intermediate",
-                from: Notations.FutureRealityTree.NodeTypes.andJunctor,
-                to: Notations.FutureRealityTree.NodeTypes.intermediateEffect)
-            public static let andJunctorCausesDesirable: EdgeType = EdgeType(
-                id: "and_junctor_causes_desirable",
-                from: Notations.FutureRealityTree.NodeTypes.andJunctor,
-                to: Notations.FutureRealityTree.NodeTypes.desirableEffect)
-        }
-
-        public static var values: [TypeValues] {
-            [
-                .badge(NodeTypes.undesirableEffect, "UDE", icon: "undesirable-effect", fill: udeFill, border: udeBorder, text: udeText),
-                .badge(NodeTypes.intermediateEffect, "IME", icon: "intermediate-effect", fill: imeFill, border: imeBorder, text: imeText),
-                .badge(NodeTypes.desirableEffect, "DE", icon: "desirable-effect", fill: deFill, border: deBorder, text: deText),
-                .badge(NodeTypes.given, "Given", icon: "given", fill: givFill, border: givBorder, text: givText),
-                .badge(NodeTypes.changeable, "CHG", icon: "changeable", fill: chgFill, border: chgBorder, text: chgText),
-                .junctor(NodeTypes.andJunctor, "and"),
-                // Bottom-to-top layout: solutions at bottom, desired effects flow upward
-                .diagram([Attributes.Group.layoutDirection(.bottomToTop)]),
-            ]
         }
     }
-
 }
 
 extension Notations.FutureRealityTree {
     public static var counterexamples: [Counterexample] {
         [
+            Counterexample(
+                "junctorsJoinSeveral",
+                """
+                vgraph support: FRT "Faster support" {
+                    node act: Changeable "Hire two support staff";
+                    node both: AndJunctor;
+                    node better: DesirableEffect "Customers stay with us";
+                    edge act -> both: changeable_to_and_junctor;
+                    edge both -> better: and_junctor_causes_desirable;
+                }
+                """),
+            Counterexample(
+                "nodesHaveText",
+                """
+                vgraph support: FRT "Faster support" {
+                    node act: Changeable "";
+                    node better: DesirableEffect "Customers stay with us";
+                    edge act -> better: changeable_causes_desirable;
+                }
+                """),
+            Counterexample(
+                "noRepeatedText",
+                """
+                vgraph support: FRT "Faster support" {
+                    node act: Changeable "Hire two support staff";
+                    node step: IntermediateEffect "Customers stay with us";
+                    node better: DesirableEffect "Customers stay with us";
+                    edge act -> step: changeable_causes_intermediate;
+                    edge step -> better: intermediate_causes_desirable;
+                }
+                """),
             Counterexample(
                 "noParallelEdges",
                 """
@@ -361,7 +208,7 @@ extension Notations.FutureRealityTree {
                     edge hire -> quick: changeable_causes_intermediate;
                     edge quick -> happy: intermediate_causes_desirable;
                 }
-                """)
+                """),
         ]
     }
 }

@@ -1,8 +1,9 @@
-/// Which loops of a Causal Loop Diagram get a [[Loop marker]] (ADR-0028).
+/// Which loops get a [[Loop marker]]: in a Causal Loop Diagram (ADR-0028), or on
+/// the back links of a tree, where only all or none applies (ADR-0042).
 public enum LoopMarkers: EnumAttributeType {
     /// Every loop, shortest first, up to the search's cap.
     case all
-    /// A set of loops that together cover every feedback link.
+    /// A set of loops that together cover every link on a loop.
     case independent
     case none
 
@@ -41,7 +42,7 @@ extension Attributes.Group {
     public static let loopMarkers = TypedAttributeDefinition<LoopMarkers>(
         id: "graph.loopMarkers",
         name: "loopMarkers",
-        description: "Which loops of a Causal Loop Diagram get a marker: all, independent or none",
+        description: "Which loops get a marker: all, independent (Causal Loop Diagrams only) or none",
         defaultValue: .all,
         target: .group
     )
@@ -52,6 +53,10 @@ extension VGraph {
     /// the Causal Loop Diagram.
     public var marksLoops: Bool {
         NotationRegistry.entry(for: notationName)?.step?.id == .recordLoops
+    }
+
+    public var loopMarkerChoices: [LoopMarkers] {
+        marksLoops ? LoopMarkers.allCases : drawsBackLinks ? [.all, .none] : []
     }
 
     public var loopMarkers: LoopMarkers {

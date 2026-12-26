@@ -14,6 +14,7 @@ public protocol AppPorts {
     associatedtype LayoutEngine: ForLayoutAGraph
     associatedtype DocumentExporter: ForExportAGraph
     associatedtype Fragments: ForExchangeAFragment
+    associatedtype ReportWriter: ForWriteAReport
 
     var logger: Logger { get }
     var parser: Parser { get }
@@ -26,4 +27,5 @@ public protocol AppPorts {
     var documentExporter: DocumentExporter { get }
 
     var fragments: Fragments { get }
+    var reportWriter: ReportWriter { get }
 }

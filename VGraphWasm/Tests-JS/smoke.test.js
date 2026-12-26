@@ -112,6 +112,20 @@ describe('views', () => {
     ]);
   });
 
+  test('report returns the text with its pictures, or an error', () => {
+    const crt = 'vgraph t: CRT "T" { node a: Changeable "A" [clarity: (open "Which A?")]; }';
+    expect(JSON.parse(api.report('review', crt, '', '', '')).text).toContain('- Clarity\n  - open: Which A?');
+    const findings = JSON.parse(api.report('findings', 'vgraph t: IBIS "T" { node q: Question "Q"; }', '', '', 'plan'));
+    expect(findings.pictures[0].svg).toMatch(/^<svg /);
+    expect(findings.text).toContain(`](<${findings.pictures[0].name}>)`);
+    const details = JSON.parse(api.report('details', crt, 'UndesirableEffect, Changeable', '+1', 'plan'));
+    expect(details.text).toContain('### A\n');
+    expect(details.pictures[0].name).toBe('plan-1.svg');
+    expect(JSON.parse(api.report('details', crt, 'Changeable', '', '')).pictures).toEqual([]);
+    expect(JSON.parse(api.report('review', fixtures.ConceptMap, '', '', '')).error).toContain('can be reviewed');
+    expect(JSON.parse(api.report('a "b"', crt, '', '', '')).error).toContain('no report \'a "b"\'');
+  });
+
   test('listViews is empty for a document without views', () => {
     expect(JSON.parse(api.listViews(fixtures.ConceptMap))).toEqual([]);
   });

@@ -128,14 +128,7 @@ extension TypeValues {
     public static func strip(
         _ type: NodeType, fill: SemanticColor, border: SemanticColor, text: SemanticColor
     ) -> TypeValues {
-        .nodeType(
-            type,
-            [
-                Attributes.Node.nodeStyle(.presetLayout),
-                Attributes.Node.style(.accentStrip(backgroundColor: fill, borderColor: border, textColor: text)),
-                Attributes.Node.fontsize(13),
-                Attributes.Node.fontname(.dmSans),
-            ])
+        .preset(type, .accentStrip(backgroundColor: fill, borderColor: border, textColor: text))
     }
 
     /// Drawn as a black icon alone.
@@ -144,8 +137,10 @@ extension TypeValues {
     }
 
     /// An AND or OR junctor, drawn as its icon alone.
-    public static func junctor(_ type: NodeType, _ iconName: String) -> TypeValues {
-        .nodeType(type, [Attributes.Node.addsToNeighborhood(.all)] + iconAlone(iconName))
+    public static func junctor(_ type: NodeType) -> TypeValues {
+        .nodeType(
+            type,
+            [Attributes.Node.addsToNeighborhood(.all)] + iconAlone(type.isAnd ? "and" : "or"))
     }
 
     private static func iconAlone(_ iconName: String) -> [Attribute] {

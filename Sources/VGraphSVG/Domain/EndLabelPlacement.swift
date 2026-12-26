@@ -50,7 +50,7 @@ extension SVGRenderQueries {
     }
 
     /// A point on a line and the way the line runs there.
-    private struct Place {
+    struct Place {
         let point: VPoint
         let direction: VPoint
 
@@ -99,7 +99,7 @@ extension SVGRenderQueries {
         return [controls[0]] + curves
     }
 
-    private static func bezier(_ p0: VPoint, _ p1: VPoint, _ p2: VPoint, _ p3: VPoint, at t: Double) -> VPoint {
+    static func bezier(_ p0: VPoint, _ p1: VPoint, _ p2: VPoint, _ p3: VPoint, at t: Double) -> VPoint {
         let u = 1 - t
         return p0 * (u * u * u) + p1 * (3 * u * u * t) + p2 * (3 * u * t * t) + p3 * (t * t * t)
     }

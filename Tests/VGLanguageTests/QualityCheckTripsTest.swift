@@ -30,6 +30,12 @@ private let namedSnippets: [String: (spec: String, source: String)] = [
         }
         """
     ),
+    "junctorsJoinSeveral": (
+        "junctorsJoinSeveral",
+        #"vgraph g: CRT "One" { node a: Changeable "A"; node j: AndJunctor; node b: UndesirableEffect "B"; edge a -> j; edge j -> b; }"#
+    ),
+    "nodesHaveText": ("nodesHaveText", #"vgraph g: IBIS "Blank" { node q: Question ""; }"#),
+    "noRepeatedText": ("noRepeatedText", #"vgraph g: IBIS "Same" { node q: Question "Why?"; node r: Question "Why?"; }"#),
     "exactlyOne": ("exactlyOne(Goal)", #"vgraph g: GoalTree "Two" { node g1: Goal "One"; node g2: Goal "Two"; }"#),
     "nodeCountRange": ("nodeCountRange(Question, 2, 5)", #"vgraph g: IBIS "Open" { node q: Question "Why?"; }"#),
     "labelLength": ("labelLength(2)", #"vgraph g: IBIS "Long" { node q: Question "Why is this so long"; }"#),

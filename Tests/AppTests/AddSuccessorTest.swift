@@ -74,6 +74,41 @@ struct AddSuccessorTest {
         #expect(!GenericQualityChecks.unknownEdgeTypes(graph: s.origin).isEmpty)
     }
 
+    @Test("Given a type the notation connects, when chosen under Other type…, then the declared edge type is used")
+    func otherTypeKeepsToTheNotationWhereItCan() throws {
+        let successor = try session()
+        try successor.addSuccessor(from: "a", ofType: NodeType(rawValue: "Relation"))
+        #expect(try edgeTypeIds(in: successor) == ["concept_to_relation"])
+
+        let predecessor = try makeTestSession(
+            vgl: """
+                vgraph demo: ConceptMap "Demo" {
+                  node r: Relation "leads to";
+                }
+                """)
+        try predecessor.addPredecessor(to: "r", ofType: NodeType(rawValue: "Concept"))
+        #expect(try edgeTypeIds(in: predecessor) == ["concept_to_relation"])
+    }
+
+    @Test("Given two declared edge types for a pair, when chosen under Other type…, then the first is used")
+    func otherTypeTakesTheFirstOfSeveralDeclaredTypes() throws {
+        let s = try makeTestSession(
+            vgl: """
+                vgraph cld: CLD "Demo" {
+                  node s1: Stock "Price";
+                }
+                """)
+        let first = try #require(s.successorCandidates(from: "s1").first)
+
+        try s.addSuccessor(from: "s1", ofType: NodeType(rawValue: "Stock"))
+
+        #expect(try edgeTypeIds(in: s) == [first.edgeType.id.id])
+    }
+
+    private func edgeTypeIds(in s: TestSession) throws -> [String] {
+        try s.origin.edges.map { try s.origin.edgeType(for: $0.id).id.id }
+    }
+
     /// The new node joins whatever group its source lives in.
     @Test func newNodeInheritsTheSourcesGroup() throws {
         let s = try makeTestSession(

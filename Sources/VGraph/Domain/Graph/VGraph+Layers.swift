@@ -48,6 +48,14 @@ extension VGraph {
         return try attributeStore.resolve(definition.id, for: key, through: readLayer, chains: self).value
     }
 
+    /// Every element is read many times per render, so this builds no `AttributeDefinition`.
+    func resolvedValue<T>(_ definition: TypedAttributeDefinition<T>, for key: ItemKey) throws(VError) -> T {
+        guard attributeStore.definitions[definition.id] != nil else {
+            return try T.fromString(definition.defaultValue.asString)
+        }
+        return try T.fromString(attributeStore.resolve(definition.id, for: key, through: readLayer, chains: self).value)
+    }
+
     /// The value set along the key's chain, or `nil` where only the default applies.
     func explicitValue(_ definition: AttributeDefinition, for key: ItemKey) -> String? {
         guard attributeStore.definitions[definition.id] != nil,

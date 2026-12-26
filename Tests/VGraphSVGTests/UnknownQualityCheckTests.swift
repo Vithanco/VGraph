@@ -28,6 +28,6 @@ struct UnknownQualityCheckTests {
         #expect(
             result.qualityReport.warnings.map { $0.message }.contains(
                 "Unknown quality check 'treeStucture'. Available: treeStructure, disconnectedNodes, noParallelEdges, "
-                    + "redundantJunctor, exactlyOne, nodeCountRange, labelLength"))
+                    + "junctorsJoinSeveral, nodesHaveText, noRepeatedText, redundantJunctor, exactlyOne, nodeCountRange, labelLength"))
     }
 }

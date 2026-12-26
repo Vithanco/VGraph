@@ -21,6 +21,7 @@ import VGraph
 /// is what a test asserts; the adapter performs it against its own session.
 public enum EditorAction: Sendable, Equatable {
     case toggleFolding(group: String)
+    case toggleBackLink(edge: String)
     case ungroup(group: String)
     case decompose(node: String)
     case delete(element: String)
@@ -152,6 +153,7 @@ public func begin(
 
     switch command {
     case .toggleFolding: return (.perform(.toggleFolding(group: target)), conversation)
+    case .toggleBackLink: return (.perform(.toggleBackLink(edge: target)), conversation)
     case .ungroup: return (.perform(.ungroup(group: target)), conversation)
     case .decompose: return (.perform(.decompose(node: target)), conversation)
     case .delete: return (.perform(.delete(element: target)), conversation)
@@ -282,7 +284,7 @@ public func begin(
 
     case .loopMarkers:
         guard let current = session.loopMarkers() else { return (.dismiss, conversation) }
-        let options = LoopMarkers.allCases.map { markers in
+        let options = session.loopMarkerChoices().map { markers in
             VCommandOption(
                 id: markers.value, title: markers.readableName + (markers == current ? " ✓" : ""))
         }
@@ -352,7 +354,7 @@ public func beginReattach(
     }
     // Moving `.from` puts the new node first, `.to` puts it last — so the prompt
     // still reads in the edge's direction.
-    let fixed = session.node(atEdge: edge, end: end == .from ? .to : .from) ?? ""
+    let fixed = session.node(atEdge: edge, end: end.opposite) ?? ""
     let (from, to) = end == .from ? (nodeId, fixed) : (fixed, nodeId)
     return (
         .ask(
@@ -375,21 +377,16 @@ private func pairPrompt(
 public func next(
     afterText text: String, in conversation: Conversation
 ) -> (step: ConversationStep, conversation: Conversation) {
-    if conversation.command == .changeType, let target = conversation.subject.element {
-        return (.perform(.declareEdgeType(edge: target, named: text)), conversation)
+    let step: ConversationStep
+    switch (conversation.command, conversation.subject.element) {
+    case (.newView, _): step = .perform(.createView(label: text))
+    case (.duplicateView, _): step = .perform(.duplicateView(label: text))
+    case (.renameView, let view?): step = .perform(.renameView(name: view, label: text))
+    case (.changeType, let edge?): step = .perform(.declareEdgeType(edge: edge, named: text))
+    case (.setURL, let element?): step = .perform(.setURL(element: element, to: text))
+    default: step = .dismiss
     }
-    switch conversation.command {
-    case .newView: return (.perform(.createView(label: text)), conversation)
-    case .duplicateView: return (.perform(.duplicateView(label: text)), conversation)
-    case .renameView:
-        guard let target = conversation.subject.element else { return (.dismiss, conversation) }
-        return (.perform(.renameView(name: target, label: text)), conversation)
-    default: break
-    }
-    guard conversation.command == .setURL, let target = conversation.subject.element else {
-        return (.dismiss, conversation)
-    }
-    return (.perform(.setURL(element: target, to: text)), conversation)
+    return (step, conversation)
 }
 
 /// What a refused text answer means. The distinction is *what* was refused:
@@ -443,7 +440,7 @@ public func next(
         return (
             .ask(
                 prompt: breakTypePrompt,
-                options: breakTypeOptions(in: session, excluding: excluding), ),
+                options: breakTypeOptions(in: session, excluding: excluding)),
             answered
         )
     }

@@ -92,11 +92,10 @@ extension Notations {
 
             private static let attackId = "Attack"
             private static let defenseId = "Defense"
-            private static let andJunctorId = "AndJunctor"
 
             public static let attack: NodeType = NodeType(rawValue: attackId)
             public static let defense: NodeType = NodeType(rawValue: defenseId)
-            public static let andJunctor: NodeType = NodeType(rawValue: andJunctorId)
+            public static let andJunctor: NodeType = .andJunctor
         }
 
         public struct EdgeTypes: NotationEdgeTypes {
@@ -191,7 +190,7 @@ extension Notations {
             [
                 .badge(NodeTypes.attack, "Attack", icon: "attack", fill: attackFill, border: attackBorder, text: attackText),
                 .badge(NodeTypes.defense, "Defense", icon: "defense", fill: defenseFill, border: defenseBorder, text: defenseText),
-                .junctor(NodeTypes.andJunctor, "and"),
+                .junctor(NodeTypes.andJunctor),
                 .edgeType(EdgeTypes.defenseCountersAttack, [Attributes.Edge.style(.dotted)]),
                 .edgeType(EdgeTypes.attackCountersDefense, [Attributes.Edge.style(.dotted)]),
                 // Bottom-to-top layout: leaf actions at bottom, root goal at top

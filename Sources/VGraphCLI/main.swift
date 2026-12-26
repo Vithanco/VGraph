@@ -11,7 +11,7 @@ struct VGraphCLI: ParsableCommand {
         abstract: "Convert a VGL model to DOT, SVG, or VGL.",
         discussion: "Reads a VGL model from --input <file> or stdin. Writes result to --output <file> or stdout.",
         version: EngineVersion.current,
-        subcommands: [Dot.self, Svg.self, Vgl.self, Debug.self, Describe.self]
+        subcommands: [Dot.self, Svg.self, Vgl.self, Debug.self, Describe.self, WriteReport.self]
     )
 }
 
@@ -35,12 +35,23 @@ struct IOOptions: ParsableArguments {
         return lines.joined()
     }
 
-    func writeOutput(_ content: String) throws {
-        if let path = output {
-            try content.write(toFile: path, atomically: true, encoding: .utf8)
-        } else {
-            print(content)
-        }
+    func writeOutput(_ content: String) throws { try write(content, to: output) }
+}
+
+private func write(_ content: String, to path: String?) throws {
+    if let path {
+        try content.write(toFile: path, atomically: true, encoding: .utf8)
+    } else {
+        print(content)
+    }
+}
+
+private func reportingErrors<Result>(_ body: () throws -> Result) throws -> Result {
+    do {
+        return try body()
+    } catch {
+        FileHandle.standardError.write(Data("Error: \(error)\n".utf8))
+        throw ExitCode.failure
     }
 }
 
@@ -55,14 +66,7 @@ struct Dot: ParsableCommand {
 
     func run() throws {
         let graph = try io.readInput()
-        let app = VGraphCLIApp()
-        do {
-            let result = try app.vithancoGraphToDot(graph)
-            try io.writeOutput(result)
-        } catch {
-            FileHandle.standardError.write(Data("Error: \(error)\n".utf8))
-            throw ExitCode.failure
-        }
+        try reportingErrors { try io.writeOutput(VGraphCLIApp().vithancoGraphToDot(graph)) }
     }
 }
 
@@ -78,18 +82,14 @@ struct Svg: ParsableCommand {
 
     func run() throws {
         let graph = try io.readInput()
-        let app = VGraphCLIApp()
-        do {
-            let result = try app.renderGraph(graph, view: view)
+        try reportingErrors {
+            let result = try VGraphCLIApp().renderGraph(graph, view: view)
             try io.writeOutput(result.rendered)
 
             // Write quality report to stderr (secondary output)
             if let qualityText = result.qualityReport.formatted() {
                 FileHandle.standardError.write(Data("\(qualityText)\n".utf8))
             }
-        } catch {
-            FileHandle.standardError.write(Data("Error: \(error)\n".utf8))
-            throw ExitCode.failure
         }
     }
 }
@@ -103,14 +103,7 @@ struct Vgl: ParsableCommand {
 
     func run() throws {
         let graph = try io.readInput()
-        let app = VGraphCLIApp()
-        do {
-            let result = try app.exportToVGL(graph)
-            try io.writeOutput(result)
-        } catch {
-            FileHandle.standardError.write(Data("Error: \(error)\n".utf8))
-            throw ExitCode.failure
-        }
+        try reportingErrors { try io.writeOutput(VGraphCLIApp().exportToVGL(graph)) }
     }
 }
 
@@ -123,23 +116,7 @@ struct Debug: ParsableCommand {
 
     func run() throws {
         let graph = try io.readInput()
-        let app = VGraphCLIApp()
-        do {
-            let parsedGraph = try app.parseGraph(graph)
-            let typedGraph = parsedGraph.typedGraph
-
-            var output = parsedGraph.debugDescription
-            output += "\n\nTypedGraph stats:"
-            output += "\n  Nodes: \(typedGraph.nodes.count)"
-            output += "\n  Edges: \(typedGraph.edges.count)"
-            output += "\n  Node types: \(typedGraph.nodeTypes.count)"
-            output += "\n  Edge types: \(typedGraph.edgeTypes.count)"
-
-            try io.writeOutput(output)
-        } catch {
-            FileHandle.standardError.write(Data("Error: \(error)\n".utf8))
-            throw ExitCode.failure
-        }
+        try reportingErrors { try io.writeOutput(VGraphCLIApp().debugReport(graph)) }
     }
 }
 
@@ -188,22 +165,18 @@ struct Describe: ParsableCommand {
 
     func run() throws {
         let app = VGraphCLIApp()
-        let described: String?
-        do {
+        let described: String? = try reportingErrors {
             switch (format, file) {
             case (.markdown, let file?):
-                described = try app.describeNotation(in: String(contentsOfFile: file, encoding: .utf8), title: title)
+                return try app.describeNotation(in: String(contentsOfFile: file, encoding: .utf8), title: title)
             case (.markdown, nil):
-                described = common ? app.describeCommonChecks() : notation.flatMap { app.describeNotation($0, title: title) }
+                return common ? app.describeCommonChecks() : notation.flatMap { app.describeNotation($0, title: title) }
             case (.json, let file?):
-                described = try Self.json(of: app.describeRules(in: String(contentsOfFile: file, encoding: .utf8)))
+                return try Self.json(of: app.describeRules(in: String(contentsOfFile: file, encoding: .utf8)))
             case (.json, nil):
-                described = try (common ? app.describeCommonRules() : notation.flatMap { app.describeRules($0) })
+                return try (common ? app.describeCommonRules() : notation.flatMap { app.describeRules($0) })
                     .map(Self.json)
             }
-        } catch {
-            FileHandle.standardError.write(Data("Error: \(error)\n".utf8))
-            throw ExitCode.failure
         }
         guard let markdown = described else {
             FileHandle.standardError.write(
@@ -212,15 +185,59 @@ struct Describe: ParsableCommand {
                 ))
             throw ExitCode.failure
         }
-        do {
-            if let path = output {
-                try markdown.write(toFile: path, atomically: true, encoding: .utf8)
-            } else {
-                print(markdown)
+        try reportingErrors { try write(markdown, to: output) }
+    }
+}
+
+extension Report.Kind {
+    fileprivate var summary: String {
+        switch self {
+        case .review: return "the reservations of a \(NotationRegistry.reviewableNames), and what still needs a look"
+        case .overview: return "a picture and a table of the nodes of some types, or of the whole diagram"
+        case .details: return "for each node of some types, a picture and a table of what leads to it"
+        case .findings: return "what the quality checks found, each problem with a picture of the nodes around it"
+        }
+    }
+}
+
+struct WriteReport: ParsableCommand {
+    private static let names = Report.Kind.allCases.map(\.rawValue)
+
+    static let configuration = CommandConfiguration(
+        commandName: "report",
+        abstract: "Write a report on a VGL model as Markdown",
+        discussion: """
+            \(Report.Kind.allCases.map { "\($0.rawValue): \($0.summary)." }.joined(separator: "\n"))
+
+            With --output report.md, the pictures are saved beside it as report-1.svg, report-2.svg and so on. \
+            Without it, only the text is printed.
+            """
+    )
+
+    @Argument(help: "The report: \(names.joined(separator: " or "))")
+    var name: String
+
+    @Option(name: .customLong("type"), help: "A node type to report on, for overview and details; may be given several times")
+    var types: [String] = []
+
+    @Option(help: "How far a node's details go, as in a view: 'upstream all' (the default), 'downstream 2', '+1'")
+    var reach: String?
+
+    @OptionGroup var io: IOOptions
+
+    func run() throws {
+        let graph = try io.readInput()
+        try reportingErrors {
+            guard let output = io.output else {
+                return try io.writeOutput(VGraphCLIApp().report(name, of: graph, nodeTypes: types, reach: reach).text)
             }
-        } catch {
-            FileHandle.standardError.write(Data("Error: \(error)\n".utf8))
-            throw ExitCode.failure
+            let file = URL(fileURLWithPath: output)
+            let stem = file.deletingPathExtension().lastPathComponent
+            let written = try VGraphCLIApp().report(name, of: graph, nodeTypes: types, reach: reach) { "\(stem)-\($0).svg" }
+            for picture in written.pictures {
+                try write(picture.rendered, to: file.deletingLastPathComponent().appendingPathComponent(picture.name).path)
+            }
+            try io.writeOutput(written.text)
         }
     }
 }

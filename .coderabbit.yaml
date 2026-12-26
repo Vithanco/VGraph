@@ -30,7 +30,7 @@ reviews:
     - "!docs/**/*.svg"
 
   path_instructions:
-    - path: "{Sources/VGraph,Sources/VGLanguage,Sources/VGraphSVG,Sources/VGraphvizLib,Sources/App,Sources/EditorCore,Sources/MathUtils}/**/*.swift"
+    - path: "{Sources/VGraph,Sources/VGLanguage,Sources/VGraphSVG,Sources/VGraphMarkdown,Sources/VGraphvizLib,Sources/App,Sources/EditorCore,Sources/MathUtils}/**/*.swift"
       instructions: |
         These targets compile into the wasm module under Embedded Swift (AGENTS.md lists
         the rules). Flag key paths, a generic function called on an `any` value,

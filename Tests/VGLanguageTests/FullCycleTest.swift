@@ -2161,6 +2161,10 @@ struct AttributeRoundTripTests {
         case "String":
             if def.defaultValue.isEmpty { return "test_value" }
             return "custom_string"
+        case "Reservation":
+            return #"(open "test")"#
+        case "ReviewedWording":
+            return #"("test")"#
         case "Double":
             return "42.00"
         case "Bool":
@@ -2182,6 +2186,8 @@ struct AttributeRoundTripTests {
             return "compress"
         case LoopMarkers.typeName:
             return LoopMarkers.none.asString
+        case Attributes.Edge.Direction.typeName:
+            return Attributes.Edge.Direction.both.asString
         case AddsToNeighborhood.typeName:
             return AddsToNeighborhood.onward.asString
         case NodeShape.typeName:
@@ -2602,8 +2608,8 @@ struct TimelineNotationTests {
         let penwidth: Double = try graph2.get(edgeType: linkId, attribute: Attributes.Edge.penwidth)
         #expect(penwidth == 2.5)
 
-        let dir: String = try graph2.get(edgeType: linkId, attribute: Attributes.Edge.dir)
-        #expect(dir == "both")
+        let dir: Attributes.Edge.Direction = try graph2.get(edgeType: linkId, attribute: Attributes.Edge.dir)
+        #expect(dir == .both)
 
         let constraint: Bool = try graph2.get(edgeType: linkId, attribute: Attributes.Edge.constraint)
         #expect(constraint == false)

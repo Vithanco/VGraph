@@ -35,12 +35,7 @@ public struct Selection: Sendable, Equatable {
     /// Invertible by construction, which is what stops promotion from being a
     /// one-way door.
     public func toggling(_ id: String) -> Selection {
-        if ids.contains(id) {
-            var kept: [String] = []
-            for existing in ids where existing != id { kept.append(existing) }
-            return Selection(kept)
-        }
-        return Selection(ids + [id])
+        Selection(ids.contains(id) ? ids.filter { $0 != id } : ids + [id])
     }
 
     public func adding(_ others: [String]) -> Selection {
@@ -57,9 +52,7 @@ public struct Selection: Sendable, Equatable {
     /// non-destructive, so the session always answers against a valid graph, and a
     /// node does not flicker out of the selection while its name is half-typed.
     public func pruned(in session: some ForEditAGraphVisually) -> Selection {
-        var kept: [String] = []
-        for id in ids where session.kind(of: id) != nil { kept.append(id) }
-        return Selection(kept)
+        Selection(ids.filter { session.kind(of: $0) != nil })
     }
 
     /// The [[Effective selection]]: what a command receives, and what the diagram
