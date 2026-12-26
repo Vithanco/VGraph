@@ -141,6 +141,10 @@ public struct DotExporter: ForExportAGraph {
     }
 
     public func export(graph: VGraph) throws(VError) -> String {
+        try export(graph: graph, reversed: graph.edgesGivenReversed)
+    }
+
+    func export(graph: VGraph, reversed: Set<Edge.Id>) throws(VError) -> String {
         let graphName: String = try graph.get(graphAttribute: Attributes.Group.label)
         let nameClause = graphName.isEmpty ? "" : " " + DotText.quoted(graphName)
         var dotFile = "digraph\(nameClause) {\n"
@@ -179,7 +183,6 @@ public struct DotExporter: ForExportAGraph {
             dotFile += "\n"
         }
 
-        let reversed = graph.edgesGivenReversed
         let traverser = GraphStructureTraverser.forStringOutput(
             onEnterGroup: { [self] (group: Group, graph: VGraph, _: Int) throws(VError) -> String in
                 var result = "\tsubgraph \(DotText.quoted("cluster_\(group.id)")) {\n"

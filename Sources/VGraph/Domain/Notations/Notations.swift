@@ -257,7 +257,10 @@ extension Notations {
     }
 
     public static var extensionSteps: [TransformStep] {
-        [notationTransformsStep, FoldGroups.foldStep, FoldGroups.bundleStep, VGraph.paintBackLinksStep, groupFrameStep]
+        [
+            notationTransformsStep, MindMap.paintBranchesStep, FoldGroups.foldStep, FoldGroups.bundleStep,
+            VGraph.paintBackLinksStep, groupFrameStep,
+        ]
     }
 
     /// The compiled notation whose own checks and metrics judge `graph`: none once a

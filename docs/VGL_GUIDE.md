@@ -1544,12 +1544,15 @@ says only that one thought belongs to another.
 
 **Node types**
 - `Topic` — what the Mind Map is about; there is exactly one
-- `Node` — any thought. It is a box while other Nodes hang on it, and plain text
-  while none do; a `backgroundColor` keeps the box.
+- `Node` — any thought. Each Node on the Topic starts a branch.
 
 **Edge types**
 - `topic_to_node` — Topic → Node (a major idea)
 - `node_to_node` — Node → Node (a detail of another thought)
+
+Every branch has a colour of its own, in the order the branches are written in;
+after eight they start again. A `backgroundColor` or `fontColor` on a node, or a
+`color` or `penwidth` on an edge, replaces what the branch gives that one element.
 
 The Topic is in the middle, with the first half of its branches on the right and
 the rest on the left. `layoutDirection: radial;` spreads them all around it:

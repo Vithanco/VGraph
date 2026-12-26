@@ -132,8 +132,8 @@ struct StyleGuideSyncTests {
             "IBIS_TYPES.Con": (IBIS.conFill, IBIS.conBorder, IBIS.conText),
             "CM_TYPE.Concept": (CM.conceptFill, CM.conceptBorder, CM.conceptText),
             "CLD_TYPE.Stock": (CLD.stockFill, CLD.stockBorder, CLD.stockText),
-            "MM_TYPES.Topic": (MM.topicFill, MM.topicBorder, MM.topicText),
-            "MM_TYPES.Node": (MM.nodeFill, MM.nodeBorder, MM.nodeText),
+            "MM_TYPES.Topic": (MM.topicFill, MM.topicFill, MM.topicText),
+            "MM_TYPES.Node": (MM.nodeFill, MM.nodeFill, MM.nodeText),
             "BBS_TYPES.Enabler": (BBS.enFill, BBS.enBorder, BBS.enText),
             "BBS_TYPES.Business Change": (BBS.bcFill, BBS.bcBorder, BBS.bcText),
             "BBS_TYPES.Benefit": (BBS.benFill, BBS.benBorder, BBS.benText),
@@ -161,7 +161,9 @@ struct StyleGuideSyncTests {
             "FRT_EXTRA.Desirable Effect": (FRT.deFill, FRT.deBorder, FRT.deText),
             "ANNOTATION.Annotation": (.annotationFill, .annotationBorder, .annotationText),
             "WARNING.Warning": (.warningFill, .warningBorder, .warningText),
-        ]
+        ].merging(
+            BranchColors.palette.enumerated().map { ("BRANCH_COLORS.Branch \($0.offset + 1)", ($0.element.fill, $0.element.line, $0.element.text)) },
+            uniquingKeysWith: { first, _ in first })
     }()
 
     @Test func everyGuideTypeIsMapped() {

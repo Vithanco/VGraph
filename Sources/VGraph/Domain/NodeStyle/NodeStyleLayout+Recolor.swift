@@ -116,6 +116,9 @@ extension NodeStyleLayout {
         case .accentBar(let width, let color):
             return .accentBar(width: width, color: fill(color))
 
+        case .underline(let width, let color):
+            return .underline(width: width, color: fill(color))
+
         case .typeLabel(let text, let font, let color):
             return .typeLabel(text: text, font: font, color: readableText(color))
 

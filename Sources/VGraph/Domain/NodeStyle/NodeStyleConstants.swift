@@ -18,6 +18,10 @@ public struct NodeStyleConstants {
 
     public static let roundedBoxInsets = VEdgeInsets(regular: defaultPadding)
 
+    /// Wider than high, as no border marks where the box ends.
+    public static let filledBoxInsets = VEdgeInsets(top: 7, left: 12, bottom: 7, right: 12)
+    public static let underlinedTextInsets = VEdgeInsets(top: 4, left: 5, bottom: 5, right: 5)
+
     // An SVG stroke is centred on its path, so half of it would be clipped.
     public static let frameStrokePadding = VEdgeInsets(regular: borderWidth / 2)
 

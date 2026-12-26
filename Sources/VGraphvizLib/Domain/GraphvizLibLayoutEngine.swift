@@ -46,14 +46,15 @@ public struct GraphvizLibLayoutEngine<Logger: ForLogMessages>: ForLayoutAGraph {
     /// port (`ForLayoutAGraph`) is stated at the graph level, so callers never
     /// see the interchange format.
     public func layout(graph: VGraph) throws(VError) -> VGraph {
-        let dotSource = try DotExporter(forLayout: true).export(graph: graph)
+        let reversed = graph.edgesGivenReversed
+        let dotSource = try DotExporter(forLayout: true).export(graph: graph, reversed: reversed)
         logger.debug("[GraphvizLibLayoutEngine] === DOT Output ===")
         logger.debug(dotSource)
 
         let layoutData = try computeLayout(dot: dotSource, engine: graph.layoutEngineName)
 
-        let reversed = Set(graph.edgesGivenReversed.map { $0.description })
-        return try applyLayoutData(layoutData.turningRound(edges: reversed), to: graph, logger: logger)
+        let turned = layoutData.turningRound(edges: Set(reversed.map { $0.description }))
+        return try applyLayoutData(turned, to: graph, logger: logger)
     }
 
     // MARK: - Layout computation

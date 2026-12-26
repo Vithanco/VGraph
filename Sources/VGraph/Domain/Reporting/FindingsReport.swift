@@ -4,7 +4,7 @@ extension VGraph {
         let found = Notations.analyzeQuality(graph: self)
         let title: String = try get(attribute: Attributes.Group.label)
         // Every figure needs the loops of the whole diagram, so they are found once.
-        let drawn = figures ? try recordingLoops() : nil
+        let drawn = figures ? try recordingStructure() : nil
         let summary = "Errors: \(found.errors.count). Warnings: \(found.warnings.count)."
         let metrics = found.infos.map { Report.Entry([.plain($0.message)]) }
         let sections = [

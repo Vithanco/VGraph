@@ -35,11 +35,10 @@ extension Notations {
         ]
 
         // Color palette — Vithanco Diagram Style Guide §03
-        public static let topicFill = SemanticColor(id: "mindmap.topic.fill", lightHex: "#e6e9f8")
-        public static let topicBorder = SemanticColor(id: "mindmap.topic.border", lightHex: "#2a357f")
-        public static let topicText = SemanticColor(id: "mindmap.topic.text", lightHex: "#0e1546")
+        // The Topic has a dark hex of its own: the derived one is too dim behind its text.
+        public static let topicFill = SemanticColor(id: "mindmap.topic.fill", lightHex: "#2a357f", darkHex: "#8a97ec")
+        public static let topicText = SemanticColor(id: "mindmap.topic.text", lightHex: "#f7f8ff")
         public static let nodeFill = SemanticColor(id: "mindmap.node.fill", lightHex: "#efeff3")
-        public static let nodeBorder = SemanticColor(id: "mindmap.node.border", lightHex: "#8c8c9a")
         public static let nodeText = SemanticColor(id: "mindmap.node.text", lightHex: "#2a2a36")
 
         public struct NodeTypes: NotationNodeTypes {
@@ -52,7 +51,7 @@ extension Notations {
                     NodeTypeDefinition(
                         node,
                         description:
-                            "A branch of the Mind Map: any thought that makes sense to you. It is drawn as a box while other Nodes hang on it, and as plain text while none do."
+                            "Any thought that makes sense to you. Each Node on the Topic starts a branch with a colour of its own, which everything that hangs on it shares."
                     ),
                 ]
             }
@@ -75,13 +74,12 @@ extension Notations {
             public static let nodeToNode = EdgeType(id: "node_to_node", from: NodeTypes.node, to: NodeTypes.node)
         }
 
-        static let boxed = NodeStyleLayout.contentNode(fill: nodeFill, border: nodeBorder, textColor: nodeText)
+        static let nodeLook = NodeStyleLayout.filledBox(fill: nodeFill, textColor: nodeText)
 
         public static var values: [TypeValues] {
             [
-                .preset(
-                    NodeTypes.topic, .contentNode(fill: topicFill, border: topicBorder, textColor: topicText), fontsize: 18),
-                .preset(NodeTypes.node, boxed),
+                .preset(NodeTypes.topic, .filledBox(fill: topicFill, textColor: topicText), fontsize: 18),
+                .preset(NodeTypes.node, nodeLook),
                 .nodeType(NodeTypes.node, [Attributes.Node.totalInDegreeMin(1)]),
                 .edgeType(EdgeTypes.topicToNode, [Attributes.Edge.dir(.none)]),
                 .edgeType(EdgeTypes.nodeToNode, [Attributes.Edge.dir(.none)]),
@@ -89,7 +87,7 @@ extension Notations {
             ]
         }
 
-        public static var step: TransformStep? { unboxLeavesStep }
+        public static var step: TransformStep? { VGraph.recordBranchesStep }
 
         public static var qualityChecks: [QualityCheck] {
             [

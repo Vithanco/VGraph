@@ -269,8 +269,21 @@ const CM_TYPE   = { name: 'Concept',   icon: 'concept', fill: '#f9fcfb', border:
 const CLD_TYPE  = { name: 'Stock',     icon: 'variable', fill: '#f0f0ec', border: '#707068', text: '#303028' };
 
 const MM_TYPES = [
-  { name: 'Topic', fill: '#e6e9f8', border: '#2a357f', text: '#0e1546' },
-  { name: 'Node',  fill: '#efeff3', border: '#8c8c9a', text: '#2a2a36' },
+  { name: 'Topic', fill: '#2a357f', border: '#2a357f', text: '#f7f8ff' },
+  { name: 'Node',  fill: '#efeff3', border: '#efeff3', text: '#2a2a36' },
+];
+
+// What hangs on a Mind Map's Topic, one colour per branch in the order of the
+// document, then from the start again. `border` is the colour of the lines.
+const BRANCH_COLORS = [
+  { name: 'Branch 1', fill: '#e8f0ff', border: '#2858d0', text: '#0a2878' },
+  { name: 'Branch 2', fill: '#ebfdf2', border: '#209858', text: '#0a5028' },
+  { name: 'Branch 3', fill: '#f0ebff', border: '#7038d0', text: '#3a1878' },
+  { name: 'Branch 4', fill: '#fff4e5', border: '#c87820', text: '#6a3c08' },
+  { name: 'Branch 5', fill: '#fdeef1', border: '#c83040', text: '#7a0818' },
+  { name: 'Branch 6', fill: '#d8f8f8', border: '#0898b8', text: '#044858' },
+  { name: 'Branch 7', fill: '#fdf8de', border: '#9a8a18', text: '#504808' },
+  { name: 'Branch 8', fill: '#fdeaf8', border: '#b83898', text: '#680a50' },
 ];
 
 const BBS_TYPES = [
@@ -333,7 +346,7 @@ const WARNING    = { name: 'Warning',    icon: 'warning', fill: '#fff1f2', borde
 // ─── Collect all type colors + dark-mode override rules ─────────────────────
 
 const ALL_TYPES = [
-  ...CRT_TYPES, ...IBIS_TYPES, CM_TYPE, CLD_TYPE, ...MM_TYPES,
+  ...CRT_TYPES, ...IBIS_TYPES, CM_TYPE, CLD_TYPE, ...MM_TYPES, ...BRANCH_COLORS,
   ...BBS_TYPES, ...ADT_TYPES, ...DT_TYPES, ...IM_TYPES, ...EC_NEW_TYPES,
   ...GT_TYPES, ...PRT_TYPES, ...FRT_EXTRA, ANNOTATION, WARNING,
 ];
@@ -359,6 +372,7 @@ const CHROME_DARK = {
   '#808078': '#a8a49a',  // CLD loop indicator
   '#7c3aed': '#a78bfa',  // back link: where a tree's loop is drawn as closing
   '#b590f1': '#7a66b3',  // the other links on a tree's loop
+  '#2a357f': '#8a97ec',  // Mind Map topic: darkOf is too dim behind dark text
   '#a6cbc5': '#4d8078',  // concept border: darkOf would make it a fill and lose it
 };
 
@@ -1869,7 +1883,7 @@ function DarkPaletteAtlas() {
     ['Current Reality Tree (CRT)', CRT_TYPES],
     ['IBIS Argument Map',          IBIS_TYPES],
     ['Concept Map · Causal Loop',  [CM_TYPE, CLD_TYPE]],
-    ['Mind Map',                   MM_TYPES],
+    ['Mind Map',                   [...MM_TYPES, ...BRANCH_COLORS]],
     ['Benefit Breakdown (BBS)',    BBS_TYPES],
     ['Attack-Defence Tree (ADT)',  ADT_TYPES],
     ['Decision Tree',              DT_TYPES],
@@ -2139,19 +2153,31 @@ function App() {
 
         <div style={{fontSize:14,fontWeight:600,color:'var(--ink)',marginTop:40,marginBottom:16,paddingBottom:8,borderBottom:'1px solid var(--rule)'}}>Mind Map</div>
         <div style={{background:'var(--preview-bg)', borderRadius:10, padding:'24px 20px', marginBottom:16}}>
-          <svg width={460} height={48} style={{display:'block', overflow:'visible'}}>
-            <path d="M172 24H210M342 24H380" stroke="#b0a898" strokeWidth={1.5} fill="none"/>
-            <rect x={0.75} y={0.75} width={171} height={46} rx={9} fill={MM_TYPES[0].fill} stroke={MM_TYPES[0].border} strokeWidth={1.5}/>
-            <text x={86} y={30} textAnchor="middle" fontFamily="'DM Sans',sans-serif" fontSize={18} fill={MM_TYPES[0].text}>A week in Porto</text>
-            <PlainNode type={MM_TYPES[1]} content="Where to stay" x={210} y={5}/>
-            <text x={388} y={29} fontFamily="'DM Sans',sans-serif" fontSize={13} fill={MM_TYPES[1].text}>Ribeira</text>
+          <svg width={460} height={92} style={{display:'block', overflow:'visible'}}>
+            {[
+              { color: BRANCH_COLORS[0], y: 20, branch: 'Where to stay', leaf: 'Ribeira', leafWidth: 56 },
+              { color: BRANCH_COLORS[1], y: 72, branch: 'What to see', leaf: 'Livraria Lello', leafWidth: 92 },
+            ].map(({ color, y, branch, leaf, leafWidth }) => (
+              <g key={branch} fontFamily="'DM Sans',sans-serif" fontSize={13}>
+                <path d={`M152 46Q179 ${y} 206 ${y}`} stroke={color.border} strokeWidth={3} fill="none"/>
+                <rect x={206} y={y - 15} width={108} height={30} rx={9} fill={color.fill}/>
+                <text x={260} y={y + 4.5} textAnchor="middle" fill={color.text}>{branch}</text>
+                <path d={`M314 ${y}Q336 ${y + 14} 358 ${y + 14}H${358 + leafWidth}`} stroke={color.border} strokeWidth={1.5} fill="none"/>
+                <text x={358 + leafWidth / 2} y={y + 6} textAnchor="middle" fill={color.text}>{leaf}</text>
+              </g>
+            ))}
+            <rect x={0} y={27} width={152} height={38} rx={9} fill={MM_TYPES[0].fill}/>
+            <text x={76} y={52} textAnchor="middle" fontFamily="'DM Sans',sans-serif" fontSize={18} fill={MM_TYPES[0].text}>A week in Porto</text>
           </svg>
         </div>
         <div className="note" style={{marginBottom:32}}>
-          Two types and still no badge: the Topic is told by its size and by being in the middle, and a badge
-          on every thought would outweigh the thoughts. Topic text is 18px, Node text 13px. A Node with nothing
-          hanging on it is its text alone, in the Node's text colour, unless its author gave it a background
-          colour. Lines carry no arrowheads, since they only say what belongs to what.
+          Two types and still no badge: the Topic is told by its fill, its size and by being in the middle, and
+          a badge on every thought would outweigh the thoughts. Topic text is 18px, Node text 13px. Each Node on
+          the Topic starts a branch, which has one of the eight branch colours for its boxes, text and lines.
+          Lines are 3px at the Topic and 1.5px beyond, and carry no arrowheads, since they only say what belongs
+          to what. With the Topic in the middle of two sides, lines are curved and a Node further out is its text
+          on a 1.5px underline that its line runs into. In any other direction such a Node is a box while something
+          hangs on it, and its text alone while nothing does. A Node in no branch is grey.
         </div>
 
         <div style={{fontSize:14,fontWeight:600,color:'var(--ink)',marginTop:40,marginBottom:16,paddingBottom:8,borderBottom:'1px solid var(--rule)'}}>Benefit Breakdown Structure (BBS)</div>
@@ -2223,6 +2249,7 @@ function App() {
 
           <div className="palette-section-title">Mind Map</div>
           <PaletteRow types={MM_TYPES} />
+          <PaletteRow types={BRANCH_COLORS} />
 
           <div className="palette-section-title">Benefit Breakdown Structure (BBS)</div>
           <PaletteRow types={BBS_TYPES} />

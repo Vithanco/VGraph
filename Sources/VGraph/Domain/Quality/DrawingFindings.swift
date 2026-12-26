@@ -25,10 +25,7 @@ public enum DrawingFindings {
     /// More than a point each way, so that boxes that only touch are not reported.
     public static func overlappingNodes(in graph: VGraph) -> [MessageWithSeverity] {
         let boxes: [(node: Node, box: VRect)] = graph.nodes.compactMap { node in
-            guard let centre = try? graph.get(node: node, attribute: Attributes.Node.layoutedPos),
-                let size = try? graph.get(node: node, attribute: Attributes.Node.layoutedSize)
-            else { return nil }
-            return (node, VRect(center: centre, size: size))
+            graph.layoutedBox(of: node).map { (node, $0) }
         }
         var findings: [MessageWithSeverity] = []
         for (index, first) in boxes.enumerated() {

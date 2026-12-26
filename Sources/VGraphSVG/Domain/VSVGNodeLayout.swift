@@ -166,6 +166,11 @@ public enum VSVGNodeLayout {
                 + "Q \(x) \(y+h) \(x) \(y+h-r) L \(x) \(y+r) Q \(x) \(y) \(x+r) \(y) Z"
             return VSVGBuilder.path(d: path, style: VShapeStyle(fill: color))
 
+        case .underline(let width, let colorSem):
+            return VSVGBuilder.rect(
+                x: bounds.origin.x, y: bounds.maxY - width, width: bounds.size.width, height: width,
+                rx: 0, style: VShapeStyle(fill: resolved(colorSem, darkMode: darkMode)))
+
         case .typeLabel(let text, let labelFont, let colorSem):
             let color = resolved(colorSem, darkMode: darkMode)
             let x = bounds.origin.x

@@ -338,6 +338,7 @@ extension Attributes {
             Node.alignGroup.asDefinition,
             Node.foldedNodeCount.asDefinition,
             Node.standsForGroup.asDefinition,
+            Node.branchNumber.asDefinition,
             Node.nodeStyle.asDefinition,
             Node.iconInfo.asDefinition,
             Node.backgroundColor.asDefinition,

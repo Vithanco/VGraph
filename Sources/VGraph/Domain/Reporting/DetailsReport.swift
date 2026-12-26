@@ -3,7 +3,7 @@ extension VGraph {
     func detailsReport(of types: [NodeType], reach: Selector.Reach, figures: Bool) throws(VError) -> Report {
         let title: String = try get(attribute: Attributes.Group.label)
         // Every figure needs the loops of the whole diagram, so they are found once.
-        let drawn = figures ? try recordingLoops() : nil
+        let drawn = figures ? try recordingStructure() : nil
         let sections = try types.filter { !boundElements(of: $0).isEmpty }.map { (type) throws(VError) in
             Report.Block.section(
                 type.id,

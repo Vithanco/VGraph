@@ -26,10 +26,8 @@ extension DisplayPipeline {
 }
 
 private func outline(of node: Node, in graph: VGraph) -> [VRect] {
-    guard let centre = try? graph.get(node: node, attribute: Attributes.Node.layoutedPos),
-        let size = try? graph.get(node: node, attribute: Attributes.Node.layoutedSize)
-    else { return [] }
+    guard let box = graph.layoutedBox(of: node) else { return [] }
     let style = (try? graph.get(node: node, attribute: Attributes.Node.style)) ?? NodeStyleLayout.bareText
     let textSize = try? graph.get(node: node, attribute: Attributes.Node.nodeTextSize)
-    return style.outline(in: VRect(center: centre, size: size), textSize: textSize)
+    return style.outline(in: box, textSize: textSize)
 }

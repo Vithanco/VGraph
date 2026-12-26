@@ -133,8 +133,11 @@ extension SemanticColor {
     /// or it loses that dark the first time it passes through a string.
     static let chrome: [SemanticColor] = [
         edge, edgeBold, ink2, groupFill, groupBorder, groupText, loopMarker, backLink, loopTint, ghostPillFill, ghostPillText,
-        Notations.ConceptMap.conceptBorder,
+        Notations.ConceptMap.conceptBorder, Notations.MindMap.topicFill,
     ]
+
+    /// What the engine itself paints edges with, which a dark drawing turns dark.
+    public static let edgePaints: [SemanticColor] = [backLink, loopTint] + BranchColors.palette.map { $0.line }
 }
 
 // MARK: - Serialisation

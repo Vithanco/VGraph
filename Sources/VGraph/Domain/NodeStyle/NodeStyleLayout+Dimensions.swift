@@ -63,7 +63,7 @@ extension NodeStyleLayout {
                 height: max(baseSize.height, overlaySize.height)
             )
 
-        case .accentBar:
+        case .accentBar, .underline:
             // Decorative overlay — contributes no layout size
             return .zero
 

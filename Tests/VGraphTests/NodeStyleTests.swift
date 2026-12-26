@@ -23,6 +23,7 @@ struct NodeStyleTests {
         .sized(multiplier: 1.5, .nodeText(color: ink)),
         .horizontal([.nodeText(color: ink), .icon(star)], spacing: 3),
         .accentBar(width: 4, color: ink),
+        .underline(width: 1.5, color: ink),
         .typeLabel(text: "Container", font: font, color: ink),
         .typeBadge(icon: "variable", typeLabel: "Stock", color: ink),
         .dashedFrame(cornerRadius: 6, borderWidth: 1, borderColor: ink, dashPattern: [5, 3]),

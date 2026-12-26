@@ -186,6 +186,10 @@ struct VSVGNodeLayoutTests {
         try expectSnapshot(.accentBar(width: 4, color: .literal(.blue)))
     }
 
+    @Test func underline() throws {
+        try expectSnapshot(.underline(width: 1.5, color: .literal(.blue)))
+    }
+
     @Test func typeLabel() throws {
         try expectSnapshot(.typeLabel(text: "concept", font: VFont(size: 9), color: .literal(.black)))
     }
@@ -222,6 +226,7 @@ struct VSVGNodeLayoutTests {
         try expectThemeReachesTheLeaf(.frame(cornerRadius: 4, borderWidth: 2, borderColor: themed))
         try expectThemeReachesTheLeaf(.nodeText(color: themed))
         try expectThemeReachesTheLeaf(.accentBar(width: 4, color: themed))
+        try expectThemeReachesTheLeaf(.underline(width: 1.5, color: themed))
         try expectThemeReachesTheLeaf(.typeBadge(icon: "concept", typeLabel: "concept", color: themed))
     }
 

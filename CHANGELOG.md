@@ -18,8 +18,9 @@ What changes for people who draw with VGraph or build on it. Versions up to
 - In a CRT, a loop that keeps itself going without any root cause can be the core problem, as a whole. The quality report says how many undesirable effects it accounts for and which causes only feed it, and for any other loop which root cause stops it. A cause no longer counts what it reaches only through such a loop, so the core problem candidates of an existing tree can change. Hovering a loop's marker says which kind it is.
 - In the editor, right-clicking a link on a loop in one of these trees offers **Make this the back link**, which decides where the loop is drawn as closing, and **Let Vithanco choose the back link** to undo that choice. In VGL it is `backLink: true` on the edge. Versions before this one cannot open such a file.
 - An edge whose `dir` is not `forward`, `back`, `both` or `none`, such as `dir: Back`, is reported and drawn with its usual arrowhead, instead of losing it without a word. For Swift: `Attributes.Edge.dir` holds an `Attributes.Edge.Direction`.
-- New notation `MindMap`: a `Topic` in the middle and a tree of `Node`s around it, drawn as boxes while something hangs on them and as plain text while nothing does.
+- New notation `MindMap`: a `Topic` in the middle and a tree of `Node`s around it. Each branch has a colour of its own, and further out a thought is just its text on the line that leads to it.
 - Two new layout directions put the root of a tree in the middle, in any notation: `layoutDirection: bothSides` draws half of its branches to the left, `radial` spreads them all around. The editor offers both under **Layout direction…**. Versions before this one cannot open a file that uses them.
+- With `layoutDirection: bothSides`, lines without arrowheads or labels are drawn as even curves, unless the diagram sets `splines`.
 
 ## 1.4.1
 

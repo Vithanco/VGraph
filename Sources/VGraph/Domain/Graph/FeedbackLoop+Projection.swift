@@ -13,7 +13,7 @@ extension FeedbackLoop {
     /// Runs as a notation step, so before folding, and only for notations that mark
     /// loops: enumerating cycles is not free.
     public static var recordStep: TransformStep {
-        TransformStep(.recordLoops) { (graph: VGraph) throws(VError) in
+        TransformStep(.recordLoops, recordsStructure: true) { (graph: VGraph) throws(VError) in
             if graph.completedSteps.contains(.recordLoops) { return graph }
             let loops = FeedbackLoop.fromLoops(graph.loopMarkers.selecting(from: graph.findLoops()), in: graph)
             return try graph.setting(graphAttribute: Attributes.Group.recordedLoops(encode(loops)))

@@ -10,10 +10,17 @@ public struct TransformStep {
 
     public let id: Id
     public let prerequisites: [Id]
+    /// Whether it writes down what it finds in the model, which has to happen before a view hides anything.
+    let recordsStructure: Bool
     private let body: GraphTransform
 
     public init(_ id: Id, requires prerequisites: [Id] = [], _ body: @escaping GraphTransform) {
+        self.init(id, requires: prerequisites, recordsStructure: false, body)
+    }
+
+    init(_ id: Id, requires prerequisites: [Id] = [], recordsStructure: Bool, _ body: @escaping GraphTransform) {
         self.id = id
+        self.recordsStructure = recordsStructure
         self.prerequisites = prerequisites
         self.body = body
     }

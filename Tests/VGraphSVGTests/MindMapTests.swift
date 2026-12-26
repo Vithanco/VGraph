@@ -24,11 +24,19 @@ struct MindMapTests {
         try VGraphTestApp().layoutGraph(source).get(node: Node(rawValue: id), attribute: Attributes.Node.style)
     }
 
-    private func hasFrame(_ id: String, in source: String) throws -> Bool {
+    private enum Shape { case box, underlined, textAlone }
+
+    private func shape(_ id: String, in source: String) throws -> Shape {
+        let look = try look(id, in: source)
+        if look.backgroundFill != nil { return .box }
+        return look.underlineWidth != nil ? .underlined : .textAlone
+    }
+
+    private func textColor(_ id: String, in source: String) throws -> VColor? {
         try look(id, in: source).walk { layout in
-            guard case .frame = layout else { return nil }
-            return true
-        } ?? false
+            guard case .nodeText(let color) = layout else { return nil }
+            return color.resolve(darkMode: false)
+        }
     }
 
     private func findings(_ source: String) throws -> [String] {
@@ -37,33 +45,42 @@ struct MindMapTests {
 
     // MARK: - Looks
 
-    @Test func aNodeIsBoxedOnlyWhileSomethingHangsOnIt() throws {
-        #expect(try hasFrame("trip", in: map()))
-        #expect(try hasFrame("stay", in: map()))
-        #expect(try !hasFrame("ribeira", in: map()))
-        #expect(try hasFrame("ribeira", in: map("node view: Node \"With a view\"; edge ribeira -> view;")))
+    private let deeper = "node view: Node \"With a view\"; edge ribeira -> view;"
+
+    @Test func onTwoSidesOnlyTheTopicAndItsBranchesAreBoxed() throws {
+        #expect(try shape("trip", in: map()) == .box)
+        #expect(try shape("stay", in: map()) == .box)
+        #expect(try shape("ribeira", in: map()) == .underlined)
+        #expect(try shape("ribeira", in: map(deeper)) == .underlined)
     }
 
-    @Test func aLeafKeepsTheTextColourItsAuthorGave() throws {
-        let color: SemanticColor? = try look("ribeira", in: map(leaf: " [fontColor: \"#aa0000\"]")).walk { layout in
-            guard case .nodeText(let color) = layout else { return nil }
-            return color
+    @Test func inAnyOtherDirectionANodeIsABoxWhileSomethingHangsOnIt() throws {
+        for direction in ["radial", "topToBottom"] {
+            let setting = "layoutDirection: \(direction); "
+            #expect(try shape("stay", in: map(setting)) == .box)
+            #expect(try shape("ribeira", in: map(setting)) == .textAlone)
+            #expect(try shape("ribeira", in: map(setting + deeper)) == .box)
         }
-        #expect(color?.resolve(darkMode: false) == VColor(hexString: "#aa0000"))
-        #expect(try !hasFrame("ribeira", in: map(leaf: " [fontColor: \"#aa0000\"]")))
     }
 
-    @Test func aLeafWithABackgroundColourKeepsABoxToShowItOn() throws {
-        #expect(try hasFrame("ribeira", in: map(leaf: " [backgroundColor: \"#ffee00\"]")))
+    @Test func aNodeKeepsTheTextColourItsAuthorGave() throws {
+        let source = map(leaf: " [fontColor: \"#aa0000\"]")
+        #expect(try textColor("ribeira", in: source) == VColor(hexString: "#aa0000"))
+        #expect(try shape("ribeira", in: source) == .underlined)
     }
 
-    @Test func aNotationThatRestylesNodeDecidesHowLeavesLook() throws {
+    @Test func aBackgroundColourGetsABoxToShowItOn() throws {
+        let source = map(leaf: " [backgroundColor: \"#ffee00\"]")
+        #expect(try look("ribeira", in: source).backgroundFill?.resolve(darkMode: false) == VColor(hexString: "#ffee00"))
+    }
+
+    @Test func aNotationThatRestylesNodeDecidesHowNodesLook() throws {
         let restyled = """
             vnotation Notes extends MindMap {
                 node type: Node [nodeStyle: simpleRoundedText, backgroundColor: "#ffee00"]
             }
             """
-        #expect(try hasFrame("ribeira", in: map(header: restyled + "\nvgraph t: Notes \"T\"")))
+        #expect(try shape("ribeira", in: map(header: restyled + "\nvgraph t: Notes \"T\"")) == .box)
     }
 
     @Test func linesHaveNoArrowheads() throws {
@@ -77,7 +94,7 @@ struct MindMapTests {
     @Test func itIsLaidOutToBothSidesUnlessTheAuthorPicksAnother() throws {
         let app = VGraphTestApp()
         #expect(try app.parseGraph(map()).get(attribute: Attributes.Group.layoutDirection) == .bothSides)
-        #expect(try app.parseGraph(map("layoutDirection: radial;")).layoutEngineName == "neato")
+        #expect(try app.parseGraph(map("layoutDirection: radial;")).get(attribute: Attributes.Group.layoutDirection) == .radial)
     }
 
     // MARK: - Rules

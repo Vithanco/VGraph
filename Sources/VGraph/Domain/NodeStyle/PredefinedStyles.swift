@@ -241,6 +241,19 @@ extension NodeStyleLayout {
         .background(.clear(shape: .box), .padded(NodeStyleConstants.roundedBoxInsets, .nodeText(color: color)))
     }
 
+    public static func underlinedText(color: SemanticColor, line: SemanticColor, width: Double) -> NodeStyleLayout {
+        .background(
+            .clear(shape: .box),
+            .overlay(
+                base: .underline(width: width, color: line),
+                overlay: .padded(NodeStyleConstants.underlinedTextInsets, .nodeText(color: color))))
+    }
+
+    /// A rounded box told apart by its fill alone.
+    public static func filledBox(fill: SemanticColor, textColor: SemanticColor) -> NodeStyleLayout {
+        .background(.appearance(shape: .box, color: fill), .padded(NodeStyleConstants.filledBoxInsets, .nodeText(color: textColor)))
+    }
+
     /// C4 element card: a solid rounded box with a `«stereotype»` line above the element
     /// name. In-scope elements pass a saturated fill; external elements pass a grey fill.
     /// Also used as the folded face of a C4 group (fold-as-zoom).

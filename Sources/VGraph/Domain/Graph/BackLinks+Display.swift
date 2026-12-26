@@ -91,7 +91,7 @@ extension VGraph {
     static func recordBackLinksStep(
         leadingTo effects: [NodeType], describing: ((VGraph) -> [String])? = nil
     ) -> TransformStep {
-        TransformStep(.recordBackLinks) { (graph: VGraph) throws(VError) in
+        TransformStep(.recordBackLinks, recordsStructure: true) { (graph: VGraph) throws(VError) in
             if graph.completedSteps.contains(.recordBackLinks) { return graph }
             let links = LoopLinks(of: graph)
             guard links.haveLoop else { return graph }

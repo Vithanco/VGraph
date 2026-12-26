@@ -102,7 +102,7 @@ struct NodeColorOverrideTests {
         switch layout {
         case .empty, .icon: return []
         case .categoryHeader(_, _, let bg, let text): return [bg, text]
-        case .frame(_, _, let c), .circleBorder(_, let c), .accentBar(_, let c): return [c]
+        case .frame(_, _, let c), .circleBorder(_, let c), .accentBar(_, let c), .underline(_, let c): return [c]
         case .nodeText(let c), .italicNodeText(let c), .typeLabel(_, _, let c),
             .typeBadge(_, _, let c), .subtitleText(_, let c), .circleContent(_, _, let c):
             return [c]

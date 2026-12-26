@@ -13,6 +13,8 @@ public indirect enum NodeStyleLayout: VProtocol, AttributeType {
     case overlay(base: NodeStyleLayout, overlay: NodeStyleLayout)
     /// A 4px left accent bar — overlaid on top of the background, full height of its bounds.
     case accentBar(width: Double, color: SemanticColor)
+    /// A line along the bottom of the text, for a node that an edge runs into like a pen stroke.
+    case underline(width: Double, color: SemanticColor)
     /// A small left-aligned type label row, uppercase — used in the accent strip design.
     case typeLabel(text: String, font: VFont, color: SemanticColor)
     /// A node type badge: an icon on a coloured circle, then the type name. The icon is a name,
@@ -46,13 +48,20 @@ public indirect enum NodeStyleLayout: VProtocol, AttributeType {
         } ?? false
     }
 
+    var underlineWidth: Double? {
+        walk { layout in
+            guard case .underline(let width, _) = layout else { return nil }
+            return width
+        }
+    }
+
     // MARK: - Generic Walker
 
     /// The layouts directly inside this one, in drawing order.
     private var children: [NodeStyleLayout] {
         switch self {
         case .categoryHeader, .frame, .circleBorder, .icon, .nodeText, .empty,
-            .accentBar, .typeLabel, .typeBadge, .dashedFrame, .italicNodeText,
+            .accentBar, .underline, .typeLabel, .typeBadge, .dashedFrame, .italicNodeText,
             .subtitleText, .pillBadge, .stackedShadow, .circleContent:
             return []
         case .padded(_, let inner), .background(_, let inner), .sized(_, let inner):
@@ -137,6 +146,8 @@ public indirect enum NodeStyleLayout: VProtocol, AttributeType {
             return "o{\(base.asString)|\(overlay.asString)}"
         case .accentBar(let width, let color):
             return "abar{\(width)|\(color.asString)}"
+        case .underline(let width, let color):
+            return "uline{\(width)|\(color.asString)}"
         case .typeLabel(let text, let font, let color):
             return "tlbl{\(text)|\(font.asString)|\(color.asString)}"
         case .typeBadge(let icon, let typeLabel, let color):
@@ -182,6 +193,7 @@ public indirect enum NodeStyleLayout: VProtocol, AttributeType {
             if consume("h{") { return try parseHorizontal() }
             if consume("o{") { return try parseOverlay() }
             if consume("abar{") { return try parseAccentBar() }
+            if consume("uline{") { return try parseUnderline() }
             if consume("tlbl{") { return try parseTypeLabel() }
             if consume("tbdg{") { return try parseTypeBadge() }
             if consume("dfr{") { return try parseDashedFrame() }
@@ -272,6 +284,11 @@ public indirect enum NodeStyleLayout: VProtocol, AttributeType {
         mutating func parseAccentBar() throws(VError) -> NodeStyleLayout {
             let field = try fields(2)
             return .accentBar(width: try number(field[0]), color: try SemanticColor.fromString(field[1]))
+        }
+
+        mutating func parseUnderline() throws(VError) -> NodeStyleLayout {
+            let field = try fields(2)
+            return .underline(width: try number(field[0]), color: try SemanticColor.fromString(field[1]))
         }
 
         mutating func parseTypeLabel() throws(VError) -> NodeStyleLayout {

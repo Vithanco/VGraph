@@ -56,8 +56,8 @@ extension NodeStyleLayout {
                 return layout.parts(in: VRect(x: x, y: bounds.y, width: width, height: bounds.height), textSize: textSize)
             }
 
-        case .categoryHeader, .frame, .circleBorder, .icon, .nodeText, .empty, .accentBar, .typeLabel, .typeBadge,
-            .dashedFrame, .italicNodeText, .subtitleText, .pillBadge, .stackedShadow, .circleContent:
+        case .categoryHeader, .frame, .circleBorder, .icon, .nodeText, .empty, .accentBar, .underline, .typeLabel,
+            .typeBadge, .dashedFrame, .italicNodeText, .subtitleText, .pillBadge, .stackedShadow, .circleContent:
             return [PlacedNodePart(part: .drawing(self), bounds: bounds)]
         }
     }

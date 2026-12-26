@@ -31,12 +31,12 @@ enum SVGThemeColor {
     /// (#b0a898 light / #6e6a60 dark) so default edges read correctly in both
     /// themes. Any explicit (non-black) color the model chose is honored unchanged.
     static func edge(_ hex: String, darkMode: Bool) -> VColor {
-        guard let raw = try? VColor.fromString(hex), raw.hexString.lowercased() != "#000000" else {
-            return SemanticColor.edge.resolve(darkMode: darkMode)
-        }
-        let loopTokens = [SemanticColor.backLink, SemanticColor.loopTint]
-        return loopTokens.reduce(raw) { group($0, semantic: $1, darkMode: darkMode) }
+        guard let raw = try? VColor.fromString(hex) else { return SemanticColor.edge.resolve(darkMode: darkMode) }
+        return edgeTokens[raw.hexString.lowercased()]?.resolve(darkMode: darkMode) ?? raw
     }
+
+    private static let edgeTokens: [String: SemanticColor] = SemanticColor.edgePaints
+        .reduce(into: ["#000000": SemanticColor.edge]) { $0[$1.lightHex.lowercased()] = $1 }
 
     /// `IconInfo` stores one concrete colour, so — as with groups — an icon in the
     /// junctor's light hex is the junctor token and flips with the theme.

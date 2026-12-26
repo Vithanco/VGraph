@@ -115,10 +115,9 @@ extension VGraph {
         }
     }
 
-    /// What a notation finds out about its loops, which hiding and folding would lose.
-    func recordingLoops() throws(VError) -> VGraph {
-        guard let step = Notations.compiledEntry(of: self)?.step, [.recordLoops, .recordBackLinks].contains(step.id)
-        else { return self }
+    /// What a notation finds out about its loops or branches, which hiding and folding would lose.
+    func recordingStructure() throws(VError) -> VGraph {
+        guard let step = Notations.compiledEntry(of: self)?.step, step.recordsStructure else { return self }
         return try step(self)
     }
 
@@ -130,8 +129,8 @@ extension VGraph {
         guard let name else { return VGraph(base: self, readLayer: .model) }
         let shown = try subset(of: name)
         let unrecorded = VGraph(base: self, readLayer: try viewLayer(name))
-        // Recorded before hiding: a loop with a hidden stretch keeps its marker on the edges that survive.
-        let view = try unrecorded.recordingLoops()
+        // Recorded before hiding: a loop with a hidden stretch keeps its marker on the edges that survive, and a branch its colour.
+        let view = try unrecorded.recordingStructure()
         let kept = try view.keeping(shown)
         guard view.drawsDerivedEdges else { return kept }
         return try kept.addingDerivedEdges(of: self, visible: shown.nodes)
