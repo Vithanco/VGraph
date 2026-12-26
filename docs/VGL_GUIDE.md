@@ -163,6 +163,9 @@ header and in a `vnotation`.
 Two directions put the root in the middle, which suits trees: `bothSides` draws
 half of its branches to the left, `radial` spreads them all around. The root is
 the node nothing leads into, the one with the largest tree if there are several.
+With `bothSides`, lines without arrowheads or labels are drawn as even curves;
+`radial` curves every line. Setting `splines`, as in `splines: "line";` for
+straight ones, turns either off.
 
 **Given twice.** Keys are read in any case, and a saved file spells them as this
 guide does. An attribute given twice to one element — in one statement, or again
