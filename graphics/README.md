@@ -8,6 +8,7 @@ rights are reserved.
 |---|---|
 | `Logo.svg`, `Logo.png` | The logo with the name |
 | `Logo squared.png`, `Logo squared 128px.png` | Square crops for avatars and listings |
+| `Logo squared white.png` | The same on white, for listings that may show it on a dark page |
 | `VLogoOnly.svg` | The V mark alone |
 | `VLogoText.svg` | The name alone |
 
