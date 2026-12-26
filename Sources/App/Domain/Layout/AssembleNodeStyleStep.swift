@@ -30,8 +30,6 @@ extension DisplayPipeline {
             for node in graph.nodes {
                 let own = graph.ownAttributes(node: node)
                 guard own[Attributes.Node.backgroundColor.id] != nil || own[Attributes.Node.fontColor.id] != nil,
-                    // A look an earlier step gave this node alone already has its colours.
-                    own[Attributes.Node.style.id] == nil,
                     let layout = graph.effectiveNodeLayout(for: node)
                 else { continue }
                 result = try result.setting(node: node, attribute: Attributes.Node.style(layout))

@@ -54,6 +54,35 @@ struct ArithmeticIconRenderTests {
         #expect(svg.contains(">= 3</text>"))
     }
 
+    private func wrongSum(_ look: String) throws -> String {
+        try render(
+            """
+            node one: Number "1"; node two: Number "2"; node op: Plus; node eq: Equals "4" [\(look)];
+            edge one -> op: plus_first_operand;
+            edge two -> op: plus_second_operand;
+            edge op -> eq: plus_result;
+            """)
+    }
+
+    @Test("Given an equals node with a fill of its own, when rendered, then it has that fill and still shows the verdict")
+    func aColouredEqualsKeepsItsVerdict() throws {
+        let svg = try wrongSum("backgroundColor: \"#ffee00\"")
+
+        #expect(svg.contains("fill=\"#ffee00\""))
+        #expect(!svg.contains(Notations.Arithmetic.equalsIncorrectFill.lightHex))
+        #expect(svg.contains(Notations.Arithmetic.equalsIncorrectBorder.lightHex))
+        #expect(svg.contains(path(of: "not-equal")))
+    }
+
+    @Test("Given an equals node with only a text colour of its own, when rendered, then it keeps the verdict's fill")
+    func anEqualsWithItsOwnTextColourKeepsItsFill() throws {
+        let svg = try wrongSum("fontColor: \"#123456\"")
+
+        #expect(svg.contains("fill=\"#123456\""))
+        #expect(svg.contains(Notations.Arithmetic.equalsIncorrectFill.lightHex))
+        #expect(svg.contains(Notations.Arithmetic.equalsIncorrectBorder.lightHex))
+    }
+
     @Test("Given an equals node whose sides differ, when rendered, then it draws the not-equal icon and no numbers")
     func anIncorrectEqualsDrawsOnlyTheNotEqualIcon() throws {
         let svg = try render(

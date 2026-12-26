@@ -58,6 +58,9 @@ extension VGraph {
         }
     }
 
+    /// The author's colours go onto the look an earlier step gave this node alone, if
+    /// one did: an Equals says with it whether the sum is right.
+    ///
     /// Reads *own* attributes: `get(node:)` inherits the type's value, which would
     /// report every node as overridden.
     public func effectiveNodeLayout(for node: Node) -> NodeStyleLayout? {
@@ -69,6 +72,13 @@ extension VGraph {
         let fontColor: VColor? = own[Attributes.Node.fontColor.id].flatMap { try? VColor.fromString($0) }
         guard background != nil || fontColor != nil else {
             return effectiveNodeLayout(for: nodeType)
+        }
+        // Only a preset look may be recoloured: the others are rebuilt from their type.
+        if (try? get(nodeType: nodeType, attribute: Attributes.Node.nodeStyle)) == .presetLayout,
+            let given = own[Attributes.Node.style.id].flatMap({ try? NodeStyleLayout.fromString($0) })
+        {
+            guard let fill = background.map({ .literal($0) }) ?? given.backgroundFill else { return given }
+            return given.recolored(to: fill, fontColor: fontColor.map { .literal($0) })
         }
         return effectiveNodeLayout(for: nodeType, background: background, fontColor: fontColor)
     }
