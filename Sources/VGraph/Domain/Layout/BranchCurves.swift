@@ -26,16 +26,15 @@ extension VGraph {
         let columns = LayoutColumns(of: self)
         let linedUp = columns.linedUp(Set(movable), towards: centre)
 
-        let placed = try movable.folding(self) { (result, node) throws(VError) in
-            guard let box = linedUp.boxes[node], box != columns.boxes[node] else { return result }
-            return try result.setting(
-                node: node, attribute: Attributes.Node.layoutedPos(VPoint(x: box.midX, y: box.midY)))
+        let places = movable.compactMap { node -> (key: ItemKey, attribute: Attribute)? in
+            guard let box = linedUp.boxes[node], box != columns.boxes[node] else { return nil }
+            return (ItemKey(node), Attributes.Node.layoutedPos(VPoint(x: box.midX, y: box.midY)))
         }
-        return try curved.folding(placed) { (result, line) throws(VError) in
-            guard let path = linedUp.path(from: line.edge.from, to: line.edge.to) else { return result }
-            return try result.setting(
-                edge: line.edge.id, attribute: Attributes.Edge.layoutData(line.layout.following(path)))
+        let paths = curved.compactMap { line -> (key: ItemKey, attribute: Attribute)? in
+            guard let path = linedUp.path(from: line.edge.from, to: line.edge.to) else { return nil }
+            return (ItemKey(line.edge.id), Attributes.Edge.layoutData(line.layout.following(path)))
         }
+        return try writing(places + paths)
     }
 
     /// Where layout put `node`; `nil` before it has.

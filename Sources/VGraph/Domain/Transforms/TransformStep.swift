@@ -11,6 +11,7 @@ public struct TransformStep {
     public let id: Id
     public let prerequisites: [Id]
     /// Whether it writes down what it finds in the model, which has to happen before a view hides anything.
+    /// Such a step runs only once: a second time, it would find what the view has left.
     let recordsStructure: Bool
     private let body: GraphTransform
 
@@ -27,6 +28,7 @@ public struct TransformStep {
 
     public func callAsFunction(_ graph: VGraph) throws(VError) -> VGraph {
         try graph.checkPrerequisites(of: self)
+        if recordsStructure, graph.completedSteps.contains(id) { return graph }
         return try body(graph).recordingCompletion(of: id)
     }
 }

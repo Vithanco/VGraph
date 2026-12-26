@@ -55,7 +55,7 @@ struct CausalTree {
         let givens = Set(graph.nodes(ofType: Notations.CurrentRealityTree.NodeTypes.given))
         self.topology = topology
         self.nodes = nodes
-        self.position = Dictionary(zip(nodes, nodes.indices), uniquingKeysWith: { first, _ in first })
+        self.position = nodes.firstPositions
         self.junctors = junctors
         self.ands = junctors.filter { (try? graph.nodeType(for: $0))?.isAnd == true }
         self.rootCauses = nodes.filter {

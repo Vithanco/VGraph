@@ -25,14 +25,14 @@ struct LoopMarkerDrawing {
         let cx = center.x
         let cy = center.y
 
-        let sx = cx + (clockwise ? 1 : -1) * r * 0.8660254037844387
+        let turn = clockwise ? 1.0 : -1.0
+        let sx = cx + turn * r * 0.8660254037844387
         let sy = cy + r * 0.5
-        let ex = cx
         let ey = cy - r
 
         // Tangent at top: CW → (1,0) so rotate −90°; CCW → (−1,0) so rotate +90°.
-        let arrowRotDeg = clockwise ? -90.0 : 90.0
-        let arrowTx = clockwise ? ex + ah : ex - ah
+        let arrowRotDeg = turn * -90
+        let arrowTx = cx + turn * ah
 
         // The whole circle and not just the thin arc is hoverable: the arc itself
         // is `fill="none"` and would ignore the centre.
@@ -46,7 +46,7 @@ struct LoopMarkerDrawing {
         let arc: VSVGNode = .element(
             .path,
             [
-                VSVGAttribute("d", "M \(sx),\(sy) A \(r),\(r) 0 1,\(clockwise ? 1 : 0) \(ex),\(ey)"),
+                VSVGAttribute("d", "M \(sx),\(sy) A \(r),\(r) 0 1,\(clockwise ? 1 : 0) \(cx),\(ey)"),
                 VSVGAttribute("fill", "none"), VSVGAttribute("stroke", stroke),
                 VSVGAttribute("stroke-width", "\(sw)"), VSVGAttribute("stroke-linecap", "round"),
             ])

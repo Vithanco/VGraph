@@ -394,9 +394,8 @@ public enum NotationRegistry {
 
     public static var validNames: String { entries.map { $0.id }.joined(separator: ", ") }
 
-    public static var reviewableNames: String {
-        listed(entries.filter { $0.entry.sentenceForm != nil }.map { $0.id }, joinedBy: "or")
-    }
+    public static let reviewableNames = listed(
+        entries.filter { $0.entry.sentenceForm != nil }.map { $0.id }, joinedBy: "or")
 
     public static func entry(for name: String) -> NotationEntry? {
         entries.first(where: { $0.id == name })?.entry

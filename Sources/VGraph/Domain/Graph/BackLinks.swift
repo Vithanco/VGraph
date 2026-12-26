@@ -9,14 +9,14 @@ struct LoopLinks {
 
     init(of graph: VGraph) {
         let nodes = graph.nodes
-        let position = Dictionary(zip(nodes, nodes.indices), uniquingKeysWith: { first, _ in first })
+        let position = nodes.firstPositions
         let links = graph.inDeclarationOrder(graph.edges).compactMap { edge -> Link? in
             guard let from = position[edge.from], let to = position[edge.to] else { return nil }
             return Link(from: from, to: to)
         }.uniqued()
         self.network = Network(nodeCount: nodes.count, links: links)
         self.position = position
-        self.linkOfPair = Dictionary(zip(links, links.indices), uniquingKeysWith: { first, _ in first })
+        self.linkOfPair = links.firstPositions
     }
 
     var haveLoop: Bool { network.anyLoop(without: [], inside: Array(0..<network.nodeCount)) != nil }

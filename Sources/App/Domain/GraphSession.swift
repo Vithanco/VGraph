@@ -412,7 +412,7 @@ public final class GraphSession<
     /// Every type a [[Notation break]] may reach for. Unknown types are excluded:
     /// they exist only as the *result* of a break and are never offered as one.
     public func nodeTypes() -> [NodeType] {
-        origin.nodeTypes.filter { !$0.id.hasPrefix(NodeType.unknownPrefix) }
+        origin.nodeTypes.filter { !$0.isUnknown }
     }
 
     public func nodeTypes(placeableIn groupId: String) -> [NodeType] {

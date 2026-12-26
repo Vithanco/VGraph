@@ -44,7 +44,7 @@ private struct LogicalReading {
     init(_ graph: VGraph) {
         self.graph = graph
         // A derived edge is drawing, not the model.
-        edges = graph.inDeclarationOrder(graph.edges.filter { (try? graph.edgeType(for: $0))?.isDerived != true })
+        edges = graph.inDeclarationOrder(graph.edges.filter { !graph.isDerived($0.id) })
         edgesByResult = Dictionary(grouping: edges) { $0.to }
     }
 

@@ -1,3 +1,5 @@
+import VGraph
+
 /// `.plain` means "emit as plain text, no span".
 public enum VGLTokenRole: Sendable, Equatable {
     case keyword
@@ -75,11 +77,9 @@ func baseRole(for type: TokenType) -> VGLTokenRole {
 }
 
 /// Read as keywords but lexed as plain identifiers, so not caught by `baseRole`.
-let vglSoftKeywords: Set<String> = [
-    "extends", "type", "from", "to", "layout", "layoutDirection",
-    "topToBottom", "leftToRight", "bottomToTop", "rightToLeft", "bothSides", "radial",
-    "qualityCheck", "transform",
-]
+let vglSoftKeywords = Set([
+    "extends", "type", "from", "to", "layout", "layoutDirection", "qualityCheck", "transform",
+]).union(LayoutDirection.allCases.map { $0.value })
 
 func classifyLexical(tokens: [Token], notationNames: Set<String>) -> [VGLSemanticToken] {
     var out: [VGLSemanticToken] = []

@@ -17,3 +17,9 @@ extension Sequence where Element: Hashable {
         return filter { seen.insert($0).inserted }
     }
 }
+
+extension Array where Element: Hashable {
+    var firstPositions: [Element: Int] {
+        Dictionary(zip(self, indices), uniquingKeysWith: { first, _ in first })
+    }
+}

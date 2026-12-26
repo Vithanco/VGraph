@@ -60,6 +60,6 @@ extension VGraph {
     }
 
     private var namesOfNodeTypes: [String] {
-        nodeTypes.map { $0.id }.filter { !$0.hasPrefix(NodeType.unknownPrefix) }
+        nodeTypes.filter { !$0.isUnknown }.map { $0.id }
     }
 }

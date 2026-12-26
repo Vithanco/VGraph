@@ -36,6 +36,11 @@ extension VGraph {
         updatedSelfWith(attributeStore: try attributeStore.setting(attribute, for: key, in: layer(for: key), chains: self))
     }
 
+    /// Many elements' values at once: written one by one, each write copies the values of all the others.
+    func writing(_ values: [(key: ItemKey, attribute: Attribute)]) throws(VError) -> VGraph {
+        updatedSelfWith(attributeStore: try attributeStore.merging(values, into: .model, chains: self))
+    }
+
     /// After `key` was retyped: its values, and its members', are judged again.
     func repruning(_ key: ItemKey) -> VGraph {
         updatedSelfWith(attributeStore: attributeStore.repruning(key, chains: self))

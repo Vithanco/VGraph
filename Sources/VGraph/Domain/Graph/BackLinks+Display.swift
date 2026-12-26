@@ -82,9 +82,11 @@ extension VGraph {
 
     private var chosenBackLinks: [Edge] { edges.filter { isChosen($0.id) } }
 
-    private func recording(_ edge: Edge.Id, backLink number: Int?, loops: [Int]) throws(VError) -> VGraph {
-        try setting(edge: edge, attribute: Attributes.Edge.backLinkNumber(number ?? 0))
-            .setting(edge: edge, attribute: Attributes.Edge.loopNumbers(loops))
+    private static func record(
+        of edge: Edge.Id, backLink number: Int?, loops: [Int]
+    ) -> [(key: ItemKey, attribute: Attribute)] {
+        [Attributes.Edge.backLinkNumber(number ?? 0), Attributes.Edge.loopNumbers(loops)]
+            .map { (key: ItemKey(edge), attribute: $0) }
     }
 
     /// `describing` says what the loops recorded in a graph are, in the order of their numbers.
@@ -92,18 +94,17 @@ extension VGraph {
         leadingTo effects: [NodeType], describing: ((VGraph) -> [String])? = nil
     ) -> TransformStep {
         TransformStep(.recordBackLinks, recordsStructure: true) { (graph: VGraph) throws(VError) in
-            if graph.completedSteps.contains(.recordBackLinks) { return graph }
             let links = LoopLinks(of: graph)
             guard links.haveLoop else { return graph }
             let found = BackLinks(
                 among: links, choices: graph.chosenBackLinks, effects: effects.flatMap { graph.nodes(ofType: $0) })
-            let recorded = try graph.edges.folding(graph) { (result, edge) throws(VError) in
-                guard found.isOnLoop(from: edge.from, to: edge.to) else { return result }
-                return try result.recording(
-                    edge.id, backLink: found.number(from: edge.from, to: edge.to),
-                    loops: found.loops(from: edge.from, to: edge.to))
-            }
-            guard let describing else { return recorded }
+            let recorded = try graph.writing(
+                graph.edges.filter { found.isOnLoop(from: $0.from, to: $0.to) }.flatMap { edge in
+                    record(
+                        of: edge.id, backLink: found.number(from: edge.from, to: edge.to),
+                        loops: found.loops(from: edge.from, to: edge.to))
+                })
+            guard let describing, graph.loopMarkers != .none else { return recorded }
             return try recorded.setting(graphAttribute: Attributes.Group.loopNotes(describing(recorded)))
         }
     }
@@ -115,20 +116,22 @@ extension VGraph {
         guard !derived.isEmpty, !backLinks.isEmpty else { return self }
         let found = BackLinks(among: LoopLinks(of: recorded), choices: backLinks, effects: [])
         let hidden = Set(recorded.nodes.filter { !visible.contains($0.id) })
-        return try derived.folding(self) { (result, edge) throws(VError) in
-            guard found.isOnLoop(from: edge.from, to: edge.to) else { return result }
-            let number = found.number(from: edge.from, through: hidden, to: edge.to)
-            return try result.recording(
-                edge.id, backLink: number, loops: number.map { [$0] } ?? found.loops(from: edge.from, to: edge.to))
-        }
+        return try writing(
+            derived.filter { found.isOnLoop(from: $0.from, to: $0.to) }.flatMap { edge in
+                let number = found.number(from: edge.from, through: hidden, to: edge.to)
+                return Self.record(
+                    of: edge.id, backLink: number,
+                    loops: number.map { [$0] } ?? found.loops(from: edge.from, to: edge.to))
+            })
     }
 
     func recordingBackLink(on bundle: Edge.Id, standingFor members: [Edge], in original: VGraph) throws(VError) -> VGraph {
         let onLoop = members.filter { original.isOnLoop($0.id) }
         guard !onLoop.isEmpty else { return self }
-        return try recording(
-            bundle, backLink: onLoop.compactMap { original.backLinkNumber(of: $0.id) }.min(),
-            loops: onLoop.flatMap { original.loopNumbers(of: $0.id) }.uniqued().sorted())
+        return try writing(
+            Self.record(
+                of: bundle, backLink: onLoop.compactMap { original.backLinkNumber(of: $0.id) }.min(),
+                loops: onLoop.flatMap { original.loopNumbers(of: $0.id) }.uniqued().sorted()))
     }
 
     /// Runs once folding has settled which edges are drawn, so that a value found
@@ -136,13 +139,12 @@ extension VGraph {
     static var paintBackLinksStep: TransformStep {
         TransformStep(.paintBackLinks) { (graph: VGraph) throws(VError) in
             guard graph.completedSteps.contains(.recordBackLinks) else { return graph }
-            return try graph.edges.filter { graph.isOnLoop($0.id) }.folding(graph) { (result, edge) throws(VError) in
-                let own = graph.ownValues(of: ItemKey(edge.id))
-                return try graph.loopLook(of: edge.id).filter { own[$0.id] == nil }
-                    .folding(result) { (result, attribute) throws(VError) in
-                        try result.setting(edge: edge.id, attribute: attribute)
-                    }
-            }
+            return try graph.writing(
+                graph.edges.filter { graph.isOnLoop($0.id) }.flatMap { edge in
+                    let key = ItemKey(edge.id)
+                    let own = graph.ownValues(of: key)
+                    return graph.loopLook(of: edge.id).filter { own[$0.id] == nil }.map { (key: key, attribute: $0) }
+                })
         }
     }
 
