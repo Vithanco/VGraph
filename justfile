@@ -181,24 +181,12 @@ publish: _require-maintainer _require-vgraph-main
     ./scripts/stage-npm-package.sh .build/npm-package
     TGZ=$(cd .build/npm-package && npm pack --silent --pack-destination ..)
     ./scripts/publish-engine.sh "$V" ".build/$TGZ"
-    just begin-dev
-    echo "✓ engine $V published: tag, GitHub release, npm."
-
-# After a release, move main to the next patch marked -dev. Does nothing when main has moved already.
-[group('publish')]
-begin-dev: _require-maintainer _require-vgraph-main
-    #!/usr/bin/env bash
-    set -euo pipefail
-    V=$(./scripts/engine-version.sh current)
-    case "$V" in *-dev) echo "· main already carries $V"; exit 0 ;; esac
-    git ls-remote --exit-code --tags origin "refs/tags/$V" >/dev/null \
-        || { echo "Error: $V has no tag on origin — publish it before moving on." >&2; exit 1; }
     N=$(./scripts/engine-version.sh next-dev "$V")
     ./scripts/engine-version.sh set "$N"
     git add Sources/VGraph/Domain/Identity/EngineVersion.swift
     git commit -q -m "chore: begin $N"
     git push -q origin main
-    echo "✓ main carries $N."
+    echo "✓ engine $V published: tag, GitHub release, npm. main carries $N."
 
 # Everything that ships the engine ships it from this checkout, so it must hold
 # only what origin/main holds.
