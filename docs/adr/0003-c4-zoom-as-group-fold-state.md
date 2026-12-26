@@ -1,6 +1,6 @@
 # 3. C4 zoom levels as fold states of one graph
 
-Date: 2026-07-24
+Date: 2026-07-24, updated 2026-12-13
 
 ## Status
 
@@ -45,8 +45,4 @@ document-per-level.
 - Hard to reverse: a lot of C4 is built on it. See
   [0004](./0004-groupstyle-folded-unfolded.md) for the styling half.
 
-## Interim: fold state lives on the group
 
-*Superseded by [0029](./0029-one-model-many-views.md).* Fold state was briefly a
-document attribute of the group; it is view state, declared in a `vview` or, for
-the default view, in the `vgraph` block.
