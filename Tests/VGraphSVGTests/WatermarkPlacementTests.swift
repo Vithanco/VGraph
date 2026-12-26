@@ -99,6 +99,64 @@ struct WatermarkPlacementTests {
         #expect(!(try watermarkRect(in: rendered)).intersects(marker))
     }
 
+    func laidOut(edge layout: EdgeLayoutData, label: [String] = [], dir: Attributes.Edge.Direction = .both) throws -> VGraph {
+        var graph = try VGraphParser(logger: TestLogger()).parse(
+            source: """
+                vgraph g: IBIS {
+                    node q: Question "Why?";
+                    node a: Answer "Because";
+                    edge q -> a;
+                }
+                """)
+        for edge in graph.edges {
+            graph = try graph.setting(edge: edge, attribute: Attributes.Edge.layoutData(layout))
+            graph = try graph.setting(edge: edge, attribute: Attributes.Edge.wrappedText(label))
+            graph = try graph.setting(edge: edge, attribute: Attributes.Edge.dir(dir))
+        }
+        return try graph.setting(group: Group.root, attribute: Attributes.Group.layoutedBounds(bounds))
+    }
+
+    @Test func aLineThroughTheFirstCornerIsNotCovered() throws {
+        let line = [VPoint(x: 0, y: 200), VPoint(x: 15, y: 250), VPoint(x: 50, y: 285), VPoint(x: 100, y: 300)]
+        let onTheLine = VPoint(x: 36.875, y: 263.125)
+
+        let watermark = try watermarkRect(in: svg(laidOut(edge: EdgeLayoutData(splinePoints: line))))
+        #expect(!watermark.intersects(VRect(center: onTheLine, size: VSize(width: 1, height: 1))), "watermark \(watermark)")
+        #expect(contains(bounds, watermark), "another corner was free")
+    }
+
+    /// Each puts one thing at (30, 275), in the first corner, beside a line that runs elsewhere.
+    static let besideTheLine: [(name: String, layout: EdgeLayoutData, label: [String])] = {
+        let line = [VPoint(x: 100, y: 150), VPoint(x: 150, y: 150), VPoint(x: 250, y: 150), VPoint(x: 300, y: 150)]
+        let text = LabelData(text: "mid", position: VPoint(x: 30, y: 275))
+        let head = ArrowHeadData(
+            shape: .polygon(points: [VPoint(x: 20, y: 265), VPoint(x: 40, y: 265), VPoint(x: 30, y: 285)]), color: "#000000")
+        return [
+            ("label", EdgeLayoutData(splinePoints: line, label: text), ["mid"]),
+            ("head label", EdgeLayoutData(splinePoints: line, headLabel: text), []),
+            ("tail label", EdgeLayoutData(splinePoints: line, tailLabel: text), []),
+            ("arrowhead", EdgeLayoutData(splinePoints: line, arrowHead: head), []),
+            ("arrow tail", EdgeLayoutData(splinePoints: line, arrowTail: head), []),
+        ]
+    }()
+
+    @Test(arguments: besideTheLine.indices)
+    func whatIsDrawnWithALineIsNotCovered(index: Int) throws {
+        let (name, layout, label) = Self.besideTheLine[index]
+        let drawn = VRect(center: VPoint(x: 30, y: 273), size: VSize(width: 2, height: 2))
+
+        let watermark = try watermarkRect(in: svg(laidOut(edge: layout, label: label)))
+        #expect(!watermark.intersects(drawn), "watermark \(watermark) covers the \(name)")
+        #expect(contains(bounds, watermark), "another corner was free")
+    }
+
+    @Test func anArrowheadThatIsNotDrawnLeavesTheCornerFree() throws {
+        let arrowhead = Self.besideTheLine[3].layout
+        let watermark = try watermarkRect(in: svg(laidOut(edge: arrowhead, dir: .none)))
+
+        #expect(watermark.x == 4.5 && watermark.maxY == 295.5, "watermark \(watermark)")
+    }
+
     @Test func theWatermarkDoesNotSitAcrossAGroupsBorder() throws {
         var graph = try VGraphParser(logger: TestLogger()).parse(
             source: """

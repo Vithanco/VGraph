@@ -21,6 +21,7 @@ What changes for people who draw with VGraph or build on it. Versions up to
 - New notation `MindMap`: a `Topic` in the middle and a tree of `Node`s around it. Each branch has a colour of its own, and further out a thought is just its text on the line that leads to it.
 - Two new layout directions put the root of a tree in the middle, in any notation: `layoutDirection: bothSides` draws half of its branches to the left, `radial` spreads them all around. The editor offers both under **Layout direction…**. Versions before this one cannot open a file that uses them.
 - With `layoutDirection: bothSides`, lines without arrowheads or labels are drawn as even curves, unless the diagram sets `splines`.
+- The Vithanco mark no longer sits on top of a line, its labels or its arrowheads: it takes a corner that is free of them, or goes below the diagram.
 - An Arithmetic `Equals` with a `backgroundColor` or `fontColor` of its own still shows whether the sum is right.
 
 ## 1.4.1

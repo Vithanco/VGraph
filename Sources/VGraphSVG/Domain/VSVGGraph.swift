@@ -90,11 +90,16 @@ public enum VSVGGraph {
         for rect in overlayRects {
             bounds.include(rect)
         }
+        let keptEdges = overlay.flatMap { overlay -> Set<Edge>? in
+            let allEdges = Set(graph.edges)
+            return SVGRenderQueries.keepSet(allEdges, filteredTo: overlay.filterEdges(allEdges, graph))
+        }
         let watermark =
             showWatermark
             ? WatermarkRenderer.placement(
                 in: VRect(minX: bounds.minX, minY: bounds.minY, maxX: bounds.maxX, maxY: bounds.maxY),
                 avoiding: SVGRenderQueries.collectNodeRects(graph: graph)
+                    + SVGRenderQueries.collectEdgeRects(graph: graph, keepSet: keptEdges)
                     + SVGRenderQueries.collectGroupBorderRects(graph: graph)
                     + SVGRenderQueries.collectGroupLabelRects(graph: graph) + overlayRects)
             : nil
@@ -120,7 +125,9 @@ public enum VSVGGraph {
         content.append(try VSVGGroup.render(graph: graph, darkMode: darkMode))
         content.append(try overlay?.renderBetweenGroupsAndEdges(ctx) ?? .empty)
 
-        content.append(renderEdgesPass(ctx: ctx, darkMode: darkMode, logger: logger))
+        content.append(
+            VSVGEdge.render(
+                graph: graph, darkMode: darkMode, logger: logger, keepSet: keptEdges, interactive: ctx.interactive))
         content.append(try overlay?.renderBetweenEdgesAndNodes(ctx) ?? .empty)
         content.append(try renderNodesPass(ctx: ctx, darkMode: darkMode))
         content.append(try overlay?.renderBetweenNodesAndLabel(ctx) ?? .empty)
@@ -151,21 +158,6 @@ public enum VSVGGraph {
         }
 
         return .element(.svg, attributes, content)
-    }
-
-    private static func renderEdgesPass<Logger: ForLogMessages>(
-        ctx: RenderContext, darkMode: Bool, logger: Logger
-    ) -> VSVGNode {
-        guard let overlay = ctx.overlay else {
-            return VSVGEdge.render(
-                graph: ctx.graph, darkMode: darkMode, logger: logger,
-                interactive: ctx.interactive)
-        }
-        let allEdges = Set(ctx.graph.edges)
-        let kept = SVGRenderQueries.keepSet(allEdges, filteredTo: overlay.filterEdges(allEdges, ctx.graph))
-        return VSVGEdge.render(
-            graph: ctx.graph, darkMode: darkMode, logger: logger, keepSet: kept,
-            interactive: ctx.interactive)
     }
 
     private static func renderNodesPass(ctx: RenderContext, darkMode: Bool) throws(VError) -> VSVGNode {

@@ -51,7 +51,7 @@ struct WatermarkRenderer {
 
     /// The first free corner of the diagram, tried bottom-left, bottom-right,
     /// top-left, top-right. With none free it goes below the diagram rather than
-    /// over a node, so the caller must grow the canvas to include the result.
+    /// over anything drawn, so the caller must grow the canvas to include the result.
     static func placement(in diagram: VRect, avoiding avoidRects: [VRect]) -> VRect {
         // Cover 15% of the smaller dimension, but cap at 100px in either direction
         let targetSize = min(min(diagram.width, diagram.height) * 0.15, 100.0)
@@ -78,7 +78,7 @@ struct WatermarkRenderer {
             )
             return VRect(x: x, y: y, width: scaledWidth, height: scaledHeight)
         }
-        if let free = candidates.first(where: { totalOverlapArea($0, avoidRects: avoidRects) == 0 }) {
+        if let free = candidates.first(where: { corner in !avoidRects.contains { $0.intersects(corner) } }) {
             return free
         }
         return VRect(x: diagram.minX + margin, y: diagram.maxY + margin, width: scaledWidth, height: scaledHeight)
@@ -112,10 +112,6 @@ struct WatermarkRenderer {
                 viewBoxY + margin
             )
         }
-    }
-
-    private static func totalOverlapArea(_ rect: VRect, avoidRects: [VRect]) -> Double {
-        avoidRects.reduce(0) { $0 + rect.overlapArea(with: $1) }
     }
 
     /// Raw interpolation, not `SVGBuilder.format`: the trailing `.0` is pinned.

@@ -96,6 +96,65 @@ enum SVGRenderQueries {
         }
     }
 
+    /// Everything drawn for the edges, so the watermark can keep clear of it.
+    static func collectEdgeRects(graph: VGraph, keepSet: Set<Edge>?) -> [VRect] {
+        graph.edges.flatMap { edge -> [VRect] in
+            if let keepSet, !keepSet.contains(edge) { return [] }
+            guard let layout = try? graph.get(edge: edge.id, attribute: Attributes.Edge.layoutData) else { return [] }
+            let arrowheads = drawnArrowheads(of: edge, layout: layout, in: graph).compactMap { box(of: $0.head.shape) }
+            let label = edgeLabelRect(of: edge, layout: layout, in: graph)
+            let endLabels = [VEdgeEnd.from, .to].compactMap { endLabel(at: $0, of: layout, in: graph).map(endLabelRect) }
+            return lineRects(of: layout) + arrowheads + (label.map { [$0] } ?? []) + endLabels
+        }
+    }
+
+    /// The line as a chain of small boxes, so the watermark may sit inside a
+    /// curve but not on it.
+    private static func lineRects(of layout: EdgeLayoutData) -> [VRect] {
+        let half = max(layout.penwidth ?? 1, 1) / 2
+        let points = layout.drawnLine()
+        return zip(points, points.dropFirst()).map { from, to in
+            VRect(
+                minX: min(from.x, to.x) - half, minY: min(from.y, to.y) - half,
+                maxX: max(from.x, to.x) + half, maxY: max(from.y, to.y) + half)
+        }
+    }
+
+    static func edgeLabelRect(of edge: Edge, layout: EdgeLayoutData, in graph: VGraph) -> VRect? {
+        guard let centre = layout.label?.position,
+            let lines = try? graph.get(edge: edge.id, attribute: Attributes.Edge.wrappedText), !lines.isEmpty
+        else { return nil }
+        return VRect(center: centre, size: TextSizeEstimator.estimateSize(lines: lines, font: graph.font(of: edge)))
+    }
+
+    /// The arrowheads the edge's `dir` asks for, each with the end of the line it sits on.
+    static func drawnArrowheads(
+        of edge: Edge, layout: EdgeLayoutData, in graph: VGraph
+    ) -> [(head: ArrowHeadData, end: VPoint)] {
+        guard let first = layout.splinePoints.first, let last = layout.splinePoints.last else { return [] }
+        let dir = (try? graph.get(edge: edge.id, attribute: Attributes.Edge.dir)) ?? .forward
+        let atHead = dir.pointsAtHead ? layout.arrowHead.map { (head: $0, end: last) } : nil
+        let atTail = dir.pointsAtTail ? layout.arrowTail.map { (head: $0, end: first) } : nil
+        return [atHead, atTail].compactMap { $0 }
+    }
+
+    /// A curve lies within the box around its control points.
+    private static func box(of shape: Shape) -> VRect? {
+        switch shape {
+        case .circle(let center, let radius):
+            return VRect(center: center, size: VSize(width: 2 * radius, height: 2 * radius))
+        case .ellipse(let center, let radiusX, let radiusY):
+            return VRect(center: center, size: VSize(width: 2 * radiusX, height: 2 * radiusY))
+        case .polygon(let points), .spline(let points):
+            guard let first = points.first else { return nil }
+            return points.reduce(VRect(origin: first, size: .zero)) { box, point in
+                VRect(
+                    minX: min(box.minX, point.x), minY: min(box.minY, point.y),
+                    maxX: max(box.maxX, point.x), maxY: max(box.maxY, point.y))
+            }
+        }
+    }
+
     /// Every label drawn for a group, the diagram's own included, so watermark
     /// placement can keep clear of them.
     static func collectGroupLabelRects(graph: VGraph) -> [VRect] {

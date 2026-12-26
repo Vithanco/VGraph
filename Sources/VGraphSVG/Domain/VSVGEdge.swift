@@ -132,23 +132,13 @@ public enum VSVGEdge {
                         d: svgPath,
                         style: VShapeStyle(stroke: strokeColor, strokeWidth: strokeWidth, strokeDashArray: strokeDashArray)))
 
-                let dir = (try? graph.get(edge: edge.id, attribute: Attributes.Edge.dir)) ?? .forward
-                if dir.pointsAtHead, let arrowHead = layout.arrowHead, let end = layout.splinePoints.last {
-                    children.append(
-                        renderShape(
-                            arrowHead.shape, color: SVGThemeColor.edge(arrowHead.color, darkMode: darkMode),
-                            anchoredAt: end))
-                }
-                if dir.pointsAtTail, let arrowTail = layout.arrowTail, let start = layout.splinePoints.first {
-                    children.append(
-                        renderShape(
-                            arrowTail.shape, color: SVGThemeColor.edge(arrowTail.color, darkMode: darkMode),
-                            anchoredAt: start))
+                children += SVGRenderQueries.drawnArrowheads(of: edge, layout: layout, in: graph).map { head, end in
+                    renderShape(head.shape, color: SVGThemeColor.edge(head.color, darkMode: darkMode), anchoredAt: end)
                 }
 
                 children.append(renderEdgeLabel(of: edge, centredAt: layout.label?.position, in: graph, darkMode: darkMode))
-                children.append(renderEdgeEndLabel(SVGRenderQueries.endLabel(at: .to, of: edge, in: graph), darkMode: darkMode))
-                children.append(renderEdgeEndLabel(SVGRenderQueries.endLabel(at: .from, of: edge, in: graph), darkMode: darkMode))
+                children.append(renderEdgeEndLabel(SVGRenderQueries.endLabel(at: .to, of: layout, in: graph), darkMode: darkMode))
+                children.append(renderEdgeEndLabel(SVGRenderQueries.endLabel(at: .from, of: layout, in: graph), darkMode: darkMode))
 
                 // Last, so a handle sits above the line and the mark it overlaps.
                 if interactive, let first = layout.splinePoints.first,

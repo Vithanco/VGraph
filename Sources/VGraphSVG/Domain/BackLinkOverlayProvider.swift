@@ -68,11 +68,8 @@ public struct BackLinkOverlayProvider: NotationOverlayProvider {
 
     private static func labelRects(in graph: VGraph) -> [VRect] {
         graph.edges.compactMap { edge in
-            guard let lines = try? graph.get(edge: edge.id, attribute: Attributes.Edge.wrappedText), !lines.isEmpty,
-                let layout = try? graph.get(edge: edge.id, attribute: Attributes.Edge.layoutData),
-                let centre = layout.label?.position
-            else { return nil }
-            return VRect(center: centre, size: TextSizeEstimator.estimateSize(lines: lines, font: graph.font(of: edge)))
+            guard let layout = try? graph.get(edge: edge.id, attribute: Attributes.Edge.layoutData) else { return nil }
+            return SVGRenderQueries.edgeLabelRect(of: edge, layout: layout, in: graph)
         }
     }
 
@@ -91,7 +88,7 @@ public struct BackLinkOverlayProvider: NotationOverlayProvider {
                 let t = (Double(step) + 0.5) / Double(samplesPerCurve)
                 let u = 1 - t
                 return place(
-                    at: SVGRenderQueries.bezier(p[0], p[1], p[2], p[3], at: t),
+                    at: VPoint.bezier(p[0], p[1], p[2], p[3], at: t),
                     heading: (p[1] - p[0]) * (u * u) + (p[2] - p[1]) * (2 * u * t) + (p[3] - p[2]) * (t * t))
             }
         }

@@ -110,7 +110,8 @@ public struct CLDOverlayProvider: NotationOverlayProvider {
 
     private static func polaritySignRects(graph: VGraph) -> [VRect] {
         graph.edges.compactMap { edge in
-            SVGRenderQueries.endLabel(at: .to, of: edge, in: graph).map(SVGRenderQueries.endLabelRect)
+            guard let layout = try? graph.get(edge: edge.id, attribute: Attributes.Edge.layoutData) else { return nil }
+            return SVGRenderQueries.endLabel(at: .to, of: layout, in: graph).map(SVGRenderQueries.endLabelRect)
         }
     }
 
