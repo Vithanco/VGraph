@@ -25,21 +25,16 @@ extension SVGRenderQueries {
     /// the line, to the first place clear of every node. It stops at the middle,
     /// past which the other end's label lies; if nowhere before that is clear, it
     /// takes the place least covered.
-    static func endLabel(at end: VEdgeEnd, of layout: EdgeLayoutData, in graph: VGraph) -> LabelData? {
-        let found: LabelData?
-        let inward: [VPoint]
-        switch end {
-        case .to: (found, inward) = (layout.headLabel, Array(layout.drawnLine(piecesPerCurve: piecesPerCurve).reversed()))
-        case .from: (found, inward) = (layout.tailLabel, layout.drawnLine(piecesPerCurve: piecesPerCurve))
-        }
-        guard let label = found else { return nil }
-        let nodes = collectNodeRects(graph: graph)
+    static func endLabel(at end: VEdgeEnd, of layout: EdgeLayoutData, clearOf nodes: [VRect]) -> LabelData? {
+        guard let label = end == .to ? layout.headLabel : layout.tailLabel else { return nil }
         func covered(_ candidate: LabelData) -> Double {
             let box = endLabelRect(candidate)
             return nodes.reduce(0) { $0 + box.overlapArea(with: $1) }
         }
-        let places = places(along: inward)
-        guard covered(label) > 0, let tip = places.first else { return label }
+        guard covered(label) > 0 else { return label }
+        let line = layout.drawnLine(piecesPerCurve: piecesPerCurve)
+        let places = places(along: end == .to ? line.reversed() : line)
+        guard let tip = places.first else { return label }
         let offset = tip.offset(of: label.position)
         let candidates = places.map { place in
             LabelData(

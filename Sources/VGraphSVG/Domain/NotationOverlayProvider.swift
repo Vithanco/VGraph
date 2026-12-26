@@ -51,9 +51,8 @@ public protocol NotationOverlayProvider: Sendable {
     // MARK: - Bounds contribution
 
     /// Rectangles to fold into the SVG viewbox so overlay drawings extending
-    /// past the natural graph bbox don't clip. Used by CLD for the 40-px
-    /// footprint around loop-marker centroids; Timeline returns empty (its
-    /// drawings stay inside the bbox).
+    /// past the natural graph bbox don't clip, and for the watermark to keep
+    /// clear of.
     func boundsContributions(graph: VGraph) -> [VRect]
 
     // MARK: - Standard-pipeline filters

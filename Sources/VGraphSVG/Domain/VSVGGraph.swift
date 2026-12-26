@@ -24,8 +24,7 @@ public enum VSVGGraph {
                     ? "\(SVGElementId.nodeClass) \(SVGElementId.foldedGroupClass)" : SVGElementId.nodeClass
                 // After the node so it sits above its background.
                 let badge = VSVGURLBadge.render(
-                    url: graph.url(of: .node(node)), centerX: nodeBounds.maxX - 2, centerY: nodeBounds.minY + 2,
-                    darkMode: darkMode)
+                    url: graph.url(of: .node(node)), center: VSVGURLBadge.center(onNode: nodeBounds), darkMode: darkMode)
                 return VSVGBuilder.group(
                     id: SVGElementId.displayNode(node, in: graph), cssClass: nodeClass, children: [content, badge])
             },
@@ -94,12 +93,16 @@ public enum VSVGGraph {
             let allEdges = Set(graph.edges)
             return SVGRenderQueries.keepSet(allEdges, filteredTo: overlay.filterEdges(allEdges, graph))
         }
+        let nodeRects = SVGRenderQueries.collectNodeRects(graph: graph)
+        let edgeLayouts = SVGRenderQueries.edgeLayouts(in: graph, keepSet: keptEdges)
         let watermark =
             showWatermark
             ? WatermarkRenderer.placement(
                 in: VRect(minX: bounds.minX, minY: bounds.minY, maxX: bounds.maxX, maxY: bounds.maxY),
-                avoiding: SVGRenderQueries.collectNodeRects(graph: graph)
-                    + SVGRenderQueries.collectEdgeRects(graph: graph, keepSet: keptEdges)
+                avoiding: nodeRects
+                    + SVGRenderQueries.collectEdgeRects(
+                        graph: graph, layouts: edgeLayouts, nodes: nodeRects, keepSet: keptEdges)
+                    + SVGRenderQueries.collectNodeAndGroupBadgeRects(graph: graph)
                     + SVGRenderQueries.collectGroupBorderRects(graph: graph)
                     + SVGRenderQueries.collectGroupLabelRects(graph: graph) + overlayRects)
             : nil
@@ -127,7 +130,8 @@ public enum VSVGGraph {
 
         content.append(
             VSVGEdge.render(
-                graph: graph, darkMode: darkMode, logger: logger, keepSet: keptEdges, interactive: ctx.interactive))
+                graph: graph, darkMode: darkMode, logger: logger, keepSet: keptEdges, layouts: edgeLayouts,
+                nodes: nodeRects, interactive: ctx.interactive))
         content.append(try overlay?.renderBetweenEdgesAndNodes(ctx) ?? .empty)
         content.append(try renderNodesPass(ctx: ctx, darkMode: darkMode))
         content.append(try overlay?.renderBetweenNodesAndLabel(ctx) ?? .empty)

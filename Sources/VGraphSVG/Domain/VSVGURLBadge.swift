@@ -8,17 +8,29 @@ enum VSVGURLBadge {
     /// Half the chip's side.
     private static let radius = 7.0
 
+    static func center(onNode box: VRect) -> VPoint { VPoint(x: box.maxX - 2, y: box.minY + 2) }
+    static func center(onGroup box: VRect) -> VPoint { VPoint(x: box.maxX - 2, y: box.maxY - 2) }
+
+    static func rect(url: String?, center: VPoint) -> VRect? {
+        guard let url, VURL.safe(url) != nil else { return nil }
+        return chipBox(around: center)
+    }
+
+    private static func chipBox(around center: VPoint) -> VRect {
+        VRect(center: center, size: VSize(width: 2 * radius, height: 2 * radius))
+    }
+
     /// The badge for `url`, or `.empty` when there is nothing safe to link to.
     ///
     /// Sanitised again on the way out: the commands check what they store, but
     /// `[url: "javascript:alert(1)"]` can be typed straight into the VGL and never
     /// passes through them.
-    static func render(url: String?, centerX: Double, centerY: Double, darkMode: Bool) -> VSVGNode {
+    static func render(url: String?, center: VPoint, darkMode: Bool) -> VSVGNode {
         guard let url, let safe = VURL.safe(url) else { return .empty }
 
+        let box = chipBox(around: center)
         let chip = VSVGBuilder.rect(
-            x: centerX - radius, y: centerY - radius,
-            width: radius * 2, height: radius * 2,
+            x: box.x, y: box.y, width: box.width, height: box.height,
             rx: radius * 0.6,
             style: VShapeStyle(fill: SemanticColor.linkBadgeFill.resolve(darkMode: darkMode)))
 
@@ -33,7 +45,7 @@ enum VSVGURLBadge {
             [
                 .element(.title, [], [.text(safe)]),
                 chip,
-                glyph(centerX: centerX, centerY: centerY),
+                glyph(centerX: center.x, centerY: center.y),
             ])
     }
 

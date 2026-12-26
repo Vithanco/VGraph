@@ -68,7 +68,10 @@ public struct BackLinkOverlayProvider: NotationOverlayProvider {
 
     private static func labelRects(in graph: VGraph) -> [VRect] {
         graph.edges.compactMap { edge in
-            guard let layout = try? graph.get(edge: edge.id, attribute: Attributes.Edge.layoutData) else { return nil }
+            // Before the layout, which is parsed on every read.
+            guard let lines = try? graph.get(edge: edge.id, attribute: Attributes.Edge.wrappedText), !lines.isEmpty,
+                let layout = try? graph.get(edge: edge.id, attribute: Attributes.Edge.layoutData)
+            else { return nil }
             return SVGRenderQueries.edgeLabelRect(of: edge, layout: layout, in: graph)
         }
     }

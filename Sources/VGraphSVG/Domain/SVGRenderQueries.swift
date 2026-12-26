@@ -76,13 +76,17 @@ enum SVGRenderQueries {
         return VRect(center: pos, size: size)
     }
 
+    static func groupRect(_ group: Group, in graph: VGraph) -> VRect? {
+        guard let bounds = try? graph.get(group: group, attribute: Attributes.Group.layoutedBounds), bounds != .zero
+        else { return nil }
+        return bounds
+    }
+
     /// Each group's border as four strips, one per side, so the watermark may sit
     /// inside a group or outside it, but never across its border.
     static func collectGroupBorderRects(graph: VGraph) -> [VRect] {
         graph.groups.flatMap { group -> [VRect] in
-            guard let bounds = try? graph.get(group: group, attribute: Attributes.Group.layoutedBounds),
-                bounds != VRect.zero
-            else { return [] }
+            guard let bounds = groupRect(group, in: graph) else { return [] }
             let width =
                 (try? graph.get(group: group, attribute: Attributes.Group.borderWidth))
                 ?? Attributes.Group.borderWidth.defaultValue
@@ -96,28 +100,59 @@ enum SVGRenderQueries {
         }
     }
 
-    /// Everything drawn for the edges, so the watermark can keep clear of it.
-    static func collectEdgeRects(graph: VGraph, keepSet: Set<Edge>?) -> [VRect] {
-        graph.edges.flatMap { edge -> [VRect] in
-            if let keepSet, !keepSet.contains(edge) { return [] }
-            guard let layout = try? graph.get(edge: edge.id, attribute: Attributes.Edge.layoutData) else { return [] }
-            let arrowheads = drawnArrowheads(of: edge, layout: layout, in: graph).compactMap { box(of: $0.head.shape) }
-            let label = edgeLabelRect(of: edge, layout: layout, in: graph)
-            let endLabels = [VEdgeEnd.from, .to].compactMap { endLabel(at: $0, of: layout, in: graph).map(endLabelRect) }
-            return lineRects(of: layout) + arrowheads + (label.map { [$0] } ?? []) + endLabels
+    /// For reading once and sharing: every read parses the layout from its text.
+    static func edgeLayouts(in graph: VGraph, keepSet: Set<Edge>?) -> [Edge.Id: EdgeLayoutData] {
+        graph.edges.reduce(into: [:]) { layouts, edge in
+            if let keepSet, !keepSet.contains(edge) { return }
+            layouts[edge.id] = try? graph.get(edge: edge.id, attribute: Attributes.Edge.layoutData)
         }
     }
 
-    /// The line as a chain of small boxes, so the watermark may sit inside a
-    /// curve but not on it.
-    private static func lineRects(of layout: EdgeLayoutData) -> [VRect] {
-        let half = max(layout.penwidth ?? 1, 1) / 2
-        let points = layout.drawnLine()
+    static func collectEdgeRects(
+        graph: VGraph, layouts: [Edge.Id: EdgeLayoutData], nodes: [VRect], keepSet: Set<Edge>?
+    ) -> [VRect] {
+        graph.edges.flatMap { edge -> [VRect] in
+            if let keepSet, !keepSet.contains(edge) { return [] }
+            let layout = layouts[edge.id]
+            let badge = badgeAnchor(for: edge, layout: layout, in: graph).flatMap {
+                VSVGURLBadge.rect(url: graph.url(of: .edge(edge.id)), center: $0)
+            }
+            guard let layout, !layout.splinePoints.isEmpty else {
+                return straightLineRects(of: edge, in: graph) + [badge].compactMap { $0 }
+            }
+            let arrowheads = drawnArrowheads(of: edge, layout: layout, in: graph).map { box(of: $0.head.shape) }
+            let labels = [
+                edgeLabelRect(of: edge, layout: layout, in: graph),
+                endLabel(at: .from, of: layout, clearOf: nodes).map(endLabelRect),
+                endLabel(at: .to, of: layout, clearOf: nodes).map(endLabelRect),
+            ]
+            return lineRects(along: layout.drawnLine(), width: layout.penwidth ?? 1)
+                + (arrowheads + labels + [badge]).compactMap { $0 }
+        }
+    }
+
+    /// Many small boxes, so the watermark may sit inside a curve but not on it.
+    static func lineRects(along points: [VPoint], width: Double) -> [VRect] {
+        let half = max(width, 1) / 2
         return zip(points, points.dropFirst()).map { from, to in
             VRect(
                 minX: min(from.x, to.x) - half, minY: min(from.y, to.y) - half,
                 maxX: max(from.x, to.x) + half, maxY: max(from.y, to.y) + half)
         }
+    }
+
+    private static func straightLineRects(of edge: Edge, in graph: VGraph) -> [VRect] {
+        guard let (from, to) = straightLine(of: edge, in: graph) else { return [] }
+        let pieces = 24
+        return lineRects(along: (0...pieces).map { from + (to - from) * (Double($0) / Double(pieces)) }, width: 1)
+    }
+
+    /// The fallback for an edge Graphviz gave no route.
+    static func straightLine(of edge: Edge, in graph: VGraph) -> (from: VPoint, to: VPoint)? {
+        guard let from = try? graph.get(node: edge.from, attribute: Attributes.Node.layoutedPos),
+            let to = try? graph.get(node: edge.to, attribute: Attributes.Node.layoutedPos)
+        else { return nil }
+        return (from, to)
     }
 
     static func edgeLabelRect(of edge: Edge, layout: EdgeLayoutData, in graph: VGraph) -> VRect? {
@@ -127,7 +162,6 @@ enum SVGRenderQueries {
         return VRect(center: centre, size: TextSizeEstimator.estimateSize(lines: lines, font: graph.font(of: edge)))
     }
 
-    /// The arrowheads the edge's `dir` asks for, each with the end of the line it sits on.
     static func drawnArrowheads(
         of edge: Edge, layout: EdgeLayoutData, in graph: VGraph
     ) -> [(head: ArrowHeadData, end: VPoint)] {
@@ -153,6 +187,18 @@ enum SVGRenderQueries {
                     maxX: max(box.maxX, point.x), maxY: max(box.maxY, point.y))
             }
         }
+    }
+
+    static func collectNodeAndGroupBadgeRects(graph: VGraph) -> [VRect] {
+        let onNodes = graph.nodes.compactMap { node -> VRect? in
+            guard let url = graph.url(of: .node(node)), let box = nodeRect(node, in: graph) else { return nil }
+            return VSVGURLBadge.rect(url: url, center: VSVGURLBadge.center(onNode: box))
+        }
+        let onGroups = graph.groups.compactMap { group -> VRect? in
+            guard let url = graph.url(of: .group(group)), let box = groupRect(group, in: graph) else { return nil }
+            return VSVGURLBadge.rect(url: url, center: VSVGURLBadge.center(onGroup: box))
+        }
+        return onNodes + onGroups
     }
 
     /// Every label drawn for a group, the diagram's own included, so watermark
@@ -188,10 +234,7 @@ enum SVGRenderQueries {
         if let points = layout?.splinePoints, !points.isEmpty {
             return points[points.count / 2]
         }
-        guard let fromPos = try? graph.get(node: edge.from, attribute: Attributes.Node.layoutedPos),
-            let toPos = try? graph.get(node: edge.to, attribute: Attributes.Node.layoutedPos)
-        else { return nil }
-        return VPoint(x: (fromPos.x + toPos.x) / 2, y: (fromPos.y + toPos.y) / 2)
+        return straightLine(of: edge, in: graph).map { ($0.from + $0.to) * 0.5 }
     }
 
     /// Graphviz B-splines carry 3n+1 control points: point 0 is the start, then

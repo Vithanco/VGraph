@@ -25,9 +25,7 @@ public enum VSVGGroup {
     ) throws(VError) -> [VSVGNode] {
         let (subGroups, _) = try graph.directContent(of: group)
 
-        guard let bounds = try? graph.get(group: group, attribute: Attributes.Group.layoutedBounds),
-            bounds != VRect.zero
-        else {
+        guard let bounds = SVGRenderQueries.groupRect(group, in: graph) else {
             return try renderChildren(subGroups, graph: graph, depth: depth, darkMode: darkMode)
         }
 
@@ -71,8 +69,7 @@ public enum VSVGGroup {
         // Before the children, so a member drawn later can overlap it.
         content.append(
             VSVGURLBadge.render(
-                url: graph.url(of: .group(group)), centerX: bounds.maxX - 2, centerY: bounds.maxY - 2,
-                darkMode: darkMode))
+                url: graph.url(of: .group(group)), center: VSVGURLBadge.center(onGroup: bounds), darkMode: darkMode))
 
         content.append(contentsOf: try renderChildren(subGroups, graph: graph, depth: depth + 1, darkMode: darkMode))
 
@@ -98,8 +95,7 @@ public enum VSVGGroup {
     /// `nil` when the group draws no label.
     static func labelRect(of group: Group, in graph: VGraph) -> VRect? {
         guard let text = drawnLabel(of: group, in: graph),
-            let bounds = try? graph.get(group: group, attribute: Attributes.Group.layoutedBounds),
-            bounds != VRect.zero
+            let bounds = SVGRenderQueries.groupRect(group, in: graph)
         else { return nil }
         let baseline = bounds.minY + inset.y
         return VRect(

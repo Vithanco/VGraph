@@ -39,6 +39,8 @@ public struct TimelineOverlayProvider: NotationOverlayProvider {
     private static let yearLabelColor = SemanticColor(
         id: "timeline.year", lightHex: "#18160f", darkHex: "#ecebe5")
 
+    private static let labelFont = VFont(family: .dmSans, size: 12)
+
     // Per-mode opacities. Spec §03.
     private static let axisAlpha: (light: Double, dark: Double) = (0.50, 0.50)
     private static let guideAlpha: (light: Double, dark: Double) = (0.35, 0.30)
@@ -64,8 +66,27 @@ public struct TimelineOverlayProvider: NotationOverlayProvider {
 
     // MARK: - Bounds
 
-    // All overlay drawing stays inside the natural graph bbox (axis at
-    // timepoint Y, guides terminate at bbBottom-16). No contribution needed.
+    /// Leaves out the dots: they lie in their TimePoints' boxes, which count as
+    /// nodes even though they are not drawn.
+    public func boundsContributions(graph: VGraph) -> [VRect] {
+        guard let layout = timelineLayout(graph: graph) else { return [] }
+        let guides = layout.timepoints.flatMap {
+            SVGRenderQueries.lineRects(
+                along: [VPoint(x: $0.cx, y: layout.guideTop), VPoint(x: $0.cx, y: layout.guideBottom)], width: 1)
+        }
+        let axis =
+            layout.axisEnds.map {
+                SVGRenderQueries.lineRects(
+                    along: [VPoint(x: $0.from, y: layout.axisY), VPoint(x: $0.to, y: layout.axisY)], width: 1)
+            } ?? []
+        let labels = layout.timepoints.map { tp in
+            let width = TextSizeEstimator.estimateWidth(text: tp.label, font: Self.labelFont, weight: .medium)
+            return VRect(
+                x: tp.cx - width / 2, y: layout.labelBaseline - Self.labelFont.size, width: width,
+                height: Self.labelFont.size * 1.25)
+        }
+        return guides + axis + labels
+    }
 
     // MARK: - Render slots
 
@@ -82,8 +103,8 @@ public struct TimelineOverlayProvider: NotationOverlayProvider {
             .element(
                 .line,
                 [
-                    VSVGAttribute("x1", SVGBuilder.format(tp.cx)), VSVGAttribute("y1", SVGBuilder.format(layout.axisY + 10)),
-                    VSVGAttribute("x2", SVGBuilder.format(tp.cx)), VSVGAttribute("y2", SVGBuilder.format(layout.bbBottom - 16)),
+                    VSVGAttribute("x1", SVGBuilder.format(tp.cx)), VSVGAttribute("y1", SVGBuilder.format(layout.guideTop)),
+                    VSVGAttribute("x2", SVGBuilder.format(tp.cx)), VSVGAttribute("y2", SVGBuilder.format(layout.guideBottom)),
                     VSVGAttribute("stroke", color.hexString), VSVGAttribute("stroke-width", "1"),
                     VSVGAttribute("stroke-opacity", SVGBuilder.format(alpha)),
                     VSVGAttribute("stroke-dasharray", "2,4"),
@@ -103,24 +124,18 @@ public struct TimelineOverlayProvider: NotationOverlayProvider {
 
         var children: [VSVGNode] = []
 
-        // Baseline — only when more than one TimePoint exists. Per spec §06,
-        // single-TimePoint timelines skip the baseline (degenerate).
-        if layout.timepoints.count > 1 {
-            let xs = layout.timepoints.map { $0.cx }
-            let minX = xs.min()!
-            let maxX = xs.max()!
+        if let axis = layout.axisEnds {
             children.append(
                 .element(
                     .line,
                     [
-                        VSVGAttribute("x1", SVGBuilder.format(minX - 20)), VSVGAttribute("y1", SVGBuilder.format(layout.axisY)),
-                        VSVGAttribute("x2", SVGBuilder.format(maxX + 20)), VSVGAttribute("y2", SVGBuilder.format(layout.axisY)),
+                        VSVGAttribute("x1", SVGBuilder.format(axis.from)), VSVGAttribute("y1", SVGBuilder.format(layout.axisY)),
+                        VSVGAttribute("x2", SVGBuilder.format(axis.to)), VSVGAttribute("y2", SVGBuilder.format(layout.axisY)),
                         VSVGAttribute("stroke", axisColor.hexString), VSVGAttribute("stroke-width", "1"),
                         VSVGAttribute("stroke-opacity", SVGBuilder.format(axisAlpha)),
                     ]))
         }
 
-        let labelFont = VFont(family: .dmSans, size: 12)
         for tp in layout.timepoints {
             // Dot (r=3, fully opaque token color — alpha applied via stroke-opacity equivalent).
             children.append(
@@ -135,9 +150,9 @@ public struct TimelineOverlayProvider: NotationOverlayProvider {
             children.append(
                 VSVGBuilder.text(
                     x: tp.cx,
-                    y: layout.axisY + 22,
+                    y: layout.labelBaseline,
                     content: tp.label,
-                    font: labelFont,
+                    font: Self.labelFont,
                     color: yearColor,
                     anchor: "middle",
                     fontWeight: .medium
@@ -152,6 +167,16 @@ public struct TimelineOverlayProvider: NotationOverlayProvider {
         let timepoints: [TimePoint]
         let axisY: Double
         let bbBottom: Double
+
+        var labelBaseline: Double { axisY + 22 }
+        var guideTop: Double { axisY + 10 }
+        var guideBottom: Double { bbBottom - 16 }
+
+        /// Spec §06: a single TimePoint gets no baseline.
+        var axisEnds: (from: Double, to: Double)? {
+            guard timepoints.count > 1, let first = timepoints.first, let last = timepoints.last else { return nil }
+            return (first.cx - 20, last.cx + 20)
+        }
     }
 
     private struct TimePoint {
@@ -159,8 +184,7 @@ public struct TimelineOverlayProvider: NotationOverlayProvider {
         let label: String
     }
 
-    /// Read TimePoint nodes inline. Cheap (≪1ms for typical graphs); called
-    /// twice per render (once per slot method). No precompute / no caching.
+    /// Not cached: cheap (≪1ms for typical graphs).
     private func timelineLayout(graph: VGraph) -> TimepointLayout? {
         let tpType = Notations.Timeline.NodeTypes.timePoint
         var rawPoints: [(cx: Double, cy: Double, label: String)] = []

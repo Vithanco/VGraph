@@ -86,8 +86,17 @@ public enum VSVGEdge {
     }
 
     public static func render<Logger: ForLogMessages>(
-        graph: VGraph, darkMode: Bool, logger: Logger, keepSet: Set<Edge>? = nil,
-        interactive: Bool = false
+        graph: VGraph, darkMode: Bool, logger: Logger, keepSet: Set<Edge>? = nil, interactive: Bool = false
+    ) -> VSVGNode {
+        render(
+            graph: graph, darkMode: darkMode, logger: logger, keepSet: keepSet,
+            layouts: SVGRenderQueries.edgeLayouts(in: graph, keepSet: keepSet),
+            nodes: SVGRenderQueries.collectNodeRects(graph: graph), interactive: interactive)
+    }
+
+    static func render<Logger: ForLogMessages>(
+        graph: VGraph, darkMode: Bool, logger: Logger, keepSet: Set<Edge>?,
+        layouts: [Edge.Id: EdgeLayoutData], nodes: [VRect], interactive: Bool
     ) -> VSVGNode {
         var edges: [VSVGNode] = []
         var drawnBetween: [String: Int] = [:]
@@ -101,7 +110,7 @@ public enum VSVGEdge {
             drawnBetween[ends] = nth
             let key = interactive ? (nth == 1 ? ends : "\(ends)#\(nth)") : nil
 
-            let edgeLayout = try? graph.get(edge: edge.id, attribute: Attributes.Edge.layoutData)
+            let edgeLayout = layouts[edge.id]
             var children: [VSVGNode] = []
 
             if let layout = edgeLayout, !layout.splinePoints.isEmpty {
@@ -137,8 +146,8 @@ public enum VSVGEdge {
                 }
 
                 children.append(renderEdgeLabel(of: edge, centredAt: layout.label?.position, in: graph, darkMode: darkMode))
-                children.append(renderEdgeEndLabel(SVGRenderQueries.endLabel(at: .to, of: layout, in: graph), darkMode: darkMode))
-                children.append(renderEdgeEndLabel(SVGRenderQueries.endLabel(at: .from, of: layout, in: graph), darkMode: darkMode))
+                children.append(renderEdgeEndLabel(SVGRenderQueries.endLabel(at: .to, of: layout, clearOf: nodes), darkMode: darkMode))
+                children.append(renderEdgeEndLabel(SVGRenderQueries.endLabel(at: .from, of: layout, clearOf: nodes), darkMode: darkMode))
 
                 // Last, so a handle sits above the line and the mark it overlaps.
                 if interactive, let first = layout.splinePoints.first,
@@ -155,12 +164,10 @@ public enum VSVGEdge {
                 }
             } else {
                 logger.warn("[EdgeRenderer] Edge \(edge.id): Using fallback straight line")
-                if let fromPos = try? graph.get(node: edge.from, attribute: Attributes.Node.layoutedPos),
-                    let toPos = try? graph.get(node: edge.to, attribute: Attributes.Node.layoutedPos)
-                {
+                if let (from, to) = SVGRenderQueries.straightLine(of: edge, in: graph) {
                     children.append(
                         VSVGBuilder.path(
-                            d: "M \(fromPos.x) \(fromPos.y) L \(toPos.x) \(toPos.y)",
+                            d: "M \(from.x) \(from.y) L \(to.x) \(to.y)",
                             style: VShapeStyle(stroke: SemanticColor.edge.resolve(darkMode: darkMode), strokeWidth: 1)))
                 }
             }
@@ -169,7 +176,7 @@ public enum VSVGEdge {
             // has to stay absent, and an array holding one `.empty` is not empty.
             if let anchor = SVGRenderQueries.badgeAnchor(for: edge, layout: edgeLayout, in: graph) {
                 let badge = VSVGURLBadge.render(
-                    url: graph.url(of: .edge(edge.id)), centerX: anchor.x, centerY: anchor.y, darkMode: darkMode)
+                    url: graph.url(of: .edge(edge.id)), center: anchor, darkMode: darkMode)
                 if !badge.isEmpty { children.append(badge) }
             }
 

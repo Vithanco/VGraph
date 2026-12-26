@@ -62,8 +62,10 @@ public struct CLDOverlayProvider: NotationOverlayProvider {
     /// graphs with no cycles (or no styled cycles).
     private func computeMarkers(graph: VGraph) -> [LoopMarkerDrawing] {
         let loops = graph.loopsToMark
+        guard !loops.isEmpty else { return [] }
         var markers: [LoopMarkerDrawing] = []
-        var obstacles = SVGRenderQueries.collectNodeRects(graph: graph) + Self.polaritySignRects(graph: graph)
+        let nodes = SVGRenderQueries.collectNodeRects(graph: graph)
+        var obstacles = nodes + Self.polaritySignRects(graph: graph, nodes: nodes)
 
         for loop in loops {
             let clockwise: Bool
@@ -108,10 +110,10 @@ public struct CLDOverlayProvider: NotationOverlayProvider {
         return markers
     }
 
-    private static func polaritySignRects(graph: VGraph) -> [VRect] {
+    private static func polaritySignRects(graph: VGraph, nodes: [VRect]) -> [VRect] {
         graph.edges.compactMap { edge in
             guard let layout = try? graph.get(edge: edge.id, attribute: Attributes.Edge.layoutData) else { return nil }
-            return SVGRenderQueries.endLabel(at: .to, of: layout, in: graph).map(SVGRenderQueries.endLabelRect)
+            return SVGRenderQueries.endLabel(at: .to, of: layout, clearOf: nodes).map(SVGRenderQueries.endLabelRect)
         }
     }
 
