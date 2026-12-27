@@ -1124,8 +1124,8 @@ branches.
 - `NecessaryCondition` — indispensable prerequisite tasks supporting CSFs, which
   can cascade into more specific sub-conditions
 
-**Edge types** — flowing top-to-bottom, each edge reading "in order to achieve
-[upper], we must have [lower]".
+**Edge types** — pointing up to the Goal at the top, each edge reading "in order
+to achieve [upper], we must have [lower]".
 - `csf_to_goal` — CriticalSuccessFactor → Goal
 - `nc_to_csf` — NecessaryCondition → CriticalSuccessFactor
 - `nc_to_nc` — a sub-condition supporting its parent

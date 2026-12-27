@@ -143,8 +143,8 @@ extension Notations {
                 .badge(NodeTypes.goal, "Goal", icon: "goal", fill: goalFill, border: goalBorder, text: goalText),
                 .badge(NodeTypes.criticalSuccessFactor, "CSF", icon: "critical-success-factor", fill: csfFill, border: csfBorder, text: csfText),
                 .badge(NodeTypes.necessaryCondition, "NC", icon: "necessary-condition", fill: ncFill, border: ncBorder, text: ncText),
-                // Top-to-bottom layout: Goal at top, NCs expand downward
-                .diagram([Attributes.Group.layoutDirection(.topToBottom)]),
+                // Edges point at the Goal, so bottom to top is what puts it at the top.
+                .diagram([Attributes.Group.layoutDirection(.bottomToTop)]),
             ]
         }
 

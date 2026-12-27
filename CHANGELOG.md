@@ -25,6 +25,7 @@ What changes for people who draw with VGraph or build on it. Versions up to
 - A year label or an axis that reaches past the edge of a Timeline is no longer cut off: the picture grows to hold it.
 - A long year label in a Timeline is drawn on several lines instead of running into its neighbour.
 - The text on cards with a type badge, as in IBIS, CRT or Impact Mapping, in the concepts of a Concept Map and in the stocks of a Causal Loop Diagram is slightly heavier, as the style guide asks. Such a node gets a little wider, so the layout of an existing diagram can shift.
+- A Goal Tree has its Goal at the top, with what it needs below, instead of upside down. For the old picture, write `layoutDirection: topToBottom`.
 - An Arithmetic `Equals` with a `backgroundColor` or `fontColor` of its own still shows whether the sum is right.
 
 ## 1.4.1
