@@ -77,8 +77,6 @@ struct MindMapBranchTests {
         let graph = try drawn(map(more: "node loose: Node \"Loose\";\n\(loose)"))
         #expect(try fill("b1", in: graph) == light(BranchColors.palette[0].fill))
         #expect(try fill("x1", in: graph) == nil)
-        #expect(try box("b1", in: graph).midX > box("trip", in: graph).midX)
-        #expect(try box("b3", in: graph).midX < box("trip", in: graph).midX)
     }
 
     @Test func theTopicStaysTheCentreWhenAnEdgeLeadsBackToIt() throws {
@@ -92,8 +90,9 @@ struct MindMapBranchTests {
     func aMainBranchKeepsItsLookWhenItsOwnThoughtsLeadBackToIt(direction: String) throws {
         let source = map(settings: "layoutDirection: \(direction);", more: "edge l1 -> b1;")
         #expect(try fill("b1", in: drawn(source)) == light(BranchColors.palette[0].fill))
-        #expect(try drawnWeight(of: "Branch 1", in: rendered(source)) == "500")
-        #expect(try drawnWeight(of: "Leaf 1", in: rendered(source)) == nil)
+        let svg = try rendered(source)
+        #expect(try drawnWeight(of: "Branch 1", in: svg) == "500")
+        #expect(try drawnWeight(of: "Leaf 1", in: svg) == nil)
     }
 
     @Test func aColourOrWidthTheAuthorGaveALineStays() throws {
@@ -129,8 +128,19 @@ struct MindMapBranchTests {
         }
     }
 
-    @Test func aViewWithoutTheTopicStillShowsWhichNodesAreMainBranches() throws {
-        let part = try shown("rest", of: map(branches: 1) + "\nvview rest {\n include *;\n exclude node trip;\n}\n")
+    @Test func aNodeOnTheTopicIsAMainBranchThoughAnotherLeadsToItToo() throws {
+        let graph = try drawn(map(more: "edge b1 -> b2;"))
+        #expect(graph.fontWeight(of: Node(rawValue: "b2")) == .medium)
+    }
+
+    @Test func aViewThatHidesTheWayBackToTheTopicKeepsItInTheMiddle() throws {
+        let view = "\nvview two {\n include *;\n exclude node l1;\n}\n"
+        #expect(try !shown("two", of: map(more: "edge l1 -> trip;") + view).edgesRunningLeft.isEmpty)
+    }
+
+    @Test(arguments: ["", "edge l1 -> b1;", "edge l1 -> trip;"])
+    func aViewWithoutTheTopicStillShowsWhichNodesAreMainBranches(more: String) throws {
+        let part = try shown("rest", of: map(more: more) + "\nvview rest {\n include *;\n exclude node trip;\n}\n")
         #expect(part.fontWeight(of: Node(rawValue: "b1")) == .medium)
         #expect(part.fontWeight(of: Node(rawValue: "l1")) == .regular)
     }

@@ -13,12 +13,6 @@ extension VGraph {
         guard laidOutToBothSides, let centre = Centre(of: self) else { return [] }
         return Set(edges.filter { centre.runsLeft($0) }.map { $0.id })
     }
-
-    /// An edge the notation does not allow brings an unknown type, which says nothing about it.
-    fileprivate var typesNothingMayLeadInto: Set<NodeType> {
-        let known = edgeTypes.filter { !$0.isUnknown }
-        return Set(known.map { $0.from }).subtracting(known.map { $0.to })
-    }
 }
 
 /// The root everything hangs on, and its branches in the order of the document.
@@ -27,12 +21,10 @@ struct Centre {
     let branches: [Set<Node>]
     private let left: Set<Node>
 
-    /// `nil` where every node has something leading into it, so that none is the root,
-    /// and the notation has no type that nothing may lead into.
+    /// `nil` where no node can be the root.
     init?(of graph: VGraph) {
         let topology = GraphTopology(edges: graph.edges)
-        let rootTypes = graph.typesNothingMayLeadInto
-        let typed = graph.nodes.filter { node in (try? graph.nodeType(for: node)).map { rootTypes.contains($0) } ?? false }
+        let typed = graph.typesNothingMayLeadInto.flatMap { graph.nodes(ofType: $0) }
         let candidates = typed.isEmpty ? graph.nodes.filter { (topology.incomingSources[$0] ?? []).isEmpty } : typed
         let roots = graph.inDeclarationOrder(candidates)
             .map { (node: $0, size: topology.reachable(from: [$0], past: { _ in true }).count) }

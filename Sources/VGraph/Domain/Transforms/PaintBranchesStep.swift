@@ -15,16 +15,26 @@ extension Attributes.Node {
         defaultValue: 0,
         target: .node
     )
+
+    public static let startsBranch = TypedAttributeDefinition<Bool>(
+        id: "node.startsBranch",
+        name: "Starts Branch",
+        description: "Whether this node hangs on the centre itself. Runtime-only.",
+        defaultValue: false,
+        target: .node
+    )
 }
 
 extension VGraph {
     static var recordBranchesStep: TransformStep {
         TransformStep(.recordBranches, recordsStructure: true) { (graph: VGraph) throws(VError) in
             guard let centre = Centre(of: graph) else { return graph }
-            return try graph.writing(
-                centre.branches.enumerated().flatMap { index, branch in
-                    branch.map { (key: ItemKey($0), attribute: Attributes.Node.branchNumber(index + 1)) }
-                })
+            let numbers = centre.branches.enumerated().flatMap { index, branch in
+                branch.map { (key: ItemKey($0), attribute: Attributes.Node.branchNumber(index + 1)) }
+            }
+            let starts = Set(graph.edges.filter { $0.from == centre.node }.map { $0.to })
+                .map { (key: ItemKey($0), attribute: Attributes.Node.startsBranch(true)) }
+            return try graph.writing(numbers + starts)
         }
     }
 
@@ -39,13 +49,7 @@ extension Notations.MindMap {
         TransformStep(.paintBranches) { (graph: VGraph) throws(VError) in
             guard graph.completedSteps.contains(.recordBranches) else { return graph }
             let topology = GraphTopology(edges: graph.edges)
-            // Where a view hides the Topic, a node drawn without what it hangs on starts its branch.
-            let centre = Centre(of: graph)?.node
-            let onTheCentre = centre.flatMap { graph.branchNumber(of: $0) == nil ? topology.outgoingTargets[$0] : nil } ?? []
-            let mainBranches = graph.nodes.filter {
-                graph.branchNumber(of: $0) != nil
-                    && (onTheCentre.contains($0) || lineFromItsBranch(to: $0, in: graph, topology: topology) == nil)
-            }
+            let mainBranches = graph.nodes.filter { startsABranch($0, in: graph, topology: topology) }
             let lines = graph.edges.flatMap { edge in
                 lineLook(of: edge, in: graph).map { (key: ItemKey(edge.id), attribute: $0) }
             }
@@ -75,6 +79,13 @@ extension Notations.MindMap {
             Attributes.Edge.color(BranchColors.branch(number).line.resolve(darkMode: false)),
             Attributes.Edge.penwidth(width),
         ]
+    }
+
+    /// A node that is drawn without what it hangs on starts one too.
+    private static func startsABranch(_ node: Node, in graph: VGraph, topology: GraphTopology) -> Bool {
+        guard graph.branchNumber(of: node) != nil else { return false }
+        return (try? graph.get(node: node, attribute: Attributes.Node.startsBranch)) == true
+            || lineFromItsBranch(to: node, in: graph, topology: topology) == nil
     }
 
     private static func lineFromItsBranch(to node: Node, in graph: VGraph, topology: GraphTopology) -> Edge? {

@@ -77,18 +77,17 @@ struct LayoutFromTheCentreTests {
     }
 
     @Test func whatNothingMayLeadIntoIsTheRootHoweverSmallItsTree() throws {
-        let graph = try VGraphTestApp().layoutGraph(
-            """
-            vgraph t: ImpactMapping "T" {
-                layoutDirection: bothSides;
-                node root: Goal "More guests"; node a: Actor "Guests"; node b: Actor "Cooks";
-                node loose: Actor "Suppliers"; node i: Impact "Deliver daily"; node j: Impact "Deliver less"; node k: Impact "Deliver late";
-                edge root -> a; edge root -> b; edge loose -> i; edge loose -> j; edge loose -> k;
-            }
-            """)
-        let middle = try position("root", in: graph).x
-        #expect(try position("a", in: graph).x > middle)
-        #expect(try position("b", in: graph).x < middle)
+        let sides = try sides(
+            of: """
+                vgraph t: ImpactMapping "T" {
+                    layoutDirection: bothSides;
+                    node root: Goal "More guests"; node a: Actor "Guests"; node b: Actor "Cooks";
+                    node loose: Actor "Suppliers"; node i: Impact "Deliver daily"; node j: Impact "Deliver less"; node k: Impact "Deliver late";
+                    edge root -> a; edge root -> b; edge loose -> i; edge loose -> j; edge loose -> k;
+                }
+                """)
+        #expect(sides.right.contains("a"))
+        #expect(sides.left.contains("b"))
     }
 
     @Test func aDiagramWithoutARootIsLaidOutToTheRight() throws {
