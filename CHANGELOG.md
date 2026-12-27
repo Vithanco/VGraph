@@ -5,6 +5,8 @@ What changes for people who draw with VGraph or build on it. Versions up to
 
 ## Unreleased
 
+## 1.4.2
+
 - A view rule can reach as far as the edges go: `upstream all`, `downstream all`, `+all` and `expand all`.
 - In the editor, right-clicking a node that something leads into offers **View what leads here**: it shows the node and everything upstream of it in a view of its own, or switches to that view if there is one already.
 - In the editor, **Add successor** and **Add predecessor → Other type…** use the notation's own relationship where it has one for the chosen type, instead of drawing a red edge with a warning.
