@@ -5,6 +5,8 @@ What changes for people who draw with VGraph or build on it. Versions up to
 
 ## Unreleased
 
+## 1.4.3
+
 - The `metagraph` of CRT, FRT and TRT no longer marks loops: it shows which types can be connected, not a diagram with loops.
 
 ## 1.4.2
