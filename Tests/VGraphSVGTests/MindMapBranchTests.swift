@@ -72,6 +72,30 @@ struct MindMapBranchTests {
         #expect(try fill("b\(count)", in: graph) != fill("b1", in: graph))
     }
 
+    @Test func theTopicStaysTheCentreWhenALooseNodeHasMoreOnIt() throws {
+        let loose = (1...9).map { "node x\($0): Node \"Extra \($0)\"; edge loose -> x\($0);" }.joined(separator: "\n")
+        let graph = try drawn(map(more: "node loose: Node \"Loose\";\n\(loose)"))
+        #expect(try fill("b1", in: graph) == light(BranchColors.palette[0].fill))
+        #expect(try fill("x1", in: graph) == nil)
+        #expect(try box("b1", in: graph).midX > box("trip", in: graph).midX)
+        #expect(try box("b3", in: graph).midX < box("trip", in: graph).midX)
+    }
+
+    @Test func theTopicStaysTheCentreWhenAnEdgeLeadsBackToIt() throws {
+        let graph = try drawn(map(more: "edge l1 -> trip;"))
+        for number in 1...3 {
+            #expect(try fill("b\(number)", in: graph) == light(BranchColors.palette[number - 1].fill))
+        }
+    }
+
+    @Test(arguments: ["bothSides", "topToBottom"])
+    func aMainBranchKeepsItsLookWhenItsOwnThoughtsLeadBackToIt(direction: String) throws {
+        let source = map(settings: "layoutDirection: \(direction);", more: "edge l1 -> b1;")
+        #expect(try fill("b1", in: drawn(source)) == light(BranchColors.palette[0].fill))
+        #expect(try drawnWeight(of: "Branch 1", in: rendered(source)) == "500")
+        #expect(try drawnWeight(of: "Leaf 1", in: rendered(source)) == nil)
+    }
+
     @Test func aColourOrWidthTheAuthorGaveALineStays() throws {
         let graph = try drawn(
             map(more: "node own: Node \"Own\"; edge b1 -> own [color: \"#aa0000\"; penwidth: 5];"))
@@ -103,6 +127,12 @@ struct MindMapBranchTests {
             let color = try graph.get(edge: edge("b2", "l2", in: graph).id, attribute: Attributes.Edge.color)
             #expect(color == light(BranchColors.palette[1].line))
         }
+    }
+
+    @Test func aViewWithoutTheTopicStillShowsWhichNodesAreMainBranches() throws {
+        let part = try shown("rest", of: map(branches: 1) + "\nvview rest {\n include *;\n exclude node trip;\n}\n")
+        #expect(part.fontWeight(of: Node(rawValue: "b1")) == .medium)
+        #expect(part.fontWeight(of: Node(rawValue: "l1")) == .regular)
     }
 
     @Test func theColoursAreNotWrittenIntoTheDocument() throws {

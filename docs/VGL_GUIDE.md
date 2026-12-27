@@ -162,7 +162,9 @@ header and in a `vnotation`.
 
 Two directions put the root in the middle, which suits trees: `bothSides` draws
 half of its branches to the left, `radial` spreads them all around. The root is
-the node nothing leads into, the one with the largest tree if there are several.
+a node of the type that nothing may lead into, such as a Mind Map's Topic. Without
+one, it is a node nothing leads into. If there are several, it is the one with
+the largest tree.
 With `bothSides`, lines without arrowheads or labels are drawn as even curves;
 `radial` curves every line. Setting `splines`, as in `splines: "line";` for
 straight ones, turns either off.

@@ -39,7 +39,13 @@ extension Notations.MindMap {
         TransformStep(.paintBranches) { (graph: VGraph) throws(VError) in
             guard graph.completedSteps.contains(.recordBranches) else { return graph }
             let topology = GraphTopology(edges: graph.edges)
-            let mainBranches = graph.nodes.filter { startsABranch($0, in: graph, topology: topology) }
+            // Where a view hides the Topic, a node drawn without what it hangs on starts its branch.
+            let centre = Centre(of: graph)?.node
+            let onTheCentre = centre.flatMap { graph.branchNumber(of: $0) == nil ? topology.outgoingTargets[$0] : nil } ?? []
+            let mainBranches = graph.nodes.filter {
+                graph.branchNumber(of: $0) != nil
+                    && (onTheCentre.contains($0) || lineFromItsBranch(to: $0, in: graph, topology: topology) == nil)
+            }
             let lines = graph.edges.flatMap { edge in
                 lineLook(of: edge, in: graph).map { (key: ItemKey(edge.id), attribute: $0) }
             }
@@ -69,11 +75,6 @@ extension Notations.MindMap {
             Attributes.Edge.color(BranchColors.branch(number).line.resolve(darkMode: false)),
             Attributes.Edge.penwidth(width),
         ]
-    }
-
-    /// A node that is drawn without what it hangs on starts one too.
-    private static func startsABranch(_ node: Node, in graph: VGraph, topology: GraphTopology) -> Bool {
-        graph.branchNumber(of: node) != nil && lineFromItsBranch(to: node, in: graph, topology: topology) == nil
     }
 
     private static func lineFromItsBranch(to node: Node, in graph: VGraph, topology: GraphTopology) -> Edge? {
