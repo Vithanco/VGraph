@@ -38,7 +38,6 @@ public enum LayoutDirection: EnumAttributeType {
     case rightToLeft
     /// The root in the middle, half of its branches on the left.
     case bothSides
-    /// The root in the middle, everything else around it.
     case radial
 
     public static var typeName: String {

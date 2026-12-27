@@ -1,6 +1,5 @@
-// How a Mind Map's branches look. Which branch a node is in is found on the model
-// and recorded, as back links are, so that hiding a branch in a view does not
-// recolour the ones after it (ADR-0048). The look itself is asked of what is drawn.
+// Branches are recorded before a view hides anything (ADR-0048); how they look
+// depends on what is drawn.
 
 extension TransformStep.Id {
     public static var paintBranches: Self { "paintBranches" }
@@ -54,7 +53,6 @@ extension Notations.MindMap {
                 lineLook(of: edge, in: graph).map { (key: ItemKey(edge.id), attribute: $0) }
             }
             let weights = mainBranches.map { (key: ItemKey($0), attribute: Attributes.Node.fontWeight(.medium)) }
-            // What the author, or a `vnotation`, says stays.
             let coloured = try graph.writing(
                 (lines + weights).filter { graph.explicitValue($0.attribute.definition, for: $0.key) == nil })
             // As text, because a stored colour comes back without its token's id.
@@ -81,7 +79,6 @@ extension Notations.MindMap {
         ]
     }
 
-    /// A node that is drawn without what it hangs on starts one too.
     private static func startsABranch(_ node: Node, in graph: VGraph, topology: GraphTopology) -> Bool {
         guard graph.branchNumber(of: node) != nil else { return false }
         return (try? graph.get(node: node, attribute: Attributes.Node.startsBranch)) == true

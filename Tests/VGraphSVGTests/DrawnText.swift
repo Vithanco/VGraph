@@ -32,7 +32,7 @@ func textElement(svg: String, content: String) -> String? {
     return String(svg[start.lowerBound..<end.upperBound])
 }
 
-/// The CSS weight `content` is drawn with, `nil` for regular.
+/// `nil` for regular, which is drawn without the attribute.
 func drawnWeight(of content: String, in svg: String) throws -> String? {
     attributeValues("font-weight", in: try #require(textElement(svg: svg, content: content))).first
 }

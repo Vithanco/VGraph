@@ -4,10 +4,8 @@ import VGraph
 
 @testable import VGraphvizLib
 
-/// The two directions that put the root in the middle instead of at an edge.
 struct LayoutFromTheCentreTests {
 
-    /// Four branches of one leaf each, so the halves are the first two and the last two.
     private func tree(_ direction: String, notation: String = "IBIS", settings: String = "", more: String = "") -> String {
         """
         vgraph t: \(notation) "T" {
@@ -38,6 +36,12 @@ struct LayoutFromTheCentreTests {
         let sides = try sides(of: tree("bothSides"))
         #expect(sides.right == ["a", "a1", "b", "b1"])
         #expect(sides.left == ["c", "c1", "d", "d1"])
+    }
+
+    @Test func theRightHalfIsTheLargerWhenTheyCannotBeEqual() throws {
+        let sides = try sides(of: tree("bothSides", more: "node e: Answer \"Fifth\"; edge root -> e;"))
+        #expect(sides.right == ["a", "a1", "b", "b1", "c", "c1"])
+        #expect(sides.left == ["d", "d1", "e"])
     }
 
     @Test func eachSideKeepsTheOrderOfTheDocument() throws {

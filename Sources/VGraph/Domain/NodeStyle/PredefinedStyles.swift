@@ -236,7 +236,6 @@ extension NodeStyleLayout {
             ))
     }
 
-    /// No box and no fill, so that the text sits on whatever is behind it.
     public static func textAlone(color: SemanticColor) -> NodeStyleLayout {
         .background(.clear(shape: .box), .padded(NodeStyleConstants.roundedBoxInsets, .nodeText(color: color)))
     }
@@ -249,7 +248,6 @@ extension NodeStyleLayout {
                 overlay: .padded(NodeStyleConstants.underlinedTextInsets, .nodeText(color: color))))
     }
 
-    /// A rounded box told apart by its fill alone.
     public static func filledBox(fill: SemanticColor, textColor: SemanticColor) -> NodeStyleLayout {
         .background(.appearance(shape: .box, color: fill), .padded(NodeStyleConstants.filledBoxInsets, .nodeText(color: textColor)))
     }

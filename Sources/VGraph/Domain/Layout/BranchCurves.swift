@@ -1,6 +1,4 @@
-// The lines of a two-sided layout, drawn anew once Graphviz has placed the nodes:
-// its own curves bend one line and not the next, and none ends on an underline
-// (ADR-0048).
+// Why these lines are not left to Graphviz: ADR-0048.
 
 extension VGraph {
     /// Only lines without arrowheads and labels, whose places depend on the path
@@ -37,7 +35,6 @@ extension VGraph {
         return try writing(places + paths)
     }
 
-    /// Where layout put `node`; `nil` before it has.
     public func layoutedBox(of node: Node) -> VRect? {
         guard let centre = try? get(node: node, attribute: Attributes.Node.layoutedPos),
             let size = try? get(node: node, attribute: Attributes.Node.layoutedSize)
@@ -46,14 +43,11 @@ extension VGraph {
     }
 }
 
-/// The nodes' boxes by the column Graphviz put them in. It centres a column's
-/// nodes on each other, which is how one is recognised.
+/// Graphviz centres a column's nodes on each other, which is how one is recognised.
 private struct LayoutColumns {
     let boxes: [Node: VRect]
     private let columns: [[Node]]
-    /// The boxes in a node's column, its own included.
     private let columnBoxes: [Node: [VRect]]
-    /// Where a line meets a node: halfway up its side, or on its underline.
     private let lineHeights: [Node: Double]
 
     init(of graph: VGraph) {
@@ -85,8 +79,6 @@ private struct LayoutColumns {
         }
     }
 
-    /// `movable` nodes moved within their columns to the edge that faces `centre`,
-    /// so that what is equally far out starts at the same place, however long it is.
     func linedUp(_ movable: Set<Node>, towards centre: Node) -> LayoutColumns {
         guard let middle = boxes[centre]?.midX else { return self }
         let moved = columns.reduce(into: boxes) { result, column in
@@ -101,8 +93,6 @@ private struct LayoutColumns {
         return LayoutColumns(boxes: moved, columns: columns, lineHeights: lineHeights)
     }
 
-    /// One bend, arriving level so that it runs on into an underline. It keeps to
-    /// the gap between the columns wherever a neighbour is in its way.
     func path(from: Node, to: Node) -> [VPoint]? {
         guard let source = boxes[from], let target = boxes[to], let startY = lineHeights[from], let endY = lineHeights[to]
         else { return nil }

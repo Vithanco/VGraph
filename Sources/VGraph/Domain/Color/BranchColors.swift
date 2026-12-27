@@ -1,4 +1,4 @@
-/// The colours that tell the branches around a centre apart (Style Guide §03).
+/// Style Guide §03.
 public struct BranchColors: Hashable, Sendable {
     public let fill: SemanticColor
     public let line: SemanticColor
@@ -21,7 +21,6 @@ public struct BranchColors: Hashable, Sendable {
         BranchColors("magenta", fill: "#fdeaf8", line: "#b83898", text: "#680a50"),
     ]
 
-    /// `number` counts from 1; past the end the palette starts again.
     static func branch(_ number: Int) -> BranchColors { palette[(number - 1) % palette.count] }
 
     static let innerLineWidth: Double = 3

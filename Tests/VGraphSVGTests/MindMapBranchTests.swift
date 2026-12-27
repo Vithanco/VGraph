@@ -4,7 +4,6 @@ import Testing
 @testable import App
 @testable import VGraph
 
-/// What a branch of a Mind Map shares: its colour, and lines that run out from the Topic.
 struct MindMapBranchTests {
 
     private func map(branches: Int = 3, settings: String = "", more: String = "") -> String {
@@ -52,8 +51,6 @@ struct MindMapBranchTests {
             center: try graph.get(node: node, attribute: Attributes.Node.layoutedPos),
             size: try graph.get(node: node, attribute: Attributes.Node.layoutedSize))
     }
-
-    // MARK: - Colours
 
     @Test func eachBranchHasTheNextColourInTheOrderOfTheDocument() throws {
         let graph = try drawn(map())
@@ -108,6 +105,13 @@ struct MindMapBranchTests {
         #expect(light(underline) == VColor(hexString: "#aa0000"))
     }
 
+    @Test func aLineWidthANotationSetsStays() throws {
+        let notation = "vnotation Notes extends MindMap {\n edge type: node_to_node from: Node to: Node [penwidth: 5];\n}\n"
+        let graph = try drawn(notation + map().replacingOccurrences(of: ": MindMap ", with: ": Notes "))
+        #expect(try line("b1", "l1", in: graph).penwidth == 5)
+        #expect(try line("trip", "b1", in: graph).penwidth == BranchColors.innerLineWidth)
+    }
+
     @Test func linesAreThickestAtTheTopic() throws {
         let graph = try drawn(map())
         let inner = try #require(try line("trip", "b1", in: graph).penwidth)
@@ -145,6 +149,12 @@ struct MindMapBranchTests {
         #expect(part.fontWeight(of: Node(rawValue: "l1")) == .regular)
     }
 
+    @Test func aNodeShownWithoutTheBranchItHangsOnIsAMainBranch() throws {
+        let part = try shown("two", of: map() + "\nvview two {\n include *;\n exclude node b1;\n}\n")
+        #expect(part.fontWeight(of: Node(rawValue: "l1")) == .medium)
+        #expect(part.fontWeight(of: Node(rawValue: "l2")) == .regular)
+    }
+
     @Test func theColoursAreNotWrittenIntoTheDocument() throws {
         let app = VGraphTestApp()
         let exported = try app.exportDocument(graph: app.parseGraph(map()))
@@ -162,8 +172,6 @@ struct MindMapBranchTests {
         #expect(dark.contains(line.darkHex.lowercased()))
         #expect(!dark.contains(line.lightHex))
     }
-
-    // MARK: - Text weight
 
     private func rendered(_ source: String) throws -> String {
         try VGraphTestApp().renderGraph(source, darkMode: false).rendered
@@ -197,8 +205,6 @@ struct MindMapBranchTests {
         let svg = try rendered(map(more: "node own: Node \"Own\" [fontWeight: bold]; edge trip -> own;"))
         #expect(try drawnWeight(of: "Own", in: svg) == "700")
     }
-
-    // MARK: - Lines
 
     @Test func aLineRunsFromTheBoxIntoTheUnderline() throws {
         let graph = try drawn(map())

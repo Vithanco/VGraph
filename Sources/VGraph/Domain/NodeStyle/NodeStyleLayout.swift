@@ -13,7 +13,6 @@ public indirect enum NodeStyleLayout: VProtocol, AttributeType {
     case overlay(base: NodeStyleLayout, overlay: NodeStyleLayout)
     /// A 4px left accent bar — overlaid on top of the background, full height of its bounds.
     case accentBar(width: Double, color: SemanticColor)
-    /// A line along the bottom of the text, for a node that an edge runs into like a pen stroke.
     case underline(width: Double, color: SemanticColor)
     /// A small left-aligned type label row, uppercase — used in the accent strip design.
     case typeLabel(text: String, font: VFont, color: SemanticColor)

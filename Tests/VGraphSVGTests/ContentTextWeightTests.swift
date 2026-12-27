@@ -1,7 +1,7 @@
 import TestSupport
 import Testing
 
-/// What a node says is medium; what only connects nodes is regular (Style Guide, "Node content").
+/// Style Guide, "Node content".
 struct ContentTextWeightTests {
 
     private func rendered(_ source: String) throws -> String {

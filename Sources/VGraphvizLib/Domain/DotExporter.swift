@@ -267,7 +267,6 @@ public struct DotExporter: ForExportAGraph {
         ].joined(separator: ", ")
     }
 
-    /// An edge given reversed is written head to tail, and each thing said about one end moves to the other.
     private func turnedRound(_ attributes: [(Attribute.Id, String)], of edge: Edge, in graph: VGraph) -> [(Attribute.Id, String)] {
         let otherEnd: [Attribute.Id: Attribute.Id] = [
             Attributes.Edge.arrowHead.id: Attributes.Edge.arrowTail.id,

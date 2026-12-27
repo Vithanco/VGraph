@@ -42,7 +42,6 @@ extension VGraph {
         !edgeType.isUnknown && !edgeType.isDerived
     }
 
-    /// By what the notation declares, whatever edges the diagram or a view adds.
     var typesNothingMayLeadInto: Set<NodeType> {
         let declared = declaredPairs
         return Set(declared.map { $0.from }).subtracting(declared.map { $0.to })

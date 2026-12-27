@@ -115,7 +115,6 @@ extension VGraph {
         }
     }
 
-    /// What a notation finds out about its loops or branches, which hiding and folding would lose.
     func recordingStructure() throws(VError) -> VGraph {
         guard let step = Notations.compiledEntry(of: self)?.step, step.recordsStructure else { return self }
         return try step(self)

@@ -10,8 +10,8 @@ public struct TransformStep {
 
     public let id: Id
     public let prerequisites: [Id]
-    /// Whether it writes down what it finds in the model, which has to happen before a view hides anything.
-    /// Such a step runs only once: a second time, it would find what the view has left.
+    /// Such a step runs before a view hides anything, and only once: a second time,
+    /// it would find what the view has left.
     let recordsStructure: Bool
     private let body: GraphTransform
 

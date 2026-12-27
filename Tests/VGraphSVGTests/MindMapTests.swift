@@ -43,8 +43,6 @@ struct MindMapTests {
         Notations.analyzeQuality(graph: try VGraphTestApp().parseGraph(source)).messages.map { $0.message }
     }
 
-    // MARK: - Looks
-
     private let deeper = "node view: Node \"With a view\"; edge ribeira -> view;"
 
     @Test func onTwoSidesOnlyTheTopicAndItsBranchesAreBoxed() throws {
@@ -96,8 +94,6 @@ struct MindMapTests {
         #expect(try app.parseGraph(map()).get(attribute: Attributes.Group.layoutDirection) == .bothSides)
         #expect(try app.parseGraph(map("layoutDirection: radial;")).get(attribute: Attributes.Group.layoutDirection) == .radial)
     }
-
-    // MARK: - Rules
 
     @Test func aTreeAroundOneTopicIsClean() throws {
         #expect(try findings(map()).isEmpty)

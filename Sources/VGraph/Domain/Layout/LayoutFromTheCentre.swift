@@ -8,20 +8,17 @@ extension VGraph {
         (try? get(attribute: Attributes.Group.splines)) == Attributes.Group.splines.defaultValue
     }
 
-    /// What runs leftwards from the centre of a two-sided layout.
     public var edgesRunningLeft: Set<Edge.Id> {
         guard laidOutToBothSides, let centre = Centre(of: self) else { return [] }
         return Set(edges.filter { centre.runsLeft($0) }.map { $0.id })
     }
 }
 
-/// The root everything hangs on, and its branches in the order of the document.
 struct Centre {
     let node: Node
     let branches: [Set<Node>]
     private let left: Set<Node>
 
-    /// `nil` where no node can be the root.
     init?(of graph: VGraph) {
         let topology = GraphTopology(edges: graph.edges)
         let typed = graph.typesNothingMayLeadInto.flatMap { graph.nodes(ofType: $0) }
@@ -48,8 +45,6 @@ struct Centre {
         left.contains(edge.to) && (edge.from == node || left.contains(edge.from))
     }
 
-    /// How many go first so that both halves are as high as each other, without
-    /// changing the order; the first half is the larger when they cannot be.
     private static func evenSplit(_ heights: [Int]) -> Int {
         let total = heights.reduce(0, +)
         var first = 0
