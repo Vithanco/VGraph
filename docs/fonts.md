@@ -14,6 +14,8 @@ What the tables leave out:
   Emoji, symbols and CJK get the widest seen in browsers (`FallbackWidths`);
   other letters count as an average one, which is loose for Arabic and Hebrew
   and tight for Hindi.
+- **Weight, outside DM Sans.** Heavier text in another family is measured as regular,
+  which is a little tight.
 - **The installed font.** Where the viewer lacks the family and another is
   substituted, the fit is only as good as the substitute.
 

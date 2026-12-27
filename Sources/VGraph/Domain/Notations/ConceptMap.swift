@@ -144,8 +144,12 @@ extension Notations {
             let fromConcept = [Attributes.Edge.dir(.back), Attributes.Edge.arrowHead("none"), Attributes.Edge.arrowTail("dot")]
             let toConcept = [Attributes.Edge.dir(.forward), Attributes.Edge.arrowHead("normal"), Attributes.Edge.arrowTail("none")]
             return [
-                .preset(NodeTypes.concept, .contentNode(fill: conceptFill, border: conceptBorder, textColor: conceptText)),
-                .preset(NodeTypes.emphasizedConcept, .contentNode(fill: emphFill, border: emphBorder, textColor: emphText)),
+                .preset(
+                    NodeTypes.concept, .contentNode(fill: conceptFill, border: conceptBorder, textColor: conceptText),
+                    fontWeight: .medium),
+                .preset(
+                    NodeTypes.emphasizedConcept, .contentNode(fill: emphFill, border: emphBorder, textColor: emphText),
+                    fontWeight: .medium),
                 // Relation: ghost pill — subtle tinted capsule, visually subordinate
                 .preset(NodeTypes.relation, .ghostPill, fontsize: 11),
                 // Each subject–object pair is its own proposition (ADR-0037).

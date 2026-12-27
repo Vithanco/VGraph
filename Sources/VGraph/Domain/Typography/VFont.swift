@@ -44,11 +44,24 @@ public enum FontFamily: String, CaseIterable, VProtocol {
     }
 }
 
-public enum FontWeight: Sendable {
+public enum FontWeight: EnumAttributeType {
     case regular
     case medium
     case semibold
     case bold
+
+    public var value: String {
+        switch self {
+        case .regular: return "regular"
+        case .medium: return "medium"
+        case .semibold: return "semibold"
+        case .bold: return "bold"
+        }
+    }
+
+    public var readableName: String { value }
+
+    public static let typeName: String = "FontWeight"
 }
 
 public struct VFont: VProtocol, Identifiable, CustomStringConvertible {

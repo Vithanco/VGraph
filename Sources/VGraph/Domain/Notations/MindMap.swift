@@ -78,7 +78,7 @@ extension Notations {
 
         public static var values: [TypeValues] {
             [
-                .preset(NodeTypes.topic, .filledBox(fill: topicFill, textColor: topicText), fontsize: 18),
+                .preset(NodeTypes.topic, .filledBox(fill: topicFill, textColor: topicText), fontsize: 18, fontWeight: .semibold),
                 .preset(NodeTypes.node, nodeLook),
                 .nodeType(NodeTypes.node, [Attributes.Node.totalInDegreeMin(1)]),
                 .edgeType(EdgeTypes.topicToNode, [Attributes.Edge.dir(.none)]),

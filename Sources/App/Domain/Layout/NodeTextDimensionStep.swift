@@ -21,7 +21,7 @@ private func calculateTextSize(node: Node, in graph: VGraph) throws(VError) -> V
     let wrappedLines = (try? graph.get(node: node, attribute: Attributes.Node.wrappedText)) ?? []
     let font = graph.font(of: node)
 
-    let textSize = TextSizeEstimator.estimateSize(lines: wrappedLines, font: font)
+    let textSize = TextSizeEstimator.estimateSize(lines: wrappedLines, font: font, weight: graph.fontWeight(of: node))
 
     return try graph.setting(
         node: node,

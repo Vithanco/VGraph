@@ -93,7 +93,8 @@ public struct TypeValues: Sendable {
 extension TypeValues {
     /// A node type drawn by a preset layout, in DM Sans.
     public static func preset(
-        _ type: NodeType, _ layout: NodeStyleLayout, fontsize: Double = 13, badgeTypeName: String? = nil
+        _ type: NodeType, _ layout: NodeStyleLayout, fontsize: Double = 13, fontWeight: FontWeight = .regular,
+        badgeTypeName: String? = nil
     ) -> TypeValues {
         .nodeType(
             type,
@@ -101,6 +102,7 @@ extension TypeValues {
                 Attributes.Node.nodeStyle(.presetLayout),
                 Attributes.Node.style(layout),
                 Attributes.Node.fontsize(fontsize),
+                Attributes.Node.fontWeight(fontWeight),
                 Attributes.Node.fontname(.dmSans),
             ]
                 + (badgeTypeName.map { [Attributes.Node.minWidth(NodeStyleConstants.iconBadgeMinWidth(typeLabel: $0))] } ?? [])
@@ -118,6 +120,7 @@ extension TypeValues {
                 Attributes.Node.nodeStyle(.presetLayout),
                 Attributes.Node.style(.iconTypeChip(fill: fill, border: border, icon: icon, typeName: typeName)),
                 Attributes.Node.fontsize(13),
+                Attributes.Node.fontWeight(.medium),
                 Attributes.Node.fontname(.dmSans),
                 Attributes.Node.minWidth(NodeStyleConstants.typeChipMinWidth(typeLabel: typeName)),
             ])
@@ -128,7 +131,7 @@ extension TypeValues {
     public static func strip(
         _ type: NodeType, fill: SemanticColor, border: SemanticColor, text: SemanticColor
     ) -> TypeValues {
-        .preset(type, .accentStrip(backgroundColor: fill, borderColor: border, textColor: text))
+        .preset(type, .accentStrip(backgroundColor: fill, borderColor: border, textColor: text), fontWeight: .medium)
     }
 
     /// Drawn as a black icon alone.

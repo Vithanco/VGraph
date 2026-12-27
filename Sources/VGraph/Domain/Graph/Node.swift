@@ -191,6 +191,14 @@ extension Attributes {
             target: .node
         )
 
+        public static let fontWeight = TypedAttributeDefinition<FontWeight>(
+            id: "node.fontWeight",
+            name: "fontWeight",
+            description: "How heavy a node's text is: regular, medium, semibold or bold",
+            defaultValue: .regular,
+            target: .node
+        )
+
         public static let layoutedPos = TypedAttributeDefinition<VPoint>(
             id: "node.layoutedPos",
             name: "Layouted Position",
@@ -328,6 +336,7 @@ extension Attributes {
             Node.fixedsize.asDefinition,
             Node.fontname.asDefinition,
             Node.fontsize.asDefinition,
+            Node.fontWeight.asDefinition,
             Node.layoutedPos.asDefinition,
             Node.layoutedSize.asDefinition,
             Node.wrappedText.asDefinition,
@@ -356,5 +365,9 @@ extension VGraph {
             let fontFamily = try? get(node: node, attribute: Attributes.Node.fontname)
         else { return .default }
         return VFont(family: fontFamily, size: fontSize)
+    }
+
+    public func fontWeight(of node: Node) -> FontWeight {
+        (try? get(node: node, attribute: Attributes.Node.fontWeight)) ?? .regular
     }
 }

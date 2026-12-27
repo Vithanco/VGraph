@@ -257,4 +257,12 @@ struct TextWrappingTest {
         #expect(lines.count > 1)
         #expect(lines.contains { $0.contains("WebSocket") })
     }
+
+    @Test
+    func heavierTextBreaksWhereItNoLongerFits() {
+        let (text, font) = ("What to see", VFont(size: 13))
+        let room = TextSizeEstimator.estimateWidth(text: text, font: font)
+        #expect(TextWrapping.findOptimalLineBreaks(text, font: font, maxWidth: room) == [text])
+        #expect(TextWrapping.findOptimalLineBreaks(text, font: font, weight: .semibold, maxWidth: room).count == 2)
+    }
 }

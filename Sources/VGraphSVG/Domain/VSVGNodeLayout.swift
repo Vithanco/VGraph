@@ -4,7 +4,7 @@ public enum VSVGNodeLayout {
 
     public static func render(
         style: NodeStyleLayout, wrappedText: [String], bounds: VRect, font: VFont,
-        nodeTextSize: VSize? = nil, darkMode: Bool
+        fontWeight: FontWeight = .regular, nodeTextSize: VSize? = nil, darkMode: Bool
     ) throws(VError) -> VSVGNode {
         let relativeBounds = VRect(origin: .zero, size: bounds.size)
         let content = VSVGNode.fragment(
@@ -15,7 +15,7 @@ public enum VSVGNodeLayout {
                 case .drawing(let drawing):
                     return renderDrawing(
                         drawing, wrappedText: wrappedText, bounds: placed.bounds, font: font,
-                        nodeTextSize: nodeTextSize, darkMode: darkMode)
+                        fontWeight: fontWeight, nodeTextSize: nodeTextSize, darkMode: darkMode)
                 }
             })
         return VSVGBuilder.group(transform: VSVGBuilder.translate(x: bounds.origin.x, y: bounds.origin.y), children: [content])
@@ -26,8 +26,8 @@ public enum VSVGNodeLayout {
     }
 
     private static func renderDrawing(
-        _ layout: NodeStyleLayout, wrappedText: [String], bounds: VRect, font: VFont, nodeTextSize: VSize?,
-        darkMode: Bool
+        _ layout: NodeStyleLayout, wrappedText: [String], bounds: VRect, font: VFont, fontWeight: FontWeight,
+        nodeTextSize: VSize?, darkMode: Bool
     ) -> VSVGNode {
         switch layout {
 
@@ -77,7 +77,7 @@ public enum VSVGNodeLayout {
 
         case .italicNodeText(let colorSem):
             return renderNodeText(
-                wrappedText, bounds: bounds, font: font, textSize: nodeTextSize,
+                wrappedText, bounds: bounds, font: font, fontWeight: fontWeight, textSize: nodeTextSize,
                 color: resolved(colorSem, darkMode: darkMode), fontStyle: "italic")
 
         case .subtitleText(let text, let colorSem):
@@ -145,7 +145,7 @@ public enum VSVGNodeLayout {
 
         case .nodeText(let colorSem):
             return renderNodeText(
-                wrappedText, bounds: bounds, font: font, textSize: nodeTextSize,
+                wrappedText, bounds: bounds, font: font, fontWeight: fontWeight, textSize: nodeTextSize,
                 color: resolved(colorSem, darkMode: darkMode))
 
         case .empty:
@@ -216,7 +216,8 @@ public enum VSVGNodeLayout {
     // MARK: - Background
 
     private static func renderNodeText(
-        _ lines: [String], bounds: VRect, font: VFont, textSize: VSize?, color: VColor, fontStyle: String = "normal"
+        _ lines: [String], bounds: VRect, font: VFont, fontWeight: FontWeight, textSize: VSize?, color: VColor,
+        fontStyle: String = "normal"
     ) -> VSVGNode {
         let lineHeight = TextSizeEstimator.lineHeight(lineCount: lines.count, font: font)
         let textHeight = textSize?.height ?? (lineHeight * Double(lines.count))
@@ -227,7 +228,7 @@ public enum VSVGNodeLayout {
                     bounds.origin.y + verticalOffset + lineHeight / 2 + lineHeight * Double(index) + font.size * 0.35
                 return VSVGBuilder.text(
                     x: bounds.midX, y: y, content: line, font: font, color: color,
-                    anchor: "middle", fontStyle: fontStyle)
+                    anchor: "middle", fontWeight: fontWeight, fontStyle: fontStyle)
             })
     }
 

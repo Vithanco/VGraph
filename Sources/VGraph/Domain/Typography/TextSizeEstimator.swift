@@ -6,10 +6,10 @@ public struct TextSizeEstimator {
         Double(thousandthsOfEm(text, family: font.family, weight: weight)) * font.size / 1000
     }
 
-    public static func estimateSize(lines: [String], font: VFont) -> VSize {
+    public static func estimateSize(lines: [String], font: VFont, weight: FontWeight = .regular) -> VSize {
         guard !lines.isEmpty else { return VSize.zero }
 
-        let maxWidth = lines.map { estimateWidth(text: $0, font: font) }.max() ?? 0
+        let maxWidth = lines.map { estimateWidth(text: $0, font: font, weight: weight) }.max() ?? 0
         return VSize(width: maxWidth, height: height(lineCount: lines.count, font: font))
     }
 

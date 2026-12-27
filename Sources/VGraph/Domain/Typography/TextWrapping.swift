@@ -85,9 +85,9 @@ public struct TextWrapping {
         let ends: [Int]
         let hasCutWords: Bool
 
-        init(_ text: String, family: FontFamily, maxWidth: Double) {
+        init(_ text: String, family: FontFamily, weight: FontWeight, maxWidth: Double) {
             let (tokens, softBreaks) = TextWrapping.tokenizeForWrapping(text)
-            let space = TextSizeEstimator.thousandthsOfEm(" ", family: family)
+            let space = TextSizeEstimator.thousandthsOfEm(" ", family: family, weight: weight)
             var words: [String] = []
             var gaps: [Int] = []
             var ends = [0]
@@ -98,14 +98,14 @@ public struct TextWrapping {
                 ends.append(ends[ends.count - 1] + gap + width)
             }
             for (token, softBreak) in zip(tokens, softBreaks) {
-                let width = TextSizeEstimator.thousandthsOfEm(token, family: family)
+                let width = TextSizeEstimator.thousandthsOfEm(token, family: family, weight: weight)
                 guard Double(width) > maxWidth else {
                     append(token, width: width, softBreak: softBreak)
                     continue
                 }
                 for (index, piece) in TextWrapping.cutUnspaced(token).enumerated() {
                     append(
-                        piece, width: TextSizeEstimator.thousandthsOfEm(piece, family: family),
+                        piece, width: TextSizeEstimator.thousandthsOfEm(piece, family: family, weight: weight),
                         softBreak: index > 0 || softBreak)
                 }
             }
@@ -170,9 +170,11 @@ public struct TextWrapping {
         }
     }
 
-    public static func findOptimalLineBreaks(_ text: String, font: VFont, maxWidth: Double) -> [String] {
+    public static func findOptimalLineBreaks(
+        _ text: String, font: VFont, weight: FontWeight = .regular, maxWidth: Double
+    ) -> [String] {
         let maxWidth = maxWidth / font.size * 1000
-        let measured = MeasuredWords(text, family: font.family, maxWidth: maxWidth)
+        let measured = MeasuredWords(text, family: font.family, weight: weight, maxWidth: maxWidth)
         let wordCount = measured.words.count
         guard wordCount > 0 else { return [] }
 

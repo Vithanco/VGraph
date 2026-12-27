@@ -13,7 +13,8 @@ extension DisplayPipeline {
             var result = graph
             for node in graph.nodes {
                 let label = (try? graph.get(node: node, attribute: Attributes.Node.label)) ?? ""
-                let lines = TextWrapping.findOptimalLineBreaks(label, font: graph.font(of: node), maxWidth: maxWidth)
+                let lines = TextWrapping.findOptimalLineBreaks(
+                    label, font: graph.font(of: node), weight: graph.fontWeight(of: node), maxWidth: maxWidth)
                 result = try result.setting(node: node, attribute: Attributes.Node.wrappedText(lines))
             }
             for edge in graph.edges {

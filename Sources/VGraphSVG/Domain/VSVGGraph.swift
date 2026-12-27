@@ -18,7 +18,7 @@ public enum VSVGGraph {
                 let font: VFont = graph.font(of: node)
                 let content = try VSVGNodeLayout.render(
                     style: style, wrappedText: wrappedText, bounds: nodeBounds, font: font,
-                    nodeTextSize: nodeTextSize, darkMode: darkMode)
+                    fontWeight: graph.fontWeight(of: node), nodeTextSize: nodeTextSize, darkMode: darkMode)
                 let nodeClass =
                     SVGElementId.isFoldedGroup(node, in: graph)
                     ? "\(SVGElementId.nodeClass) \(SVGElementId.foldedGroupClass)" : SVGElementId.nodeClass

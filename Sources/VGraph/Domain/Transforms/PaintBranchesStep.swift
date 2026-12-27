@@ -42,7 +42,11 @@ extension Notations.MindMap {
             let coloured = try graph.writing(
                 graph.edges.flatMap { edge in
                     lineLook(of: edge, in: graph).map { (key: ItemKey(edge.id), attribute: $0) }
-                })
+                }
+                    + graph.nodes.filter {
+                        startsABranch($0, in: graph, topology: topology)
+                            && graph.explicitValue(Attributes.Node.fontWeight.asDefinition, for: ItemKey($0)) == nil
+                    }.map { (key: ItemKey($0), attribute: Attributes.Node.fontWeight(.medium)) })
             // As text, because a stored colour comes back without its token's id.
             guard graph.effectiveNodeLayout(for: NodeTypes.node)?.asString == nodeLook.asString else { return coloured }
             let unfilled = graph.nodes(ofType: NodeTypes.node).filter {
@@ -69,20 +73,25 @@ extension Notations.MindMap {
         ].filter { graph.explicitValue($0.definition, for: ItemKey(edge.id)) == nil }
     }
 
+    /// So does a node that is drawn without what it hangs on.
+    private static func startsABranch(_ node: Node, in graph: VGraph, topology: GraphTopology) -> Bool {
+        graph.branchNumber(of: node) != nil && lineFromItsBranch(to: node, in: graph, topology: topology) == nil
+    }
+
+    private static func lineFromItsBranch(to node: Node, in graph: VGraph, topology: GraphTopology) -> Edge? {
+        topology.incomingEdges(of: node).first { graph.branchNumber(of: $0.from) != nil }
+    }
+
     private static func look(of node: Node, in graph: VGraph, topology: GraphTopology) -> NodeStyleLayout {
         let colors = graph.branchNumber(of: node).map { BranchColors.branch($0) }
         let given = graph.ownAttributes(node: node)[Attributes.Node.fontColor.id].flatMap { try? VColor.fromString($0) }
         let text = given.map { .literal($0) } ?? colors?.text ?? nodeText
-        // A node that is drawn without what it hangs on starts its branch.
-        let incoming = topology.incomingEdges(of: node).first { graph.branchNumber(of: $0.from) != nil }
-        let startsABranch = colors != nil && incoming == nil
-
-        if let colors, let incoming, graph.laidOutToBothSides {
+        if let colors, let incoming = lineFromItsBranch(to: node, in: graph, topology: topology), graph.laidOutToBothSides {
             let line = (try? graph.get(edge: incoming.id, attribute: Attributes.Edge.color)).map { .literal($0) } ?? colors.line
             return .underlinedText(color: text, line: line, width: BranchColors.outerLineWidth)
         }
         let hasMore = !(topology.outgoingTargets[node] ?? []).isEmpty
-        guard startsABranch || hasMore else { return .textAlone(color: text) }
+        guard hasMore || startsABranch(node, in: graph, topology: topology) else { return .textAlone(color: text) }
         return .filledBox(fill: colors?.fill ?? nodeFill, textColor: text)
     }
 }

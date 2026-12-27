@@ -2190,6 +2190,8 @@ struct AttributeRoundTripTests {
             return "#ff00ffff"
         case "FontFamily":
             return "Georgia"
+        case FontWeight.typeName:
+            return FontWeight.bold.asString
         case "LayoutDirection":
             return "leftToRight"
         case "DiagramLogic":

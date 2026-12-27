@@ -1,3 +1,4 @@
+import Foundation
 import TestSupport
 import Testing
 
@@ -110,6 +111,7 @@ struct MindMapBranchTests {
         let exported = try app.exportDocument(graph: app.parseGraph(map()))
         #expect(!exported.contains("olor"))
         #expect(!exported.contains("ranch:"))
+        #expect(!exported.contains("eight"))
     }
 
     @Test func linesHaveTheirDarkColourInDarkMode() throws {
@@ -120,6 +122,44 @@ struct MindMapBranchTests {
         #expect(light.contains(line.lightHex))
         #expect(dark.contains(line.darkHex.lowercased()))
         #expect(!dark.contains(line.lightHex))
+    }
+
+    // MARK: - Text weight
+
+    /// The weight the text is drawn with, `nil` for regular.
+    private func drawnWeight(_ text: String, in source: String) throws -> String? {
+        let svg = try VGraphTestApp().renderGraph(source, darkMode: false).rendered
+        let tag = try #require(svg.components(separatedBy: "<text").first { $0.contains(">\(text)</text>") })
+        guard let start = tag.range(of: "font-weight=\"") else { return nil }
+        return String(tag[start.upperBound...].prefix { $0 != "\"" })
+    }
+
+    @Test(arguments: ["bothSides", "radial", "topToBottom"])
+    func theTopicIsHeaviestThenItsBranches(direction: String) throws {
+        let source = map(settings: "layoutDirection: \(direction);", more: "node far: Node \"Further\"; edge l1 -> far;")
+        #expect(try drawnWeight("A week in Porto", in: source) == "600")
+        #expect(try drawnWeight("Branch 1", in: source) == "500")
+        #expect(try drawnWeight("Leaf 1", in: source) == nil)
+        #expect(try drawnWeight("Further", in: source) == nil)
+    }
+
+    @Test func theSpaceForTextIsMeasuredInItsWeight() throws {
+        let graph = try drawn(map())
+        for (id, text, weight) in [("trip", "A week in Porto", FontWeight.semibold), ("b1", "Branch 1", .medium)] {
+            let node = Node(rawValue: id)
+            let width = TextSizeEstimator.estimateWidth(text: text, font: graph.font(of: node), weight: weight)
+            #expect(try graph.get(node: node, attribute: Attributes.Node.nodeTextSize).width == width)
+        }
+    }
+
+    @Test func aMainBranchWithAColourOfItsOwnKeepsItsWeight() throws {
+        let source = map(more: "node own: Node \"Own\" [backgroundColor: \"#ffee00\"]; edge trip -> own;")
+        #expect(try drawnWeight("Own", in: source) == "500")
+    }
+
+    @Test func aWeightTheAuthorGaveStays() throws {
+        let source = map(more: "node own: Node \"Own\" [fontWeight: bold]; edge trip -> own;")
+        #expect(try drawnWeight("Own", in: source) == "700")
     }
 
     // MARK: - Lines

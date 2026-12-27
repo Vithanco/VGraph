@@ -3,7 +3,8 @@
 /// undeclared attribute; judging reads content only.
 extension Attributes {
     static let presentation: Set<Attribute.Id> = [
-        Node.backgroundColor.id, Node.fontColor.id, Node.fontname.id, Node.fontsize.id, Node.shape.id,
+        Node.backgroundColor.id, Node.fontColor.id, Node.fontname.id, Node.fontsize.id, Node.fontWeight.id,
+        Node.shape.id,
         Node.style.id, Node.nodeStyle.id, Node.width.id, Node.height.id, Node.minWidth.id, Node.margin.id,
         Node.fixedsize.id, Node.iconInfo.id, Node.alignGroup.id,
         Edge.arrowHead.id, Edge.arrowTail.id, Edge.color.id, Edge.fontname.id, Edge.fontsize.id, Edge.penwidth.id,

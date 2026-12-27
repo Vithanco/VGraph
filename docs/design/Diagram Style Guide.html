@@ -2161,23 +2161,24 @@ function App() {
               <g key={branch} fontFamily="'DM Sans',sans-serif" fontSize={13}>
                 <path d={`M152 46Q179 ${y} 206 ${y}`} stroke={color.border} strokeWidth={3} fill="none"/>
                 <rect x={206} y={y - 15} width={108} height={30} rx={9} fill={color.fill}/>
-                <text x={260} y={y + 4.5} textAnchor="middle" fill={color.text}>{branch}</text>
+                <text x={260} y={y + 4.5} textAnchor="middle" fontWeight={500} fill={color.text}>{branch}</text>
                 <path d={`M314 ${y}Q336 ${y + 14} 358 ${y + 14}H${358 + leafWidth}`} stroke={color.border} strokeWidth={1.5} fill="none"/>
                 <text x={358 + leafWidth / 2} y={y + 6} textAnchor="middle" fill={color.text}>{leaf}</text>
               </g>
             ))}
             <rect x={0} y={27} width={152} height={38} rx={9} fill={MM_TYPES[0].fill}/>
-            <text x={76} y={52} textAnchor="middle" fontFamily="'DM Sans',sans-serif" fontSize={18} fill={MM_TYPES[0].text}>A week in Porto</text>
+            <text x={76} y={52} textAnchor="middle" fontFamily="'DM Sans',sans-serif" fontSize={18} fontWeight={600} fill={MM_TYPES[0].text}>A week in Porto</text>
           </svg>
         </div>
         <div className="note" style={{marginBottom:32}}>
           Two types and still no badge: the Topic is told by its fill, its size and by being in the middle, and
-          a badge on every thought would outweigh the thoughts. Topic text is 18px, Node text 13px. Each Node on
-          the Topic starts a branch, which has one of the eight branch colours for its boxes, text and lines.
-          Lines are 3px at the Topic and 1.5px beyond, and carry no arrowheads, since they only say what belongs
-          to what. With the Topic in the middle of two sides, lines are curved and a Node further out is its text
-          on a 1.5px underline that its line runs into. In any other direction such a Node is a box while something
-          hangs on it, and its text alone while nothing does. A Node in no branch is grey.
+          a badge on every thought would outweigh the thoughts. Topic text is 18px / 600, the text of a Node on
+          the Topic 13px / 500, and any further out 13px / 400. Each Node on the Topic starts a branch, which
+          has one of the eight branch colours for its boxes, text and lines. Lines are 3px at the Topic and
+          1.5px beyond, and carry no arrowheads, since they only say what belongs to what. With the Topic in the
+          middle of two sides, lines are curved and a Node further out is its text on a 1.5px underline that its
+          line runs into. In any other direction such a Node is a box while something hangs on it, and its text
+          alone while nothing does. A Node in no branch is grey.
         </div>
 
         <div style={{fontSize:14,fontWeight:600,color:'var(--ink)',marginTop:40,marginBottom:16,paddingBottom:8,borderBottom:'1px solid var(--rule)'}}>Benefit Breakdown Structure (BBS)</div>

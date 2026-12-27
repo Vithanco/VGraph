@@ -108,6 +108,15 @@ struct NodeTypeBadgeRenderTests {
         #expect(svg.range(of: ##"<text[^>]*fill="#18160f"[^>]*>Why\?</text>"##, options: .regularExpression) != nil)
     }
 
+    @Test("Given a node with a node type badge, when rendered, then its text is medium, unless its author says otherwise")
+    func theNodeTextIsMedium() throws {
+        let medium = #"<text[^>]*font-weight="500"[^>]*>Why\?</text>"#
+        let asRegular = question.replacingOccurrences(of: "\"Why?\"", with: "\"Why?\" [fontWeight: regular]")
+
+        #expect(try render(question).range(of: medium, options: .regularExpression) != nil)
+        #expect(try render(asRegular).contains(#"font-family="'DM Sans', Helvetica, sans-serif">Why?</text>"#))
+    }
+
     @Test("Given a node type badge, when rendered in light mode, then the icon is white")
     func theIconIsWhiteInLightMode() throws {
         #expect(icon(in: try render(question), filledWith: "#ffffff"))
