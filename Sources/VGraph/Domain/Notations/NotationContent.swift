@@ -96,6 +96,14 @@ extension TypeValues {
         _ type: NodeType, _ layout: NodeStyleLayout, fontsize: Double = 13, fontWeight: FontWeight = .regular,
         badgeTypeName: String? = nil
     ) -> TypeValues {
+        .preset(
+            type, layout, fontsize: fontsize, fontWeight: fontWeight,
+            minWidth: badgeTypeName.map { NodeStyleConstants.iconBadgeMinWidth(typeLabel: $0) })
+    }
+
+    private static func preset(
+        _ type: NodeType, _ layout: NodeStyleLayout, fontsize: Double, fontWeight: FontWeight, minWidth: Double?
+    ) -> TypeValues {
         .nodeType(
             type,
             [
@@ -104,9 +112,7 @@ extension TypeValues {
                 Attributes.Node.fontsize(fontsize),
                 Attributes.Node.fontWeight(fontWeight),
                 Attributes.Node.fontname(.dmSans),
-            ]
-                + (badgeTypeName.map { [Attributes.Node.minWidth(NodeStyleConstants.iconBadgeMinWidth(typeLabel: $0))] } ?? [])
-        )
+            ] + (minWidth.map { [Attributes.Node.minWidth($0)] } ?? []))
     }
 
     /// The type chip most notations draw their types with, on a card wide enough for it.
@@ -114,16 +120,9 @@ extension TypeValues {
         _ type: NodeType, _ typeName: String, icon: String, fill: SemanticColor, border: SemanticColor,
         text: SemanticColor
     ) -> TypeValues {
-        .nodeType(
-            type,
-            [
-                Attributes.Node.nodeStyle(.presetLayout),
-                Attributes.Node.style(.iconTypeChip(fill: fill, border: border, icon: icon, typeName: typeName)),
-                Attributes.Node.fontsize(13),
-                Attributes.Node.fontWeight(.medium),
-                Attributes.Node.fontname(.dmSans),
-                Attributes.Node.minWidth(NodeStyleConstants.typeChipMinWidth(typeLabel: typeName)),
-            ])
+        .preset(
+            type, .iconTypeChip(fill: fill, border: border, icon: icon, typeName: typeName),
+            fontsize: 13, fontWeight: .medium, minWidth: NodeStyleConstants.typeChipMinWidth(typeLabel: typeName))
     }
 
     /// The accent strip alone, for the only node type of a notation: no badge, since

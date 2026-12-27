@@ -1,4 +1,3 @@
-import Foundation
 import TestSupport
 import Testing
 
@@ -126,21 +125,18 @@ struct MindMapBranchTests {
 
     // MARK: - Text weight
 
-    /// The weight the text is drawn with, `nil` for regular.
-    private func drawnWeight(_ text: String, in source: String) throws -> String? {
-        let svg = try VGraphTestApp().renderGraph(source, darkMode: false).rendered
-        let tag = try #require(svg.components(separatedBy: "<text").first { $0.contains(">\(text)</text>") })
-        guard let start = tag.range(of: "font-weight=\"") else { return nil }
-        return String(tag[start.upperBound...].prefix { $0 != "\"" })
+    private func rendered(_ source: String) throws -> String {
+        try VGraphTestApp().renderGraph(source, darkMode: false).rendered
     }
 
     @Test(arguments: ["bothSides", "radial", "topToBottom"])
     func theTopicIsHeaviestThenItsBranches(direction: String) throws {
-        let source = map(settings: "layoutDirection: \(direction);", more: "node far: Node \"Further\"; edge l1 -> far;")
-        #expect(try drawnWeight("A week in Porto", in: source) == "600")
-        #expect(try drawnWeight("Branch 1", in: source) == "500")
-        #expect(try drawnWeight("Leaf 1", in: source) == nil)
-        #expect(try drawnWeight("Further", in: source) == nil)
+        let svg = try rendered(
+            map(settings: "layoutDirection: \(direction);", more: "node far: Node \"Further\"; edge l1 -> far;"))
+        #expect(try drawnWeight(of: "A week in Porto", in: svg) == "600")
+        #expect(try drawnWeight(of: "Branch 1", in: svg) == "500")
+        #expect(try drawnWeight(of: "Leaf 1", in: svg) == nil)
+        #expect(try drawnWeight(of: "Further", in: svg) == nil)
     }
 
     @Test func theSpaceForTextIsMeasuredInItsWeight() throws {
@@ -153,13 +149,13 @@ struct MindMapBranchTests {
     }
 
     @Test func aMainBranchWithAColourOfItsOwnKeepsItsWeight() throws {
-        let source = map(more: "node own: Node \"Own\" [backgroundColor: \"#ffee00\"]; edge trip -> own;")
-        #expect(try drawnWeight("Own", in: source) == "500")
+        let svg = try rendered(map(more: "node own: Node \"Own\" [backgroundColor: \"#ffee00\"]; edge trip -> own;"))
+        #expect(try drawnWeight(of: "Own", in: svg) == "500")
     }
 
     @Test func aWeightTheAuthorGaveStays() throws {
-        let source = map(more: "node own: Node \"Own\" [fontWeight: bold]; edge trip -> own;")
-        #expect(try drawnWeight("Own", in: source) == "700")
+        let svg = try rendered(map(more: "node own: Node \"Own\" [fontWeight: bold]; edge trip -> own;"))
+        #expect(try drawnWeight(of: "Own", in: svg) == "700")
     }
 
     // MARK: - Lines

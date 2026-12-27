@@ -1,29 +1,28 @@
-import Foundation
 import TestSupport
 import Testing
 
 /// What a node says is medium; what only connects nodes is regular (Style Guide, "Node content").
 struct ContentTextWeightTests {
 
-    private func isMedium(_ text: String, in source: String) throws -> Bool {
-        let svg = try VGraphTestApp().renderGraph(source, darkMode: false).rendered
-        let tag = try #require(svg.components(separatedBy: "<text").first { $0.contains(">\(text)</text>") })
-        return tag.contains(#"font-weight="500""#)
+    private func rendered(_ source: String) throws -> String {
+        try VGraphTestApp().renderGraph(source, darkMode: false).rendered
     }
 
     @Test func conceptsAreMediumAndTheRelationBetweenThemIsNot() throws {
-        let map = """
+        let map = try rendered(
+            """
             vgraph m: ConceptMap "Baking" {
                 node b: Concept "Bread"; node f: EmphasizedConcept "Flour"; node r: Relation "needs";
                 edge b -> r; edge r -> f;
             }
-            """
-        #expect(try isMedium("Bread", in: map))
-        #expect(try isMedium("Flour", in: map))
-        #expect(try !isMedium("needs", in: map))
+            """)
+        #expect(try drawnWeight(of: "Bread", in: map) == "500")
+        #expect(try drawnWeight(of: "Flour", in: map) == "500")
+        #expect(try drawnWeight(of: "needs", in: map) == nil)
     }
 
     @Test func aStockIsMedium() throws {
-        #expect(try isMedium("Births", in: "vgraph c: CLD \"Population\" { node b: Stock \"Births\"; }"))
+        let diagram = try rendered("vgraph c: CLD \"Population\" { node b: Stock \"Births\"; }")
+        #expect(try drawnWeight(of: "Births", in: diagram) == "500")
     }
 }

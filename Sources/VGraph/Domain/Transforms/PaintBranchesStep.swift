@@ -39,30 +39,28 @@ extension Notations.MindMap {
         TransformStep(.paintBranches) { (graph: VGraph) throws(VError) in
             guard graph.completedSteps.contains(.recordBranches) else { return graph }
             let topology = GraphTopology(edges: graph.edges)
+            let mainBranches = graph.nodes.filter { startsABranch($0, in: graph, topology: topology) }
+            let lines = graph.edges.flatMap { edge in
+                lineLook(of: edge, in: graph).map { (key: ItemKey(edge.id), attribute: $0) }
+            }
+            let weights = mainBranches.map { (key: ItemKey($0), attribute: Attributes.Node.fontWeight(.medium)) }
+            // What the author, or a `vnotation`, says stays.
             let coloured = try graph.writing(
-                graph.edges.flatMap { edge in
-                    lineLook(of: edge, in: graph).map { (key: ItemKey(edge.id), attribute: $0) }
-                }
-                    + graph.nodes.filter {
-                        startsABranch($0, in: graph, topology: topology)
-                            && graph.explicitValue(Attributes.Node.fontWeight.asDefinition, for: ItemKey($0)) == nil
-                    }.map { (key: ItemKey($0), attribute: Attributes.Node.fontWeight(.medium)) })
+                (lines + weights).filter { graph.explicitValue($0.attribute.definition, for: $0.key) == nil })
             // As text, because a stored colour comes back without its token's id.
             guard graph.effectiveNodeLayout(for: NodeTypes.node)?.asString == nodeLook.asString else { return coloured }
             let unfilled = graph.nodes(ofType: NodeTypes.node).filter {
                 graph.ownAttributes(node: $0)[Attributes.Node.backgroundColor.id] == nil
             }
+            let starts = Set(mainBranches)
             return try coloured.writing(
                 unfilled.map { node in
-                    (
-                        key: ItemKey(node),
-                        attribute: Attributes.Node.style(look(of: node, in: coloured, topology: topology))
-                    )
+                    let look = look(of: node, startsABranch: starts.contains(node), in: coloured, topology: topology)
+                    return (key: ItemKey(node), attribute: Attributes.Node.style(look))
                 })
         }
     }
 
-    /// What the author, or a `vnotation`, says about a line stays.
     private static func lineLook(of edge: Edge, in graph: VGraph) -> [Attribute] {
         guard let number = graph.branchNumber(of: edge.to) else { return [] }
         let width =
@@ -70,10 +68,10 @@ extension Notations.MindMap {
         return [
             Attributes.Edge.color(BranchColors.branch(number).line.resolve(darkMode: false)),
             Attributes.Edge.penwidth(width),
-        ].filter { graph.explicitValue($0.definition, for: ItemKey(edge.id)) == nil }
+        ]
     }
 
-    /// So does a node that is drawn without what it hangs on.
+    /// A node that is drawn without what it hangs on starts one too.
     private static func startsABranch(_ node: Node, in graph: VGraph, topology: GraphTopology) -> Bool {
         graph.branchNumber(of: node) != nil && lineFromItsBranch(to: node, in: graph, topology: topology) == nil
     }
@@ -82,16 +80,20 @@ extension Notations.MindMap {
         topology.incomingEdges(of: node).first { graph.branchNumber(of: $0.from) != nil }
     }
 
-    private static func look(of node: Node, in graph: VGraph, topology: GraphTopology) -> NodeStyleLayout {
+    private static func look(
+        of node: Node, startsABranch: Bool, in graph: VGraph, topology: GraphTopology
+    ) -> NodeStyleLayout {
         let colors = graph.branchNumber(of: node).map { BranchColors.branch($0) }
         let given = graph.ownAttributes(node: node)[Attributes.Node.fontColor.id].flatMap { try? VColor.fromString($0) }
         let text = given.map { .literal($0) } ?? colors?.text ?? nodeText
-        if let colors, let incoming = lineFromItsBranch(to: node, in: graph, topology: topology), graph.laidOutToBothSides {
+        if let colors, !startsABranch, graph.laidOutToBothSides,
+            let incoming = lineFromItsBranch(to: node, in: graph, topology: topology)
+        {
             let line = (try? graph.get(edge: incoming.id, attribute: Attributes.Edge.color)).map { .literal($0) } ?? colors.line
             return .underlinedText(color: text, line: line, width: BranchColors.outerLineWidth)
         }
         let hasMore = !(topology.outgoingTargets[node] ?? []).isEmpty
-        guard hasMore || startsABranch(node, in: graph, topology: topology) else { return .textAlone(color: text) }
+        guard hasMore || startsABranch else { return .textAlone(color: text) }
         return .filledBox(fill: colors?.fill ?? nodeFill, textColor: text)
     }
 }

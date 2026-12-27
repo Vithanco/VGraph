@@ -21,6 +21,22 @@ func drawnPosition(of content: String, in svg: String) throws -> VPoint {
     try #require(drawnPositions(of: content, in: svg).first)
 }
 
+func attributeValues(_ name: String, in element: String) -> [String] {
+    element.components(separatedBy: " \(name)=\"").dropFirst().compactMap { $0.split(separator: "\"").first.map(String.init) }
+}
+
+func textElement(svg: String, content: String) -> String? {
+    guard let end = svg.range(of: ">\(content)</text>"),
+        let start = svg.range(of: "<text", options: .backwards, range: svg.startIndex..<end.lowerBound)
+    else { return nil }
+    return String(svg[start.lowerBound..<end.upperBound])
+}
+
+/// The CSS weight `content` is drawn with, `nil` for regular.
+func drawnWeight(of content: String, in svg: String) throws -> String? {
+    attributeValues("font-weight", in: try #require(textElement(svg: svg, content: content))).first
+}
+
 func viewBox(of svg: String) throws -> VRect {
     let values = try #require(svg.firstMatch(of: #/viewBox="([^"]*)"/#)).output.1
         .split(separator: " ").compactMap { Double($0) }

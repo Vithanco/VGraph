@@ -337,15 +337,4 @@ struct DarkModeTests {
         else { return nil }
         return String(svg[start.lowerBound..<end.upperBound])
     }
-
-    private func attributeValues(_ name: String, in element: String) -> [String] {
-        element.components(separatedBy: " \(name)=\"").dropFirst().compactMap { $0.split(separator: "\"").first.map(String.init) }
-    }
-
-    private func textElement(svg: String, content: String) -> String? {
-        guard let end = svg.range(of: ">\(content)</text>"),
-            let start = svg.range(of: "<text", options: .backwards, range: svg.startIndex..<end.lowerBound)
-        else { return nil }
-        return String(svg[start.lowerBound..<end.upperBound])
-    }
 }
