@@ -90,9 +90,51 @@ struct TimelineOverlayTests {
 
     @Test(arguments: ["二〇二四年第一四半期の売上高報告と決算発表", "Mid-nineteenth-century-industrialisation"])
     func aLabelThatWrapsGainsNoSpaces(label: String) throws {
-        let source = "vgraph t: Timeline \"T\" { node a: TimePoint \"\(label)\"; node b: TimePoint \"2025\"; edge a -> b; }"
-        let svg = try VGraphTestApp().renderGraph(source).rendered
-        #expect(svg.contains(">\(label)</text>"))
+        #expect(try yearLines(in: render(years: [label, "2025"])).joined().contains(label))
+    }
+
+    static let longYears = ["Mid-nineteenth-century industrialisation of Europe", "Late nineteenth century and the years after it"]
+
+    @Test func longYearsAreDrawnOnSeveralLines() throws {
+        let lines = try yearLines(in: render(years: Self.longYears))
+        let font = VFont(family: .dmSans, size: 12)
+
+        #expect(lines.count > Self.longYears.count)
+        #expect(lines.allSatisfy { TextSizeEstimator.estimateWidth(text: $0, font: font) <= 150 }, "\(lines)")
+    }
+
+    /// A group's frame comes closest: Graphviz leaves only 8 points above it.
+    @Test(arguments: 1...2)
+    func aWrappedYearStaysClearOfTheGroupBelow(lines: Int) throws {
+        let year = Array(repeating: "Mid-nineteenth-century", count: lines).joined(separator: " ")
+        let graph = try VGraphTestApp().layoutGraph(
+            """
+            vgraph t: Timeline "T" {
+                node t0: TimePoint "\(year)" [alignGroup: "a"];
+                group g "Europe" { node e: Event "Waterloo" [alignGroup: "a"]; };
+            }
+            """)
+        let frame = try #require(graph.groups.compactMap { SVGRenderQueries.groupRect($0, in: graph) }.first)
+        let label = try #require(TimelineOverlayProvider().boundsContributions(graph: graph).first { $0.width > 2 })
+
+        #expect(label.minY < frame.minY && !label.intersects(frame), "\(label) reaches \(frame)")
+    }
+
+    private func source(years: [String]) -> String {
+        let nodes = years.enumerated().map { "node t\($0.offset): TimePoint \"\($0.element)\";" }
+        let edges = years.indices.dropFirst().map { "edge t\($0 - 1) -> t\($0);" }
+        return "vgraph t: Timeline \"T\" { \((nodes + edges).joined(separator: " ")) }"
+    }
+
+    private func render(years: [String]) throws -> String {
+        try VGraphTestApp().renderGraph(source(years: years)).rendered
+    }
+
+    private func yearLines(in svg: String) -> [String] {
+        svg.matches(of: /<text [^>]*font-size="12"[^>]*>(.*?)<\/text>/).flatMap { text in
+            let spans = text.output.1.matches(of: /<tspan[^>]*>(.*?)<\/tspan>/).map { String($0.output.1) }
+            return spans.isEmpty ? [String(text.output.1)] : spans
+        }
     }
 
     @Test func columnGuidesEmitDashedVerticals() throws {

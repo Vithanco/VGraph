@@ -113,11 +113,11 @@ extension Notations {
 
         public static var values: [TypeValues] {
             [
-                // TimelineOverlayProvider draws a TimePoint and filters it from the
-                // standard render, so this layout never renders. It only sizes the
-                // bbox Graphviz reserves: the label text, padded 40pt below for the
-                // year label the overlay draws there, measured in the overlay's
-                // own font (DM Sans 12).
+                // In a Timeline this only sizes the bbox Graphviz reserves, since
+                // TimelineOverlayProvider draws the TimePoint: the label text, padded
+                // 40pt below for the year label the overlay draws there, measured in
+                // the overlay's own font (DM Sans 12). A `vnotation` built on Timeline
+                // can still draw it.
                 .preset(
                     NodeTypes.timePoint,
                     .padded(VEdgeInsets(top: 5, left: 4, bottom: 40, right: 4), .nodeText(color: SemanticColor.ink2)),

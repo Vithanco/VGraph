@@ -23,6 +23,7 @@ What changes for people who draw with VGraph or build on it. Versions up to
 - With `layoutDirection: bothSides`, lines without arrowheads or labels are drawn as even curves, unless the diagram sets `splines`.
 - The Vithanco mark no longer sits on top of a line, its labels or its arrowheads, a link badge, or the guides, axis and years of a Timeline: it takes a corner that is free of them, or goes below the diagram.
 - A year label or an axis that reaches past the edge of a Timeline is no longer cut off: the picture grows to hold it.
+- A long year label in a Timeline is drawn on several lines instead of running into its neighbour.
 - An Arithmetic `Equals` with a `backgroundColor` or `fontColor` of its own still shows whether the sum is right.
 
 ## 1.4.1

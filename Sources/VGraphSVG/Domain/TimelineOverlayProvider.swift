@@ -80,10 +80,11 @@ public struct TimelineOverlayProvider: NotationOverlayProvider {
                     along: [VPoint(x: $0.from, y: layout.axisY), VPoint(x: $0.to, y: layout.axisY)], width: 1)
             } ?? []
         let labels = layout.timepoints.map { tp in
-            let width = TextSizeEstimator.estimateWidth(text: tp.label, font: Self.labelFont, weight: .medium)
+            let width =
+                tp.lines.map { TextSizeEstimator.estimateWidth(text: $0, font: Self.labelFont, weight: .medium) }.max() ?? 0
             return VRect(
                 x: tp.cx - width / 2, y: layout.labelBaseline - Self.labelFont.size, width: width,
-                height: Self.labelFont.size * 1.25)
+                height: Self.labelFont.size * 1.25 + Double(tp.lines.count - 1) * Self.lineHeight(of: tp))
         }
         return guides + axis + labels
     }
@@ -148,15 +149,9 @@ public struct TimelineOverlayProvider: NotationOverlayProvider {
                     ]))
             // Year label — 14px below the dot per spec, anchor middle, DM Sans 12/500.
             children.append(
-                VSVGBuilder.text(
-                    x: tp.cx,
-                    y: layout.labelBaseline,
-                    content: tp.label,
-                    font: Self.labelFont,
-                    color: yearColor,
-                    anchor: "middle",
-                    fontWeight: .medium
-                ))
+                VSVGBuilder.multilineText(
+                    at: VPoint(x: tp.cx, y: layout.labelBaseline), lines: tp.lines, font: Self.labelFont, color: yearColor,
+                    lineHeight: Self.lineHeight(of: tp), fontWeight: .medium))
         }
         return .fragment(children)
     }
@@ -181,19 +176,24 @@ public struct TimelineOverlayProvider: NotationOverlayProvider {
 
     private struct TimePoint {
         let cx: Double
-        let label: String
+        let lines: [String]
+    }
+
+    private static func lineHeight(of timePoint: TimePoint) -> Double {
+        TextSizeEstimator.lineHeight(lineCount: timePoint.lines.count, font: labelFont)
     }
 
     /// Not cached: cheap (≪1ms for typical graphs).
     private func timelineLayout(graph: VGraph) -> TimepointLayout? {
         let tpType = Notations.Timeline.NodeTypes.timePoint
-        var rawPoints: [(cx: Double, cy: Double, label: String)] = []
+        var rawPoints: [(cx: Double, cy: Double, lines: [String])] = []
         for node in graph.nodes {
             guard (try? graph.nodeType(for: node)) == tpType,
                 let pos = try? graph.get(node: node, attribute: Attributes.Node.layoutedPos)
             else { continue }
             let label = (try? graph.get(node: node, attribute: Attributes.Node.label)) ?? ""
-            rawPoints.append((cx: pos.x, cy: pos.y, label: label))
+            let wrapped = (try? graph.get(node: node, attribute: Attributes.Node.wrappedText)) ?? []
+            rawPoints.append((cx: pos.x, cy: pos.y, lines: wrapped.isEmpty ? [label] : wrapped))
         }
         guard !rawPoints.isEmpty else { return nil }
 
@@ -211,7 +211,7 @@ public struct TimelineOverlayProvider: NotationOverlayProvider {
             (try? graph.get(group: rootGrp, attribute: Attributes.Group.layoutedBounds))?.maxY
             ?? axisY
 
-        let timepoints = rawPoints.map { TimePoint(cx: $0.cx, label: $0.label) }
+        let timepoints = rawPoints.map { TimePoint(cx: $0.cx, lines: $0.lines) }
         return TimepointLayout(timepoints: timepoints, axisY: axisY, bbBottom: bbBottom)
     }
 }
