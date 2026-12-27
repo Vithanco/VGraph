@@ -5,6 +5,8 @@ What changes for people who draw with VGraph or build on it. Versions up to
 
 ## Unreleased
 
+- The `metagraph` of CRT, FRT and TRT no longer marks loops: it shows which types can be connected, not a diagram with loops.
+
 ## 1.4.2
 
 - A view rule can reach as far as the edges go: `upstream all`, `downstream all`, `+all` and `expand all`.

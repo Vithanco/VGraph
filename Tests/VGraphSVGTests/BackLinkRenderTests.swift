@@ -191,6 +191,15 @@ struct BackLinkRenderTests {
         #expect(svg.contains("#7c3aed"))
     }
 
+    /// It shows which types may lead to which, so nothing in it runs in a circle.
+    @Test(arguments: ["CRT", "FRT", "TRT"])
+    func aMetagraphHasNoLoops(notation: String) throws {
+        let svg = try VGraphTestApp().renderGraph("metagraph \(notation)").rendered
+        #expect(!svg.contains("class=\"loop-indicator\""))
+        #expect(!svg.contains("#7c3aed"))
+        #expect(!svg.contains("#b590f1"))
+    }
+
     @Test func darkModeUsesTheDarkTokens() throws {
         let svg = try VGraphTestApp().renderGraph(tree(), darkMode: true).rendered.lowercased()
         #expect(svg.contains("#a78bfa"))

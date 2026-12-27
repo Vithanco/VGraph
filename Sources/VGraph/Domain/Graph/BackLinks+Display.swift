@@ -45,7 +45,7 @@ extension Attributes.Group {
 
 extension VGraph {
     public var drawsBackLinks: Bool {
-        Notations.compiledEntry(of: self)?.step?.id == .recordBackLinks
+        !isMetagraph && Notations.compiledEntry(of: self)?.step?.id == .recordBackLinks
     }
 
     public func backLinkNumber(of edge: Edge.Id) -> Int? {
@@ -94,6 +94,7 @@ extension VGraph {
         leadingTo effects: [NodeType], describing: ((VGraph) -> [String])? = nil
     ) -> TransformStep {
         TransformStep(.recordBackLinks, recordsStructure: true) { (graph: VGraph) throws(VError) in
+            guard !graph.isMetagraph else { return graph }
             let links = LoopLinks(of: graph)
             guard links.haveLoop else { return graph }
             let found = BackLinks(

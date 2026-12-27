@@ -77,4 +77,10 @@ struct BackLinkCommandTest {
         try session.setLoopMarkers(.none)
         #expect(session.loopMarkers() == LoopMarkers.none)
     }
+
+    @Test func aMetagraphOffersNeither() throws {
+        let session = try makeTestSession(vgl: "metagraph CRT")
+        #expect(session.loopMarkerChoices().isEmpty)
+        #expect(session.origin.edges.flatMap { backLinkRows($0.id.id, in: session) } == [])
+    }
 }
