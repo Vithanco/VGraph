@@ -328,16 +328,9 @@ public class VGraphParser<Logger: ForLogMessages>: ForParseAGraph, ForHighlightV
             values.append((.root, key, try viewAttribute(key, value, for: [.group], in: result)))
         }
         for statement in view.statements {
-            let kind: ItemKind
-            switch (statement.target, statement.isType) {
-            case (.node, false): kind = .node
-            case (.node, true): kind = .nodeType
-            case (.group, false): kind = .group
-            case (.group, true): kind = .groupType
-            }
+            let keys = keys(of: statement, in: result)
             for (name, value) in statement.attrs {
-                for id in statement.names {
-                    let key = ItemKey(kind, id)
+                for key in keys {
                     values.append((key, name, try viewAttribute(name, value, for: targets(of: key, in: result), in: result)))
                 }
             }
@@ -349,6 +342,17 @@ public class VGraphParser<Logger: ForLogMessages>: ForParseAGraph, ForHighlightV
             }, in: VGraph.layer(ofView: view.name))
         let applied = values.enumerated().filter { !read.overruled.contains($0.offset) }.map { $0.element }
         return try result.noting(read.givenTwice).mergingInView(view.name, applied.map { ($0.key, $0.attribute) })
+    }
+
+    private func keys(of statement: VViewStatementDecl, in graph: VGraph) -> [ItemKey] {
+        switch statement.target {
+        case .items(let kind, let names): return names.map { ItemKey(kind, $0) }
+        case .edge(let from, let to):
+            let (from, to) = (Node(rawValue: from), Node(rawValue: to))
+            let edges = graph.edges(from: from, to: to)
+            // No edge id has an arrow in it, so this key never matches an edge.
+            return edges.isEmpty ? [ItemKey(.edge, vglEnds(from: from, to: to))] : edges.map { ItemKey($0.id) }
+        }
     }
 
     /// A group named in a view speaks its own namespace, which a detailed node
@@ -612,11 +616,9 @@ public class VGraphParser<Logger: ForLogMessages>: ForParseAGraph, ForHighlightV
         var validNodeTypeNames: Set<String>? = nil
         var validGroupTypeNames: Set<String>? = nil
         var validIconNames: Set<String>? = nil
-        var knownNodeIds: Set<String>? = nil
-        var knownGroupIds: Set<String>? = nil
+        var knownItems: Set<ItemKey>? = nil
         if let graph = try? build(ast) {
-            knownNodeIds = Set(graph.nodes.map { $0.id })
-            knownGroupIds = Set(graph.groups.map { $0.id.id })
+            knownItems = Set(graph.nodes.map { ItemKey(.node, $0.id) } + graph.groups.map { ItemKey(.group, $0.id.id) })
             // The same two sources `graph.artwork(forIcon:)` reads.
             validIconNames = Set(BuiltinIcons.names).union(graph.declaredIcons.keys)
             validNodeTypeNames = Set(
@@ -640,8 +642,7 @@ public class VGraphParser<Logger: ForLogMessages>: ForParseAGraph, ForHighlightV
             iconNames: parser.iconNameSpans,
             validIconNames: validIconNames,
             viewNames: parser.viewNames,
-            knownNodeIds: knownNodeIds,
-            knownGroupIds: knownGroupIds
+            knownItems: knownItems
         )
 
         let markers = report.map { diagnosticMarkers(from: $0, parser: parser) } ?? []

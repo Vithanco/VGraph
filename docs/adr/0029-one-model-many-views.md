@@ -48,6 +48,9 @@ example using it.
   (`+n`, `downstream n`, `upstream n`) on any selector, adding whole
   neighbourhoods rather than single edges; `expand n` on the result so far. A view whose first rule is `include` starts empty, any other starts
   with everything. Edges are never selected: one shows when both its ends do.
+- **A view may still set an edge's presentation**, such as which link is the back
+  link (0042). VGL gives an edge no id, so its ends name it, and the statement
+  stands for every edge between them.
 - **Hiding the middle of a chain draws a derived edge** — dotted, one per pair
   and direction — unless the view turns them off. *Amended with OLD-206: it carries
   no polarity, label or hover. It says "related through something hidden"; to see

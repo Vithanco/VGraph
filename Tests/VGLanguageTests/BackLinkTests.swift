@@ -217,6 +217,43 @@ struct BackLinkTests {
         #expect(try marked(both) == ["1: b->c", "2: d->e"])
     }
 
+    @Test func theNewestChoiceIsDrawnEvenWhereAnotherLoopNeedsTheEarlierOne() throws {
+        let graph = try parse(ring + "\nnode d: IntermediateEffect \"D\"\n" + ringEdges + "\nedge b -> d\nedge d -> a")
+        let shared = try edge("a", "b", in: graph).id
+        let second = try graph.choosingBackLink(shared, inView: nil)
+            .choosingBackLink(edge("c", "a", in: graph).id, inView: nil)
+        #expect(try marked(second) == ["1: c->a", "2: d->a"])
+        #expect(!second.isChosenBackLink(shared, inView: nil))
+    }
+
+    @Test func parallelLinksAreChosenAndForgottenTogether() throws {
+        let graph = try parse(ringLoop + "\nedge a -> b \"again\"")
+        let parallel = graph.edges(from: Node(rawValue: "a"), to: Node(rawValue: "b")).map { $0.id }
+        try #require(parallel.count == 2)
+        let chosen = try graph.choosingBackLink(parallel[0], inView: nil)
+        #expect(parallel.allSatisfy { chosen.isChosenBackLink($0, inView: nil) })
+        let cleared = try chosen.forgettingBackLink(parallel[1], inView: nil)
+        #expect(!parallel.contains { cleared.isChosenBackLink($0, inView: nil) })
+    }
+
+    @Test func aViewsChoiceSurvivesSavingAndOpening() throws {
+        let graph = try parse(ringLoop + "\nedge a -> b \"again\"", views: "vview v \"V\" {\n}")
+        let chosen = try graph.choosingBackLink(edge("a", "b", in: graph).id, inView: "v")
+        let saved = try VGLExporter().export(graph: chosen)
+        let opened = try reopened(chosen)
+        #expect(try marked(opened, view: "v") == marked(chosen, view: "v"))
+        #expect(try marked(opened) == ["1: c->a"])
+        #expect(try VGLExporter().export(graph: opened) == saved)
+    }
+
+    @Test func aViewMaySetTheModelsChoiceAside() throws {
+        let graph = try parse(ringLoop.replacingOccurrences(of: "edge a -> b", with: "edge a -> b [backLink: true]"), views: "vview v \"V\" {\n}")
+        let chosen = try graph.choosingBackLink(edge("b", "c", in: graph).id, inView: "v")
+        let opened = try reopened(chosen)
+        #expect(try marked(opened, view: "v") == ["1: b->c"])
+        #expect(try marked(opened) == ["1: a->b"])
+    }
+
     @Test func aLinkOnNoLoopCannotBeChosen() throws {
         let graph = try parse(ringLoop)
         let id = try edge("x", "a", in: graph).id
@@ -229,6 +266,10 @@ struct BackLinkTests {
         let id = try edge("a", "b", in: graph).id
         let cleared = try graph.choosingBackLink(id, inView: nil).forgettingBackLink(id, inView: nil)
         #expect(try marked(cleared) == ["1: c->a"])
+    }
+
+    private func reopened(_ graph: VGraph) throws -> VGraph {
+        try VGraphParser(logger: NoOpLogger()).parse(source: VGLExporter().export(graph: graph))
     }
 
     private func edge(_ from: String, _ to: String, in graph: VGraph) throws -> Edge {

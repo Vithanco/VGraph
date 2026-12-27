@@ -111,9 +111,8 @@ func classifySemantic(
     groupTypeSlots: Set<Int> = [],
     iconNames: [Int: String] = [:],
     validIconNames: Set<String>? = nil,
-    viewNames: [Int: (name: String, isGroup: Bool)] = [:],
-    knownNodeIds: Set<String>? = nil,
-    knownGroupIds: Set<String>? = nil
+    viewNames: [Int: [ItemKind]] = [:],
+    knownItems: Set<ItemKey>? = nil
 ) -> [VGLSemanticToken] {
     var out: [VGLSemanticToken] = []
     for t in tokens where t.type != .eof {
@@ -125,8 +124,8 @@ func classifySemantic(
         if t.type == .identifier {
             if let resolved = idRoles[t.start] {
                 role = resolved
-                if let viewName = viewNames[t.start],
-                    let known = viewName.isGroup ? knownGroupIds : knownNodeIds, !known.contains(t.lexeme)
+                if let kinds = viewNames[t.start], let knownItems,
+                    !kinds.contains(where: { knownItems.contains(ItemKey($0, t.lexeme)) })
                 {
                     role = .unknownId
                     title = "not in the model"

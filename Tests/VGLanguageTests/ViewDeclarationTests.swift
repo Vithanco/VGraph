@@ -89,6 +89,31 @@ struct ViewDeclarationTests {
         #expect(first == second)
     }
 
+    @Test("Given an edge statement in a view, when parsed and exported, then the value is the view's and the statement comes back")
+    func edgeStatementRoundTrips() throws {
+        let graph = try parse(banking + "\nvview v {\n edge web -> db [color: \"#ff0000\"];\n}\n")
+        let id = try #require(graph.edges.first { $0.from.id == "web" && $0.to.id == "db" }).id
+        #expect(try graph.displaying(view: "v").get(edge: id, attribute: Attributes.Edge.color) == .red)
+        #expect(try graph.get(edge: id, attribute: Attributes.Edge.color) != .red)
+        let first = try VGLExporter().export(graph: graph)
+        #expect(viewBlock("v", in: first).contains("edge web -> db [color: "))
+        #expect(try VGLExporter().export(graph: parse(first)) == first)
+    }
+
+    @Test("Given an edge statement for an edge the model lacks, when exported, then it is written back and changes nothing")
+    func missingEdgeSurvives() throws {
+        let graph = try parse(banking + "\nvview v {\n edge db -> ghost [weight: 3];\n}\n")
+        #expect(viewBlock("v", in: try VGLExporter().export(graph: graph)).contains("edge db -> ghost [weight: 3]"))
+        #expect(try graph.displaying(view: "v").edges.count == graph.edges.count)
+    }
+
+    @Test("Given an edge statement with a label, a type or a content attribute, when parsed, then it fails: a view sets presentation only")
+    func edgeStatementSetsPresentationOnly() {
+        for statement in ["edge web -> db \"calls\";", "edge web -> db: Uses;", "edge web -> db [label: \"calls\"];"] {
+            parseFails(banking + "\nvview v {\n \(statement)\n}\n", mentioning: "a view sets presentation only")
+        }
+    }
+
     @Test("Given views, when exported, then they follow the vgraph block in declaration order")
     func viewsFollowTheModel() throws {
         let exported = try VGLExporter().export(graph: parse(banking + views))

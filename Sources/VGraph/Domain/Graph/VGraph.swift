@@ -574,6 +574,10 @@ extension VGraph {
         return graph.has(edgeType: edgeType)
     }
 
+    public func edges(from: Node, to: Node) -> [Edge] {
+        typedGraph.graph.getEdges(from: from, to: to) ?? []
+    }
+
     public func get(edge: Edge.Id) -> Edge? {
         return graph.get(edge: edge)
     }

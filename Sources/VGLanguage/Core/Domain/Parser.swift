@@ -21,9 +21,9 @@ class Parser {
     /// Token start offset → the icon name at it. A node type's icon is a quoted
     /// string, so the highlighter cannot spot it the way it spots a node type.
     private(set) var iconNameSpans: [Int: String] = [:]
-    /// A name a view's statement gives, by token start: checked against the graph
-    /// afterwards, since a view may name what the model no longer has.
-    private(set) var viewNames: [Int: (name: String, isGroup: Bool)] = [:]
+    /// By token start. Checked against the graph afterwards: a view may name what
+    /// the model no longer has.
+    private(set) var viewNames: [Int: [ItemKind]] = [:]
     /// A group declaration's type, by token start: there a node type is valid
     /// too, making a detailed node (ADR-0032). A view's `group type:` is not.
     private(set) var groupTypeSlots: Set<Int> = []
@@ -134,7 +134,7 @@ class Parser {
 
     private static let presentationOnly = "a view sets presentation only"
 
-    private static let edgesAreNeverSelected = "A view holds no edges: edges are never selected, one shows when both its ends do"
+    private static let edgesAreNeverSelected = "edges are never selected: one shows when both its ends do"
     private static let foldedNeedsAGroup = "Expected 'group' or 'node type:' after 'folded'"
 
     private func viewRule() throws(VParserError) -> ViewRule {
@@ -171,7 +171,7 @@ class Parser {
             repeat {
                 let role: VGLTokenRole = isType ? (isNode ? .nodeType : .groupType) : .nodeId
                 names.append(try identifier(role))
-                if !isType { viewNames[previous().start] = (names[names.count - 1], !isNode) }
+                if !isType { viewNames[previous().start] = [isNode ? .node : .group] }
             } while match(.comma)
             switch (isNode, isType) {
             case (true, false): subject = .nodes(names)
@@ -254,23 +254,19 @@ class Parser {
     }
 
     private func viewStatement() throws(VParserError) -> VViewStatementDecl {
-        if check(.edge) { throw VParserError.unexpectedToken(Parser.edgesAreNeverSelected) }
+        if match(.edge) { return try viewEdgeStatement() }
         if check(.vview) { throw VParserError.unexpectedToken("A vview cannot sit inside another") }
 
         let folded = match(.folded)
-        let target: VViewStatementDecl.Target
-        if match(.group) {
-            target = .group
-        } else if match(.node) {
-            target = .node
-        } else {
+        let isGroup = match(.group)
+        if !isGroup, !match(.node) {
             throw VParserError.unexpectedToken(
-                folded ? Parser.foldedNeedsAGroup : "A view holds node and group statements")
+                folded ? Parser.foldedNeedsAGroup : "A view holds node, group and edge statements")
         }
 
         let isType = check(.identifier) && peek().lexeme == "type" && checkNext(.colon)
         // Only a group folds; a node type may, for its detailed nodes (ADR-0032).
-        if folded, target == .node, !isType { throw VParserError.unexpectedToken(Parser.foldedNeedsAGroup) }
+        if folded, !isGroup, !isType { throw VParserError.unexpectedToken(Parser.foldedNeedsAGroup) }
         if isType {
             _ = advance()
             _ = advance()
@@ -284,20 +280,41 @@ class Parser {
             if check(.identifier), ["downstream", "upstream"].contains(peek().lexeme), checkNext(.identifier) {
                 throw notSupportedYet("'\(peek().lexeme)'")
             }
-            let role: VGLTokenRole = isType ? (target == .node ? .nodeType : .groupType) : .nodeId
+            let role: VGLTokenRole = isType ? (isGroup ? .groupType : .nodeType) : .nodeId
             names.append(try identifier(role))
-            if !isType { viewNames[previous().start] = (names[names.count - 1], target == .group) }
+            if !isType { viewNames[previous().start] = [isGroup ? .group : .node] }
         } while match(.comma)
 
-        if check(.colon) || check(.label) || check(.leftBrace) {
-            let what = check(.colon) ? "give an element a type" : check(.label) ? "label an element" : "give a group members"
-            throw VParserError.unexpectedToken("\(Parser.presentationOnly): it cannot \(what)")
-        }
+        try refuseContentInView()
 
         var attrs: [(key: String, value: String)] = folded ? [(key: "isFolded", value: "true")] : []
         attrs.append(contentsOf: try parseVNotationAttrs())
         _ = match(.semicolon)
-        return VViewStatementDecl(target: target, isType: isType, names: names, attrs: attrs)
+        let kind: ItemKind = isGroup ? (isType ? .groupType : .group) : (isType ? .nodeType : .node)
+        return VViewStatementDecl(target: .items(kind, names), attrs: attrs)
+    }
+
+    private func viewEdgeStatement() throws(VParserError) -> VViewStatementDecl {
+        let from = try viewEdgeEnd()
+        try consume(.arrow, "Expected '->' in edge declaration")
+        let to = try viewEdgeEnd()
+        try refuseContentInView()
+        let attrs = try parseVNotationAttrs()
+        _ = match(.semicolon)
+        return VViewStatementDecl(target: .edge(from: from, to: to), attrs: attrs)
+    }
+
+    private func viewEdgeEnd() throws(VParserError) -> String {
+        let name = try identifier(.nodeId)
+        viewNames[previous().start] = [.node, .group]
+        return name
+    }
+
+    private func refuseContentInView() throws(VParserError) {
+        if check(.colon) || check(.label) || check(.leftBrace) {
+            let what = check(.colon) ? "give an element a type" : check(.label) ? "label an element" : "give a group members"
+            throw VParserError.unexpectedToken("\(Parser.presentationOnly): it cannot \(what)")
+        }
     }
 
     // MARK: - metagraph declaration

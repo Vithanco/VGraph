@@ -56,8 +56,9 @@ has no bottom, so where it is cut must not decide what counts as a root cause.
 **The author chooses, the engine offers a default.** "Make this the back link" is
 in the menu of a link on a loop, and hidden on any other. The chosen link takes
 over from the back link of the loops it closes. If that leaves another loop
-unbroken, that loop keeps its back link or gets a default one. One undo takes
-all of it back.
+unbroken, that loop keeps its back link or gets a default one. It can't keep one
+that also closes every loop of the chosen link, which would then close nothing
+and not be drawn. One undo takes all of it back.
 
 **The default** is the set of links that leaves the fewest nodes without any
 cause, then has the fewest links, then puts the effects the tree leads up to

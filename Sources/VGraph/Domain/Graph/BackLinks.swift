@@ -30,11 +30,14 @@ struct LoopLinks {
         return linkOfPair[Link(from: from, to: to)]
     }
 
-    func needed(among others: [Edge], given chosen: Edge) -> Set<Edge.Id> {
-        guard let first = link(from: chosen.from, to: chosen.to) else { return [] }
-        let indices = others.compactMap { link(from: $0.from, to: $0.to) }.filter { $0 != first }
-        let kept = Set(network.needed(among: indices.sorted(), given: [first]))
-        return Set(others.filter { link(from: $0.from, to: $0.to).map { kept.contains($0) } ?? false }.map { $0.id })
+    /// A choice that closes no loop of its own would not be drawn.
+    func conflicting(among others: [Edge], with chosen: Edge) -> [Edge] {
+        guard let first = link(from: chosen.from, to: chosen.to) else { return others }
+        let kept = others.compactMap { link(from: $0.from, to: $0.to) }.sorted().reduce(Set([first])) { kept, link in
+            let larger = kept.union([link])
+            return network.eachClosesLoop(larger) ? larger : kept
+        }
+        return others.filter { link(from: $0.from, to: $0.to).map { !kept.contains($0) } ?? true }
     }
 }
 
@@ -151,6 +154,12 @@ private struct Network {
         reachable(from: links[link].to, without: cut)[links[link].from]
     }
 
+    func eachClosesLoop(_ cut: Set<Int>, given: Set<Int> = []) -> Bool {
+        // Holds the link itself too: the way back to its start never uses it.
+        let whole = given.union(cut)
+        return cut.allSatisfy { closesLoop($0, without: whole) }
+    }
+
     func needed(among candidates: [Int], given: Set<Int>) -> [Int] {
         candidates.reversed().reduce(candidates) { kept, link in
             let others = given.union(kept).subtracting([link])
@@ -254,7 +263,7 @@ private struct DefaultCut {
             let cut = open[next]
             next += 1
             guard let loop = network.anyLoop(without: given.union(cut), inside: tangle) else {
-                if network.needed(among: cut, given: given).count == cut.count { found.append(cut) }
+                if network.eachClosesLoop(Set(cut), given: given) { found.append(cut) }
                 continue
             }
             for link in loop {

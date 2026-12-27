@@ -110,7 +110,9 @@ vview containers "Containers" [layoutDirection: leftToRight] {
 ```
 
 A view sets presentation attributes on `node`/`group` ids or, spelled with a
-colon, on a type (`node type: Container`). It cannot type, label or add members.
+colon, on a type (`node type: Container`). An edge has no id, so its ends name it:
+`edge web -> db [weight: 3]` stands for every edge from `web` to `db`. A view
+cannot type, label or add members.
 A value equal to what the model already gives is dropped on export, so a view
 follows the model rather than pinning it. A view naming something the model
 lacks is kept and affects nothing.
@@ -1864,6 +1866,7 @@ distance     ::= number | "all"
 
 view_statement ::= "folded"? ("node" | "group") ("type" ":")? identifier ("," identifier)*
                    attributes? ";"?
+                 | "edge" identifier "->" identifier attributes? ";"?
 
 document     ::= "vgraph" identifier ":" notation ("," extension)* label? "{" statement* "}"
 

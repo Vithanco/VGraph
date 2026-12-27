@@ -354,10 +354,9 @@ struct ViewSelectorVGLTests {
         parseFails(document("include node customer downstream;"), mentioning: "distance")
     }
 
-    @Test("Given include edge or an edge statement, when parsed, then it fails saying edges are never selected")
+    @Test("Given include edge, when parsed, then it fails saying edges are never selected")
     func edgesAreNeverSelected() {
         parseFails(document("include edge customer -> web;"), mentioning: "edges are never selected")
-        parseFails(document("edge customer -> web;"), mentioning: "edges are never selected")
     }
 }
 

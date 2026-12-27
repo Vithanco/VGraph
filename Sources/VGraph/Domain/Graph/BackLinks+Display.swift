@@ -177,24 +177,22 @@ extension VGraph {
         guard let edge = get(edge: id), canBeBackLink(id) else {
             throw VError.commandUnavailable(.toggleBackLink, target: id.id)
         }
-        let earlier = try reading(view: view).chosenBackLinks.filter { $0.id != id }
-        let needed = LoopLinks(of: self).needed(among: earlier, given: edge)
-        let cleared = try earlier.filter { !needed.contains($0.id) }.folding(self) { (result, other) throws(VError) in
-            try result.settingBackLink(other.id, to: false, inView: view)
-        }
-        return try cleared.settingBackLink(id, to: true, inView: view)
+        let dropped = LoopLinks(of: self).conflicting(among: try reading(view: view).chosenBackLinks, with: edge)
+        return try settingBackLinks(dropped.map { ($0, false) } + parallels(of: edge).map { ($0, true) }, inView: view)
     }
 
     public func forgettingBackLink(_ id: Edge.Id, inView view: String?) throws(VError) -> VGraph {
-        guard isChosenBackLink(id, inView: view) else {
+        guard let edge = get(edge: id), isChosenBackLink(id, inView: view) else {
             throw VError.commandUnavailable(.toggleBackLink, target: id.id)
         }
-        return try settingBackLink(id, to: false, inView: view)
+        return try settingBackLinks(parallels(of: edge).map { ($0, false) }, inView: view)
     }
 
-    private func settingBackLink(_ edge: Edge.Id, to chosen: Bool, inView view: String?) throws(VError) -> VGraph {
-        let attribute = Attributes.Edge.backLink(chosen)
-        guard let view else { return try setting(edge: edge, attribute: attribute) }
-        return try settingInView(view, attribute, for: ItemKey(edge))
+    private func parallels(of edge: Edge) -> [Edge] { edges(from: edge.from, to: edge.to) }
+
+    private func settingBackLinks(_ choices: [(edge: Edge, chosen: Bool)], inView view: String?) throws(VError) -> VGraph {
+        let values = choices.map { (key: ItemKey($0.edge.id), attribute: Attributes.Edge.backLink($0.chosen)) }
+        guard let view else { return try writing(values) }
+        return try mergingInView(view, values)
     }
 }

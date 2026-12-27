@@ -1,5 +1,8 @@
 import VGraph
 
+/// Also the key the parser keeps a view's statement about a missing edge under.
+func vglEnds(from: Node, to: Node) -> String { "\(from.id) -> \(to.id)" }
+
 public struct VGLExporter: ForExportAGraph {
     public init() {}
 
@@ -119,7 +122,8 @@ public struct VGLExporter: ForExportAGraph {
 
         var output = header + " {\n"
         for rule in view.rules { output += "\t\(format(rule))\n" }
-        for key in try graph.keys(inView: view.name) where key.kind != .root {
+        let keys = try graph.keys(inView: view.name)
+        for key in keys where key.kind != .root && key.kind != .edge {
             var values = authored(try graph.attributes(inView: view.name, of: key), in: graph, except: [])
             var keyword: String
             switch key.kind {
@@ -137,7 +141,24 @@ public struct VGLExporter: ForExportAGraph {
             if !values.isEmpty { output += " \(bracketed(values, in: graph, indentation: "\t"))" }
             output += "\n"
         }
+        // Edge ids change when a file is opened, so they cannot decide the order.
+        let valuesByEnds = try valuesByEnds(of: keys.filter { $0.kind == .edge }, inView: view, in: graph)
+        for (ends, values) in valuesByEnds.sorted(by: { $0.key < $1.key }) where !values.isEmpty {
+            output += "\tedge \(ends) \(bracketed(values, in: graph, indentation: "\t"))\n"
+        }
         return output + "}\n"
+    }
+
+    private func valuesByEnds(
+        of edges: [ItemKey], inView view: ViewDeclaration, in graph: VGraph
+    ) throws(VError) -> [String: AttributeContainer] {
+        var values: [String: AttributeContainer] = [:]
+        for key in edges {
+            let ends = graph.get(edge: Edge.Id(rawValue: key.id)).map { vglEnds(from: $0.from, to: $0.to) } ?? key.id
+            let own = authored(try graph.attributes(inView: view.name, of: key), in: graph, except: [])
+            values[ends, default: [:]].merge(own, uniquingKeysWith: { first, _ in first })
+        }
+        return values
     }
 
     private func format(_ rule: ViewRule) -> String {
@@ -259,7 +280,7 @@ public struct VGLExporter: ForExportAGraph {
         let ownAttributes = graph.ownAttributes(edge: edge.id)
 
         output += leadingComment(ownAttributes, Attributes.Edge.comment.id, indentation: indentation)
-        output += "\(indentation)edge \(edge.from.id) -> \(edge.to.id)"
+        output += "\(indentation)edge \(vglEnds(from: edge.from, to: edge.to))"
 
         // Only include edge type if it's not inferrable (i.e., multiple edge types are possible)
         let possibleEdgeTypes = graph.edgeTypes(

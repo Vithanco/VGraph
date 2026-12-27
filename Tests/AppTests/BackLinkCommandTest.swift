@@ -64,6 +64,7 @@ struct BackLinkCommandTest {
         try session.createView(label: "Story")
         try session.toggleBackLink(id)
         #expect(session.isChosenBackLink(id))
+        #expect(try session.exportVGL().contains("edge a -> b [backLink: true]"))
         try session.selectView(nil)
         #expect(!session.isChosenBackLink(id))
     }

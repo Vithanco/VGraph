@@ -38,11 +38,12 @@ public struct VNotationIconDecl {
 
 /// Only names are kept: whether they exist is no concern of a view.
 public struct VViewStatementDecl {
-    public enum Target { case node, group }
+    public enum Target {
+        case items(ItemKind, [String])
+        case edge(from: String, to: String)
+    }
 
     public let target: Target
-    public let isType: Bool
-    public let names: [String]
     public let attrs: [(key: String, value: String)]
 }
 

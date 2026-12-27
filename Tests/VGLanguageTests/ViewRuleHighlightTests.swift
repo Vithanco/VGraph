@@ -120,6 +120,13 @@ struct ViewRuleHighlightTests {
         #expect(html.contains("<span class=\"vg-error\" title=\"not in the model\">ghost</span>"))
     }
 
+    @Test("Given edges to ghost and to a group in a view, when highlighted semantically, then only ghost is marked")
+    func edgeEndsAreChecked() {
+        let html = semantic(banking("edge web -> ghost [weight: 2];\nedge customer -> ibs [weight: 2];"))
+        #expect(html.contains("<span class=\"vg-error\" title=\"not in the model\">ghost</span>"), "\(html)")
+        #expect(html.components(separatedBy: "vg-error").count == 2, "\(html)")
+    }
+
     @Test("Given include node type: Nope, when highlighted semantically, then Nope is marked as an unknown type")
     func unknownTypeIsMarked() {
         let html = semantic(banking("include node type: Nope;"))
