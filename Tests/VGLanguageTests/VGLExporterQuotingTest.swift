@@ -9,10 +9,10 @@ import Testing
 @testable import VGLanguage
 @testable import VGraph
 
-private func source(tooltip: String) -> String {
+private func source(description: String) -> String {
     """
     vgraph g: IBIS "G" {
-        node q: Question "Q" [tooltip: "\(StringEscaping.escape(tooltip))"];
+        node q: Question "Q" [description: "\(StringEscaping.escape(description))"];
     }
     """
 }
@@ -51,12 +51,12 @@ struct VGLExporterQuotingTest {
             #"C:\path"#,
         ])
     func awkwardValuesSurviveExport(_ value: String) throws {
-        let graph = try VGraphParser(logger: NoOpLogger()).parse(source: source(tooltip: value))
+        let graph = try VGraphParser(logger: NoOpLogger()).parse(source: source(description: value))
         let exported = try VGLExporter().export(graph: graph)
 
         let reparsed = try VGraphParser(logger: NoOpLogger()).parse(source: exported)
-        let tooltip: String = try reparsed.get(node: Node(rawValue: "q"), attribute: Attributes.Node.tooltip)
-        #expect(tooltip == value)
+        let description: String = try reparsed.get(node: Node(rawValue: "q"), attribute: Attributes.Node.description)
+        #expect(description == value)
 
         #expect(try VGLExporter().export(graph: reparsed) == exported)
     }
@@ -65,10 +65,10 @@ struct VGLExporterQuotingTest {
     /// correct but noisy fix, and VGL is meant to be read.
     @Test(arguments: ["solid", "snake_case", "dotted.name", "kebab-case", "_leading", "42", "-7", "3.5"])
     func plainValuesStayUnquoted(_ value: String) throws {
-        let graph = try VGraphParser(logger: NoOpLogger()).parse(source: source(tooltip: value))
+        let graph = try VGraphParser(logger: NoOpLogger()).parse(source: source(description: value))
         let exported = try VGLExporter().export(graph: graph)
 
-        #expect(exported.contains("tooltip: \(value)"))
+        #expect(exported.contains("description: \(value)"))
     }
 
     @Test(

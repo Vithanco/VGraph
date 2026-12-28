@@ -6,7 +6,7 @@ public struct DotExporter: ForExportAGraph {
     private static let graphvizNames: [Attribute.Id: String] = [
         // Node attributes
         Attributes.Node.margin.id: "margin",
-        Attributes.Node.tooltip.id: "tooltip",
+        Attributes.Node.description.id: "tooltip",
         Attributes.Node.position.id: "pos",
         Attributes.Node.width.id: "width",
         Attributes.Node.height.id: "height",

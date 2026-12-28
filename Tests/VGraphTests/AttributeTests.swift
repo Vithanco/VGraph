@@ -24,9 +24,9 @@ struct AttributeTests {
     @Test("Attributes of different definitions are different, whatever their value")
     func equalityIncludesTheDefinition() {
         let label = Attributes.Node.label("x")
-        let tooltip = Attributes.Node.tooltip("x")
-        #expect(label != tooltip)
-        #expect(Set([label, tooltip]).count == 2)
+        let description = Attributes.Node.description("x")
+        #expect(label != description)
+        #expect(Set([label, description]).count == 2)
         #expect(label == Attributes.Node.label("x"))
     }
 

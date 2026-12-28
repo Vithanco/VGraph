@@ -110,10 +110,10 @@ extension Attributes {
             target: .node
         )
 
-        public static let tooltip = TypedAttributeDefinition<String>(
-            id: "node.tooltip",
-            name: "Tooltip",
-            description: "The tooltip of a node",
+        public static let description = TypedAttributeDefinition<String>(
+            id: "node.description",
+            name: "description",
+            description: "What a node is about, in more words than its label; reports list it",
             defaultValue: "",
             target: .node
         )
@@ -328,7 +328,7 @@ extension Attributes {
             Node.label.asDefinition,
             Node.style.asDefinition,
             Node.margin.asDefinition,
-            Node.tooltip.asDefinition,
+            Node.description.asDefinition,
             Node.url.asDefinition,
             Node.position.asDefinition,
             Node.width.asDefinition,

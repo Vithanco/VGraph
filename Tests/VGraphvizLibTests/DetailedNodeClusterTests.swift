@@ -12,7 +12,7 @@ struct DetailedNodeClusterTests {
         vgraph arch: C4 "Architecture" {
             group ibs: SoftwareSystem "Internet Banking System" {
                 isfolded: false
-                tooltip: "Lets customers bank online"
+                description: "Lets customers bank online"
                 fontsize: 18
                 node web: Container "Web App";
             }

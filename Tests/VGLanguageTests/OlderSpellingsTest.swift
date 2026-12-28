@@ -78,6 +78,30 @@ struct OlderSpellingsTest {
         #expect(!exported.contains("boundary"))
     }
 
+    private func described(node: String, detailedNode: String) -> String {
+        """
+        vgraph arch: C4 "Architecture" {
+        	node customer: Person "Customer" [\(node)]
+        	group ibs: SoftwareSystem "Internet Banking" {
+        		\(detailedNode)
+        		node web: Container "Web App"
+        	}
+        }
+        """
+    }
+
+    @Test("Given tooltip: on a node and a detailed node, when parsed and exported, then it is their description")
+    func tooltipIsDescription() throws {
+        let graph = try parse(described(node: #"tooltip: "Has an account""#, detailedNode: #"tooltip: "Banks online""#))
+
+        #expect(try graph.get(node: Node(rawValue: "customer"), attribute: Attributes.Node.description) == "Has an account")
+        #expect(try graph.get(group: Group(rawValue: "ibs"), attribute: Attributes.Node.description) == "Banks online")
+        #expect(
+            try VGLExporter().export(graph: graph)
+                == VGLExporter().export(
+                    graph: parse(described(node: #"description: "Has an account""#, detailedNode: #"description: "Banks online""#))))
+    }
+
     @Test("Given color: among a vnotation's diagram attributes, when parsed, then it sets what color: on the diagram sets")
     func colorInAVNotationIsTheDiagramsBackground() throws {
         let inBlock = try parse(

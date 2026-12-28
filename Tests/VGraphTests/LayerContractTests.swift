@@ -41,8 +41,8 @@ struct LayerContractTests {
             "edge.outDegreeMax", "edge.outDegreeMin", "edge.samePairMax", "edge.samePairMin", "edge.taillabel",
             "edge.trailingComment", "edge.url", "graph.diagramLogic", "group.comment", "group.id", "group.label",
             "group.trailingComment", "group.url", "node.addsToNeighborhood", "node.category", "node.comment", "node.label",
-            "node.position",
-            "node.tooltip", "node.totalInDegreeMax", "node.totalInDegreeMin", "node.totalOutDegreeMax",
+            "node.description", "node.position",
+            "node.totalInDegreeMax", "node.totalInDegreeMin", "node.totalOutDegreeMax",
             "node.totalOutDegreeMin", "node.trailingComment", "node.url",
         ]
         let actual = Set(VGraph().attributeDefinitions.values.filter { $0.category == .content }.map { $0.id.description })

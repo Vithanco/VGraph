@@ -53,7 +53,7 @@ struct DetailedNodeAttributesVGLTest {
             group ibs: SoftwareSystem "Internet Banking System" { // online only
                 backgroundcolor: "#336699"
                 fontsize: 18
-                tooltip: "Lets customers bank online"
+                description: "Lets customers bank online"
                 url: "https://bank.example"
                 node web: Container "Web App";
             }
@@ -65,7 +65,7 @@ struct DetailedNodeAttributesVGLTest {
         let graph = try parse(Self.overridden)
 
         #expect(graph.url(of: .group(ibs)) == "https://bank.example")
-        #expect(try graph.get(group: ibs, attribute: Attributes.Node.tooltip) == "Lets customers bank online")
+        #expect(try graph.get(group: ibs, attribute: Attributes.Node.description) == "Lets customers bank online")
         #expect(try graph.get(group: ibs, attribute: Attributes.Node.backgroundColor) == VColor(hexString: "#336699"))
         #expect(try graph.get(group: ibs, attribute: Attributes.Node.fontsize) == 18)
         #expect(try graph.get(group: ibs, attribute: Attributes.Node.comment) == "// the bank's core")
@@ -77,7 +77,7 @@ struct DetailedNodeAttributesVGLTest {
 
         #expect(first.contains("\t// the bank's core\n\tgroup ibs: SoftwareSystem \"Internet Banking System\" {  // online only\n"))
         #expect(first.contains("\t\turl: \"https://bank.example\"\n"))
-        #expect(first.contains("\t\ttooltip: \"Lets customers bank online\"\n"))
+        #expect(first.contains("\t\tdescription: \"Lets customers bank online\"\n"))
         #expect(!first.contains("label:"))
         #expect(try VGLExporter().export(graph: parse(first)) == first)
     }

@@ -5,7 +5,7 @@ import Testing
 
 private let late = """
     vgraph t: CRT "Late" {
-        node effect: UndesirableEffect "We are late" [tooltip: "Three weeks on average"];
+        node effect: UndesirableEffect "We are late" [description: "Three weeks on average"];
         node plan: Changeable "Nobody plans" [url: "https://example.com/plan"]; node rest: Given "Work takes time";
         node j: AndJunctor;
         node angry: UndesirableEffect "Customers leave";
@@ -37,7 +37,7 @@ struct OverviewReportTest {
             try markdown("overview") == """
                 # Overview: Late
 
-                | Name | Type | Note |
+                | Name | Type | Description |
                 | --- | --- | --- |
                 | We are late | UndesirableEffect | Three weeks on average |
                 | [Nobody plans](<https://example.com/plan>) | Changeable |  |
@@ -92,7 +92,7 @@ struct DetailsReportTest {
 
                 ### We are late
 
-                | Name | Type | Note |
+                | Name | Type | Description |
                 | --- | --- | --- |
                 | We are late | UndesirableEffect | Three weeks on average |
                 | [Nobody plans](<https://example.com/plan>) | Changeable |  |
@@ -100,7 +100,7 @@ struct DetailsReportTest {
 
                 ### Customers leave
 
-                | Name | Type | Note |
+                | Name | Type | Description |
                 | --- | --- | --- |
                 | We are late | UndesirableEffect | Three weeks on average |
                 | [Nobody plans](<https://example.com/plan>) | Changeable |  |

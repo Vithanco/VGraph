@@ -62,12 +62,12 @@ struct StringEscapeRoundTripTest {
         let graph = try parse(
             """
             vgraph t: IBIS "T" {
-                node q: Question "Q" [tooltip: "see \\"section 3.5.2\\""];
+                node q: Question "Q" [description: "see \\"section 3.5.2\\""];
             }
             """)
 
-        let tooltip: String = try graph.get(node: Node(rawValue: "q"), attribute: Attributes.Node.tooltip)
-        #expect(tooltip == #"see "section 3.5.2""#)
+        let description: String = try graph.get(node: Node(rawValue: "q"), attribute: Attributes.Node.description)
+        #expect(description == #"see "section 3.5.2""#)
     }
 
     // MARK: - The round trip

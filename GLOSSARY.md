@@ -497,6 +497,12 @@ deleted with their element. Comments with no element to hold them — before a
 closing brace, inside a `vnotation` block, after the final `}` — are dropped. See
 [[0010-vgl-comment-round-trip]].
 
+### Description
+What a node is about, in more words than its label: a [[Content attribute]] that a
+[[Report]] lists and no drawing shows. Unlike a [[Comment]] it is for readers of the
+diagram, not of its VGL.
+*Avoid*: "tooltip", its name in older files, and "note".
+
 ### Text-edit run
 A continuous burst of typing recorded as a *single* undo step: while a run is open
 the top [[Snapshot]] is updated in place instead of cutting a new one. The run is

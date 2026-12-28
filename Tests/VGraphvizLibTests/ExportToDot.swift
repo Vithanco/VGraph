@@ -174,18 +174,18 @@ struct ExportToDotTests {
 
         let node = Node(rawValue: "testNode")
 
-        // Add custom attribute and set tooltip (which IS in the translation table)
+        // Add custom attribute and set the description (which IS in the translation table)
         graph =
             try graph
             .defining(customAttr)
             .setting(node: node, attribute: customAttr("not_exported_value"))
-            .setting(node: node, attribute: Attributes.Node.tooltip("exported_tooltip"))
+            .setting(node: node, attribute: Attributes.Node.description("exported_description"))
 
         let exporter = DotExporter()
         let dotOutput = try exporter.export(graph: graph)
 
         #expect(
-            dotOutput.contains("tooltip=\"exported_tooltip\""),
+            dotOutput.contains("tooltip=\"exported_description\""),
             "Attribute in translation table should be exported")
 
         #expect(

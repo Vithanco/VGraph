@@ -87,7 +87,7 @@ folded. See [C4](#c4).
 **Detailed nodes.** When the type is a *node* type rather than a group type, the
 group is a detailed node: the node itself, with its details inside —
 `group ibs: SoftwareSystem "Internet Banking System" { … }`. It takes the node's
-attributes (`url`, `tooltip`, `backgroundColor`, …) in its body and in views; a
+attributes (`url`, `description`, `backgroundColor`, …) in its body and in views; a
 key that a node and a group share means the node's. It starts folded;
 `isFolded: false` in a view (or in its body) opens it, and the boundary it then
 draws comes from its node type. See ADR-0032.
@@ -154,7 +154,7 @@ group body.
 
 | Applies to | Attributes |
 |---|---|
-| Node | `backgroundColor`, `fontColor`, `fontsize`, `shape`, `url`, `alignGroup` (nodes sharing a value are placed at the same rank) |
+| Node | `backgroundColor`, `fontColor`, `fontsize`, `shape`, `url`, `description` (more about the node than its label says: not drawn, but listed in the tables of a report), `alignGroup` (nodes sharing a value are placed at the same rank) |
 | Edge | `style` (`solid`/`dashed`/`dotted`), `color`, `weight`, `label`, `fontsize` (of the label), `url`, `backLink` (`true` in a CRT, FRT or TRT: draw this link as the one that closes its loop; without it Vithanco picks one) |
 | Group | `style` (`filled`/`dashed`/`dotted`), `backgroundColor`, `label`, `url` |
 | Graph | `layoutDirection` (`topToBottom`/`leftToRight`/`bottomToTop`/`rightToLeft`/`bothSides`/`radial`), `fontColor`, `labeljust` (`l`/`r`/`c`), `loopMarkers` (`all`/`independent`/`none`, Causal Loop Diagrams: which loops get an R/B marker; `all`/`none`, CRT, FRT and TRT: whether loops are numbered and tinted), `watermark` (`true` by default; `false` leaves the Vithanco mark off the exported image) |
@@ -1462,7 +1462,8 @@ names a C4 edge type.
 Edges join elements, never boundaries: a detailed element's relationships start
 at its details, and folding it gathers them onto its card (`×3` when three
 meet). A label written for the system as a whole has no place to go, and neither
-do C4's descriptions and technologies yet.
+do C4's technologies yet. A `description` is listed in reports, not drawn on the
+card.
 
 **Organisations** are plain groups, `group bank: Organisation "Big Bank" { … }`.
 

@@ -150,7 +150,7 @@ struct LogicalEdgeAttributeTest {
         let graph = try crt(body)
         let edge = try #require(graph.logicalEdges.first)
         #expect(throws: VError.wrongTarget(is: .node, insteadOf: .edge)) {
-            try graph.setting(logicalEdge: edge, attribute: Attributes.Node.tooltip("no"))
+            try graph.setting(logicalEdge: edge, attribute: Attributes.Node.description("no"))
         }
     }
 

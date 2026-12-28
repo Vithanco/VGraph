@@ -24,6 +24,7 @@ public enum OlderVGLSpellings {
         // The native renderer draws a group from its border and background, so a
         // group's `color` is its background.
         case ("color", .attribute(.group)): return Attributes.Group.backgroundColor.name
+        case ("tooltip", .attribute(.node)): return Attributes.Node.description.name
         case ("boundarychrome", .attribute(.group)): return Attributes.Group.frame.name
         case ("boundarydash", .typeDeclaration(.node)), ("boundarydash", .typeDeclaration(.group)): return GroupFrame.dashKey
         case ("boundarycolor", .typeDeclaration(.node)), ("boundarycolor", .typeDeclaration(.group)): return GroupFrame.colorKey

@@ -5,6 +5,8 @@ What changes for people who draw with VGraph or build on it. Versions up to
 
 ## Unreleased
 
+- A node can carry a `description`, such as `[description: "Customers get an answer within an hour"]`. It is not drawn; the tables of a report show it in a **Description** column, which was called **Note**. It is the new name of `tooltip`, which is still read and is saved as `description`. Versions before this one cannot open a file with a `description`. For Swift: `Attributes.Node.tooltip` is now `Attributes.Node.description`.
+
 ## 1.4.3
 
 - The `metagraph` of CRT, FRT and TRT no longer marks loops: it shows which types can be connected, not a diagram with loops.

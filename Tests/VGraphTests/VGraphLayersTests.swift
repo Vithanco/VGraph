@@ -42,7 +42,7 @@ struct VGraphLayersTests {
     @Test("Given values on the graph, the type and the node, when the node's attributes are read, then only the type's and its own are held")
     func aNodesAttributesHoldOnlyItsOwnAndItsTypes() throws(VError) {
         let styled = try graph()
-            .setting(graphAttribute: Attributes.Node.tooltip("graph"))
+            .setting(graphAttribute: Attributes.Node.description("graph"))
             .setting(nodeType: question, attribute: Attributes.Node.label("type"))
             .setting(node: q1, attribute: Attributes.Node.position(VPoint(x: 42, y: 42).asString))
         let held = try styled.attributes(node: q1)

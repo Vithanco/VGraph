@@ -300,7 +300,7 @@ struct CommentRoundTripTest {
                 rankdir: LR;
                 fontcolor: darkblue;
                 labeljust: l;
-                node q1: Question "Q" [fontsize: 16, tooltip: "t", alignGroup: g1];
+                node q1: Question "Q" [fontsize: 16, description: "t", alignGroup: g1];
             }
             """)
 
@@ -312,7 +312,7 @@ struct CommentRoundTripTest {
         #expect(graphKeys.count == 3)
         #expect(graphKeys == graphKeys.sorted(), "Graph attributes are written in key order")
         let node = try #require(lines.first { $0.hasPrefix("node q1") })
-        let keyOrder = ["alignGroup:", "fontsize:", "tooltip:"].compactMap { node.range(of: $0)?.lowerBound }
+        let keyOrder = ["alignGroup:", "description:", "fontsize:"].compactMap { node.range(of: $0)?.lowerBound }
         #expect(keyOrder.count == 3)
         #expect(keyOrder == keyOrder.sorted(), "Node attributes are written in key order")
     }

@@ -136,7 +136,7 @@ have is refused, though a view only warns about one: a report is asked for once,
 empty one would look like an answer. A reach is written as in a view, so the VGL parser
 reads it (`ForParseAGraph.reach`).
 
-Both list nodes by name, type and note (the tooltip), and leave out a column that would
+Both list nodes by name, type and description, and leave out a column that would
 be empty. An AND or OR is drawn but has no row, since it has nothing to say by itself,
 unless its type was asked for.
 
