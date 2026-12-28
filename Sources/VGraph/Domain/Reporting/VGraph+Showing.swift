@@ -32,7 +32,7 @@ extension VGraph {
     }
 
     /// Leaves out a column nothing would stand in.
-    func table(of elements: [BoundElement]) -> Report.Block {
+    func table(of elements: [BoundElement], showingTypes: Bool = true) -> Report.Block {
         let hasDescriptions = elements.contains { !description(of: $0).isEmpty }
         return .table(
             of: elements,
@@ -40,9 +40,9 @@ extension VGraph {
                 Report.Column("Name") { element in
                     let name = name(of: element)
                     return [url(of: element.target).map { .link(name, url: $0) } ?? .plain(name)]
-                },
-                Report.Column("Type") { [.plain(nodeType(of: $0))] },
-            ] + (hasDescriptions ? [Report.Column("Description") { [.plain(description(of: $0))] }] : []))
+                }
+            ] + (showingTypes ? [Report.Column("Type") { [.plain(nodeType(of: $0))] }] : [])
+                + (hasDescriptions ? [Report.Column("Description") { [.plain(description(of: $0))] }] : []))
     }
 
     private func nodeType(of element: BoundElement) -> String {

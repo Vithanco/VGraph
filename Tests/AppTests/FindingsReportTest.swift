@@ -52,7 +52,7 @@ struct FindingsReportTest {
     @Test("A figure shows the nodes around the problem, and nothing further off")
     func neighbourhood() throws {
         let aroundJunctor = try #require(try findings(late).figures.last)
-        #expect(Set(aroundJunctor.graph.nodes.map { $0.id }) == ["b", "j", "c"])
+        #expect(ids(aroundJunctor) == ["b", "j", "c"])
     }
 
     @Test("A problem on a detailed node shows the group that stands for it")
@@ -80,7 +80,7 @@ struct FindingsReportTest {
 @Suite("Reports by name")
 struct ReportByNameTest {
     @Test func anUnknownNameListsTheReports() {
-        let names = ["review", "findings", "overview", "details"]
+        let names = ["standard", "review", "findings", "overview", "details"]
         #expect(throws: VError.unknownReport("nope", available: names)) { try makeTestApp().report("nope", of: late) }
     }
 

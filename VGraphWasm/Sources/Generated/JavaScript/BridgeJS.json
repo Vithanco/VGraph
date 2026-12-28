@@ -373,7 +373,7 @@
       },
       {
         "abiName" : "bjs_report",
-        "documentation" : "`{\"text\": …, \"pictures\": [{name, svg}]}` for the report called `name`\n(`review`, `findings`, `overview`, `details`), or `{\"error\": …}`. `nodeTypes`\n(`\"Pro, Con\"`) are for the last two and `reach` (`\"upstream all\"`) for the\nlast. The pictures are named after `pictures`: `\"plan\"` gives `plan-1.svg`.\n`\"\"` leaves any of the three out; without pictures nothing is laid out.",
+        "documentation" : "`{\"text\": …, \"pictures\": [{name, svg}]}` for the report called `name`\n(`standard`, `review`, `findings`, `overview`, `details`), or `{\"error\": …}`.\n`nodeTypes` (`\"Pro, Con\"`) are for `standard`, `overview` and `details`, `reach`\n(`\"upstream all\"`) for `standard` and `details`. The pictures are named after\n`pictures`: `\"plan\"` gives `plan-1.svg`. `\"\"` leaves any of the three out;\nwithout pictures nothing is laid out.",
         "effects" : {
           "isAsync" : false,
           "isStatic" : false,

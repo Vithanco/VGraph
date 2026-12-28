@@ -125,6 +125,7 @@ a parameter the report doesn't take: ignoring it would look like an answer.
 
 | Report | Parameters | Replaces |
 |---|---|---|
+| `standard` | node types (default: the notation's own), reach (default `upstream all`) | |
 | `review` | | the review report, same text as today |
 | `findings` | | Known Issues; model findings only |
 | `overview` | node types | Key Diagram |
@@ -136,7 +137,14 @@ have is refused, though a view only warns about one: a report is asked for once,
 empty one would look like an answer. A reach is written as in a view, so the VGL parser
 reads it (`ForParseAGraph.reach`).
 
-Both list nodes by name, type and description, and leave out a column that would
+`standard` is the one to hand to a reader who asks for nothing in particular, and what
+the CLI writes when no name is given: the whole diagram, then a table of the nodes that
+matter most and the details of each. Which nodes those are is the notation's to say
+(`reportedNodeTypes`), so a report for BBS needs no code of its own and no BBS word in
+the reports: BBS names its Benefits. A notation that names none has to be given types,
+as `details` has.
+
+These list nodes by name, type and description, and leave out a column that would
 be empty. An AND or OR is drawn but has no row, since it has nothing to say by itself,
 unless its type was asked for.
 

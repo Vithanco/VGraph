@@ -90,6 +90,7 @@ public struct NotationEntry: @unchecked Sendable {
     public let notation: Notation
     public let diagramLogic: DiagramLogic
     public let sentenceForm: SentenceForm?
+    public let reportedNodeTypes: [NodeType]
     public let description: String
     public let purpose: String
     public let whenToUse: [String]
@@ -119,6 +120,8 @@ public protocol NotationDeclaration: AddNotationBase {
     static var notation: Notation { get }
     static var diagramLogic: DiagramLogic { get }
     static var sentenceForm: SentenceForm? { get }
+    /// What readers want to go through one by one: the [[Standard report]] is about these.
+    static var reportedNodeTypes: [NodeType] { get }
 
     // The self-description fields below are prose lifted from the notation's own
     // authoritative documentation, not written here; `metadescription` assembles
@@ -148,6 +151,7 @@ extension NotationDeclaration {
             notation: notation,
             diagramLogic: diagramLogic,
             sentenceForm: sentenceForm,
+            reportedNodeTypes: reportedNodeTypes,
             description: description,
             purpose: purpose,
             whenToUse: whenToUse,
@@ -190,6 +194,8 @@ extension NotationDeclaration {
     public static var diagramLogic: DiagramLogic { .noLogic }
 
     public static var sentenceForm: SentenceForm? { nil }
+
+    public static var reportedNodeTypes: [NodeType] { [] }
 
     public static var qualityChecks: [QualityCheck] { [] }
 

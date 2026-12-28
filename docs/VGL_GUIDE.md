@@ -622,6 +622,10 @@ vgraph customerSatisfaction: BBS "Customer Satisfaction Initiative" {
 }
 ```
 
+`vgraph-cli report --input plan.vgl --output plan.md` writes the diagram up for
+readers: the whole picture, a table of the benefits, then each benefit with
+everything it needs.
+
 ### Impact Mapping
 
 A strategic planning graph showing goals, actors, impacts, and deliverables.

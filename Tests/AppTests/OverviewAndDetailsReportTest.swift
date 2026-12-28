@@ -27,8 +27,6 @@ private func figures(_ kind: Report.Kind, _ parameters: Report.Parameters = .ini
     try makeTestApp().parseGraph(vgl).report(kind, parameters).figures
 }
 
-private func ids(_ figure: Report.Figure) -> Set<String> { Set(figure.graph.nodes.map { $0.id }) }
-
 @Suite("Overview report")
 struct OverviewReportTest {
     @Test("Without types it is one picture and one table of the whole diagram, with no row for an AND")

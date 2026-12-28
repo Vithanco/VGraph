@@ -5,10 +5,14 @@ extension VGraph {
         let shown = types.isEmpty ? boxes : types.flatMap { boundElements(of: $0) }
         guard !shown.isEmpty else { return Report(title: "Overview: \(title)", blocks: [.noNodes(of: types)]) }
 
+        let figure = figures ? [Report.Block.figure(try overviewFigure(of: types))] : []
+        return Report(title: "Overview: \(title)", blocks: figure + [table(of: shown)])
+    }
+
+    func overviewFigure(of types: [NodeType]) throws(VError) -> Report.Figure {
         let names = types.map { $0.id }
         let rule = ViewRule.include(Selector(types.isEmpty ? .everything : .nodeTypes(names)))
         let caption = types.isEmpty ? "The whole diagram" : names.joined(separator: ", ")
-        let figure = figures ? [Report.Block.figure(Report.Figure(caption: caption, graph: try showing([rule])))] : []
-        return Report(title: "Overview: \(title)", blocks: figure + [table(of: shown)])
+        return Report.Figure(caption: caption, graph: try showing([rule]))
     }
 }

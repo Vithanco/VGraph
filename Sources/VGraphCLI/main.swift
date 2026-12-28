@@ -192,6 +192,11 @@ struct Describe: ParsableCommand {
 extension Report.Kind {
     fileprivate var summary: String {
         switch self {
+        case .standard:
+            let usual = NotationRegistry.entries.filter { !$0.entry.reportedNodeTypes.isEmpty }
+                .map { "\($0.id) (\($0.entry.reportedNodeTypes.map(\.id).joined(separator: ", ")))" }
+            return "a picture of the whole diagram, a table of the nodes that matter most, then the details of each. "
+                + "Some notations say which nodes those are: \(usual.joined(separator: ", ")). For others, use --type"
         case .review: return "the reservations of a \(NotationRegistry.reviewableNames), and what still needs a look"
         case .overview: return "a picture and a table of the nodes of some types, or of the whole diagram"
         case .details: return "for each node of some types, a picture and a table of what leads to it"
@@ -202,6 +207,7 @@ extension Report.Kind {
 
 struct WriteReport: ParsableCommand {
     private static let names = Report.Kind.allCases.map(\.rawValue)
+    private static let typed = Report.Kind.allCases.filter(\.takesNodeTypes).map(\.rawValue)
 
     static let configuration = CommandConfiguration(
         commandName: "report",
@@ -215,9 +221,9 @@ struct WriteReport: ParsableCommand {
     )
 
     @Argument(help: "The report: \(names.joined(separator: " or "))")
-    var name: String
+    var name = Report.Kind.standard.rawValue
 
-    @Option(name: .customLong("type"), help: "A node type to report on, for overview and details; may be given several times")
+    @Option(name: .customLong("type"), help: "A node type to report on, for \(typed.joined(separator: ", ")); may be given several times")
     var types: [String] = []
 
     @Option(help: "How far a node's details go, as in a view: 'upstream all' (the default), 'downstream 2', '+1'")

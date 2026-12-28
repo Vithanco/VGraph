@@ -122,6 +122,8 @@ describe('views', () => {
     expect(details.text).toContain('### A\n');
     expect(details.pictures[0].name).toBe('plan-1.svg');
     expect(JSON.parse(api.report('details', crt, 'Changeable', '', '')).pictures).toEqual([]);
+    const bbs = 'vgraph t: BBS "T" { node b: Benefit "B"; node c: BusinessChange "C"; edge c -> b; }';
+    expect(JSON.parse(api.report('standard', bbs, '', '', 'plan')).pictures).toHaveLength(2);
     expect(JSON.parse(api.report('review', fixtures.ConceptMap, '', '', '')).error).toContain('can be reviewed');
     expect(JSON.parse(api.report('a "b"', crt, '', '', '')).error).toContain('no report \'a "b"\'');
   });

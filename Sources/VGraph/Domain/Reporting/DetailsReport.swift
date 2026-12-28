@@ -4,14 +4,23 @@ extension VGraph {
         let title: String = try get(attribute: Attributes.Group.label)
         // Every figure needs the loops of the whole diagram, so they are found once.
         let drawn = figures ? try recordingStructure() : nil
+        return Report(title: "Details: \(title)", blocks: try sectionsOfDetails(of: types, reach: reach, drawn: drawn))
+    }
+
+    /// `listed` opens each type's section with a table of its nodes.
+    func sectionsOfDetails(
+        of types: [NodeType], reach: Selector.Reach, drawn: VGraph?, listed: Bool = false
+    ) throws(VError) -> [Report.Block] {
         let sections = try types.filter { !boundElements(of: $0).isEmpty }.map { (type) throws(VError) in
-            Report.Block.section(
+            let elements = boundElements(of: type)
+            return Report.Block.section(
                 type.id,
-                try boundElements(of: type).map { (element) throws(VError) in
-                    try details(of: element, reach: reach, drawn: drawn)
-                })
+                (listed ? [table(of: elements, showingTypes: false)] : [])
+                    + (try elements.map { (element) throws(VError) in
+                        try details(of: element, reach: reach, drawn: drawn)
+                    }))
         }
-        return Report(title: "Details: \(title)", blocks: sections.isEmpty ? [.noNodes(of: types)] : sections)
+        return sections.isEmpty ? [.noNodes(of: types)] : sections
     }
 
     private func details(of element: BoundElement, reach: Selector.Reach, drawn: VGraph?) throws(VError) -> Report.Block {

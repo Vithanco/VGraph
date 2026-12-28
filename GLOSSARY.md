@@ -936,6 +936,11 @@ text, lists, tables and figures, in no output format until it is written. The
 [[Review report]] is one. The [[Quality report]] is not: it is what the
 [[Quality check]]s return.
 
+### Standard report
+The [[Report]] for a reader who asks for nothing in particular: the whole diagram,
+then a table of the nodes that matter most and, for each of them, everything that
+leads to it. The notation says which node types those are, such as the Benefits of a BBS.
+
 ### Review report
 The [[Report]] on where the review of a diagram stands: which [[Hunch]]es are open or
 accepted but not fixed yet, and which boxes and [[Logical edge]]s changed since a

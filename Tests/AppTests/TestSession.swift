@@ -20,6 +20,8 @@ func makeTestSession(vgl: String) throws -> TestSession {
     try makeTestApp().makeSession(vgl: vgl)
 }
 
+func ids(_ figure: Report.Figure) -> Set<String> { Set(figure.graph.nodes.map { $0.id }) }
+
 /// Risk and Control related two ways, Issue and Control one: retyping an Issue
 /// to a Risk leaves each of its edges ambiguous.
 let riskMapNotation = """

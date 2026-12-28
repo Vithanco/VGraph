@@ -1,0 +1,28 @@
+vgraph customerSatisfaction: BBS "Customer Satisfaction Initiative" {
+    node obj1: InvestmentObjective "Increase Customer Satisfaction by 25%" [description: "Customers rate our service clearly better than they do today"];
+    node ben1: Benefit "Faster Response Times" [description: "Customers wait less for a first answer, because each ticket reaches the right person at once"];
+    node ben2: Benefit "Improved Service Quality" [description: "Customers get correct and consistent answers, whether they ask our staff or help themselves"];
+    node ben3: Benefit "24/7 Support Availability" [description: "Customers can reach a person at any hour, including nights and weekends"];
+    node chg1: BusinessChange "Automated Ticket Routing" [description: "Tickets are sorted and assigned by the system instead of by hand"];
+    node chg2: BusinessChange "Self-Service Portal" [description: "Customers solve common questions and follow their tickets online"];
+    node chg3: BusinessChange "Staff Training Program" [description: "Support staff are trained regularly in the products and in handling customers"];
+    node chg4: BusinessChange "24/7 Shift Coverage" [description: "The support team works in shifts that cover the whole day, every day"];
+    node enb1: Enabler "AI-Powered Ticketing System" [description: "Software that reads each ticket and recognises its topic and urgency"];
+    node enb2: Enabler "Customer Portal Platform" [description: "The website and knowledge base that the self-service portal runs on"];
+    node enb3: Enabler "Training Materials & LMS" [description: "Courses, and the learning management system (LMS) that delivers them"];
+    node enb4: Enabler "Staffing & Scheduling System" [description: "A tool to plan shifts and see where people are missing"];
+
+    edge ben1 -> obj1;
+    edge ben2 -> obj1;
+    edge ben3 -> obj1;
+    edge chg1 -> ben1;
+    edge chg2 -> ben2;
+    edge chg3 -> ben2;
+    edge chg4 -> ben3;
+    edge enb1 -> chg1;
+    edge enb2 -> chg2;
+    edge enb3 -> chg3;
+    edge enb4 -> chg4;
+    edge chg1 -> chg2;
+    edge enb1 -> enb2;
+}

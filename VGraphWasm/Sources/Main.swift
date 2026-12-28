@@ -173,10 +173,11 @@ public func _vgraph_bjs_release_swift_closure(_ pointer: UnsafeMutableRawPointer
 }
 
 /// `{"text": …, "pictures": [{name, svg}]}` for the report called `name`
-/// (`review`, `findings`, `overview`, `details`), or `{"error": …}`. `nodeTypes`
-/// (`"Pro, Con"`) are for the last two and `reach` (`"upstream all"`) for the
-/// last. The pictures are named after `pictures`: `"plan"` gives `plan-1.svg`.
-/// `""` leaves any of the three out; without pictures nothing is laid out.
+/// (`standard`, `review`, `findings`, `overview`, `details`), or `{"error": …}`.
+/// `nodeTypes` (`"Pro, Con"`) are for `standard`, `overview` and `details`, `reach`
+/// (`"upstream all"`) for `standard` and `details`. The pictures are named after
+/// `pictures`: `"plan"` gives `plan-1.svg`. `""` leaves any of the three out;
+/// without pictures nothing is laid out.
 @JS public func report(name: String, graph: String, nodeTypes: String, reach: String, pictures: String) -> String {
     VGraphWasmApp().jsonOrError { app throws(VError) in
         let types = nodeTypes.split(separator: ",").map { $0.filter { $0 != " " } }

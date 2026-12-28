@@ -6,14 +6,14 @@ import Testing
 @Suite("report")
 struct ReportCommandTests {
     /// The files written beside `out.md`, by name.
-    private func report(_ name: String, _ vgl: String, _ options: [String] = []) throws -> [String: String] {
+    private func report(_ name: String?, _ vgl: String, _ options: [String] = []) throws -> [String: String] {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
         let input = folder.appendingPathComponent("in.vgl")
         try vgl.write(to: input, atomically: true, encoding: .utf8)
         var command = try VGraphCLI.parseAsRoot(
-            ["report", name, "--input", input.path, "--output", folder.appendingPathComponent("out.md").path] + options)
+            ["report"] + (name.map { [$0] } ?? []) + ["--input", input.path, "--output", folder.appendingPathComponent("out.md").path] + options)
         try command.run()
         let names = try FileManager.default.contentsOfDirectory(atPath: folder.path).filter { $0 != "in.vgl" }
         return try Dictionary(
@@ -46,6 +46,21 @@ struct ReportCommandTests {
         let details = try report("details", vgl, ["--type", "Changeable", "--reach", "downstream 1"])
         #expect(details["out.md"]?.contains("| B |") == true)
         #expect(details.keys.sorted() == ["out-1.svg", "out.md"])
+    }
+
+    @Test("Without a name it writes the standard report")
+    func unnamed() throws {
+        let vgl = #"vgraph t: BBS "T" { node b: Benefit "B"; node c: BusinessChange "C"; edge c -> b; }"#
+        let files = try report(nil, vgl)
+        #expect(files == (try report("standard", vgl)))
+        #expect(files.keys.sorted() == ["out-1.svg", "out-2.svg", "out.md"])
+    }
+
+    @Test("Its help says which notations have a standard report, and which reports take a type")
+    func help() {
+        let help = VGraphCLI.helpMessage(for: WriteReport.self, columns: 1000)
+        #expect(help.contains("BBS (Benefit)"))
+        #expect(help.contains("for standard, overview, details;"))
     }
 
     @Test("It fails for a report that does not suit the diagram, or does not exist", arguments: ["review", "nope"])
