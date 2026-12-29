@@ -137,9 +137,10 @@ struct ReviewTest {
 
             ## Needs another look
 
-            - **"I am exhausted"**
-              - reviewed as: ("I am exhausted", from "I work long hours" and "I need rest", from "I sleep badly")
-              - now: ("I am exhausted", from "I work long hours" and "I need rest")
+            **"I am exhausted"**
+
+            - reviewed as: ("I am exhausted", from "I work long hours" and "I need rest", from "I sleep badly")
+            - now: ("I am exhausted", from "I work long hours" and "I need rest")
 
             ## Not reviewed yet
 

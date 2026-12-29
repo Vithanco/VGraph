@@ -23,7 +23,7 @@ struct ReportCommandTests {
     @Test("It writes the Markdown report")
     func review() throws {
         let files = try report("review", #"vgraph t: CRT "T" { node a: Changeable "A" [clarity: (open "Which A?")]; }"#)
-        #expect(files.keys.sorted() == ["out.md"])
+        #expect(files.keys.sorted() == ["out-1.svg", "out.md"])
         #expect(files["out.md"]?.contains("  - open: Which A?") == true)
     }
 

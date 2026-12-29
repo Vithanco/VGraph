@@ -5,6 +5,7 @@ What changes for people who draw with VGraph or build on it. Versions up to
 
 ## Unreleased
 
+- The `review` report shows a picture of the surrounding boxes for each box and statement it has something to say about. For Swift: `Review.report` is gone; `graph.report(.review)` replaces it.
 - `vgraph report` without a name writes the new `standard` report: a picture of the whole diagram, a table of the nodes that matter most, then for each a picture and a table of everything that leads to it. For a BBS those are the benefits; in other notations choose them with `--type`.
 - A node can carry a `description`, such as `[description: "Customers get an answer within an hour"]`. It is not drawn; the tables of a report show it in a **Description** column, which was called **Note**. It is the new name of `tooltip`, which is still read and is saved as `description`. Versions before this one cannot open a file with a `description`. For Swift: `Attributes.Node.tooltip` is now `Attributes.Node.description`.
 

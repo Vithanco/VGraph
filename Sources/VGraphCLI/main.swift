@@ -197,7 +197,9 @@ extension Report.Kind {
                 .map { "\($0.id) (\($0.entry.reportedNodeTypes.map(\.id).joined(separator: ", ")))" }
             return "a picture of the whole diagram, a table of the nodes that matter most, then the details of each. "
                 + "Some notations say which nodes those are: \(usual.joined(separator: ", ")). For others, use --type"
-        case .review: return "the reservations of a \(NotationRegistry.reviewableNames), and what still needs a look"
+        case .review:
+            return "the reservations of a \(NotationRegistry.reviewableNames), each with a picture of what is around it, "
+                + "and what still needs a look"
         case .overview: return "a picture and a table of the nodes of some types, or of the whole diagram"
         case .details: return "for each node of some types, a picture and a table of what leads to it"
         case .findings: return "what the quality checks found, each problem with a picture of the nodes around it"

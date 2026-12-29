@@ -243,6 +243,8 @@ AND within an OR goes in brackets: `if "A" or ("B" and "C")`. The order of cause
 and a full stop at the end make no difference.
 
 `vgraph-cli report review --input tree.vgl` prints all of it as a Markdown report.
+With `--output review.md` it also saves a picture of what is around each box and
+statement it comments on.
 
 ### Links
 

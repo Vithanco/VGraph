@@ -126,7 +126,7 @@ a parameter the report doesn't take: ignoring it would look like an answer.
 | Report | Parameters | Replaces |
 |---|---|---|
 | `standard` | node types (default: the notation's own), reach (default `upstream all`) | |
-| `review` | | the review report, same text as today |
+| `review` | | the review report, with a picture of what is around each box and statement it comments on |
 | `findings` | | Known Issues; model findings only |
 | `overview` | node types | Key Diagram |
 | `details` | node types, reach (default `upstream all`) | Detailed Report |

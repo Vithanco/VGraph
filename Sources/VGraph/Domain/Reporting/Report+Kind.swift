@@ -45,8 +45,7 @@ extension VGraph {
             let types = try neededNodeTypes(named: parameters.nodeTypes, for: kind, otherwise: usual)
             return try standardReport(of: types, reach: reach, figures: figures)
         case .review:
-            guard let review = Review(of: self) else { throw VError.notReviewable }
-            return review.report
+            return try reviewReport(figures: figures)
         case .findings:
             return try findingsReport(figures: figures)
         case .overview:

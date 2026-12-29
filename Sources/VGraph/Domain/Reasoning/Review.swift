@@ -8,6 +8,7 @@ public enum ReviewState: Hashable, Sendable {
 public struct Review: Sendable {
     public struct Item: Sendable {
         public let name: String
+        let target: QualityTarget
         public let reservations: [(category: String, hunches: [Hunch])]
         public let lastReviewed: ReviewedWording
         public let today: ReviewedWording
@@ -31,6 +32,7 @@ public struct Review: Sendable {
             boxes.map { box in
                 Item(
                     name: graph.clause(box),
+                    target: .node(box.id),
                     reservations: Self.reservations(ReservationCategory.ofBoxes) { try? graph.get(node: box, attribute: $0) },
                     lastReviewed: (try? graph.get(node: box, attribute: Attributes.Node.reviewed)) ?? .never,
                     today: ReviewedWording(of: box, causes: causes[box] ?? [], in: graph))
@@ -38,6 +40,7 @@ public struct Review: Sendable {
             + spoken.map { edge, sentence in
                 Item(
                     name: sentence,
+                    target: graph.get(edge: edge.edge).map { .edge($0) } ?? .graph,
                     reservations: Self.reservations(ReservationCategory.ofLogicalEdges) { try? graph.get(logicalEdge: edge, attribute: $0) },
                     lastReviewed: (try? graph.get(logicalEdge: edge, attribute: Attributes.Edge.reviewed)) ?? .never,
                     today: ReviewedWording(of: edge, in: graph))
