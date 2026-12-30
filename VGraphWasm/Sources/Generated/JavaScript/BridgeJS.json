@@ -346,6 +346,41 @@
         }
       },
       {
+        "abiName" : "bjs_decompose",
+        "documentation" : "`{\"vgl\": …}`, the document with `node` decomposed, or `{\"error\": …}`.",
+        "effects" : {
+          "isAsync" : false,
+          "isStatic" : false,
+          "isThrows" : false
+        },
+        "name" : "decompose",
+        "parameters" : [
+          {
+            "label" : "graph",
+            "name" : "graph",
+            "type" : {
+              "string" : {
+
+              }
+            }
+          },
+          {
+            "label" : "node",
+            "name" : "node",
+            "type" : {
+              "string" : {
+
+              }
+            }
+          }
+        ],
+        "returnType" : {
+          "string" : {
+
+          }
+        }
+      },
+      {
         "abiName" : "bjs_describeNotation",
         "documentation" : "A notation's self-describing Markdown, or `Error: …`.\n\nThe same document as the CLI's `describe` subcommand and the\n`describe_notation` MCP tool. Without this export a wasm host can\nrender every notation but not explain one, which is the half a model\nneeds first.",
         "effects" : {

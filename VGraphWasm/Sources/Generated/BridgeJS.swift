@@ -158,6 +158,19 @@ public func _bjs_listViews(_ graphBytes: Int32, _ graphLength: Int32) -> Void {
     #endif
 }
 
+@_expose(wasm, "bjs_decompose")
+@_cdecl("bjs_decompose")
+public func _bjs_decompose(_ graphBytes: Int32, _ graphLength: Int32, _ nodeBytes: Int32, _ nodeLength: Int32) -> Void {
+    #if arch(wasm32)
+    let node = String.bridgeJSLiftParameter(nodeBytes, nodeLength)
+    let graph = String.bridgeJSLiftParameter(graphBytes, graphLength)
+    let ret = decompose(graph: graph, node: node)
+    return ret.bridgeJSLowerReturn()
+    #else
+    fatalError("Only available on WebAssembly")
+    #endif
+}
+
 @_expose(wasm, "bjs_describeNotation")
 @_cdecl("bjs_describeNotation")
 public func _bjs_describeNotation(_ notationBytes: Int32, _ notationLength: Int32) -> Void {

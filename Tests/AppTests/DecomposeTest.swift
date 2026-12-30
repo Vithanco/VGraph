@@ -126,7 +126,7 @@ struct DecomposeTest {
 
         #expect(!s.canDecompose("alice"))
         #expect(s.canDecompose("bank"))
-        #expect(throws: VError.self) { try s.decompose("alice") }
+        #expect(throws: VError.commandUnavailable(.decompose, target: "alice")) { try s.decompose("alice") }
         #expect(throws: VError.self) { try s.decompose("nowhere") }
         #expect(try s.exportVGL() == before)
         #expect(!s.canUndo)

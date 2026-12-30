@@ -186,6 +186,12 @@ public struct VGraphApplication<Ports: AppPorts> {
         return "[\(entries.joined(separator: ","))]"
     }
 
+    public func decomposeWrappedInJSON(_ input: String, node: String) throws(VError) -> String {
+        let session = try makeSession(vgl: input)
+        try session.decompose(node)
+        return "{\"vgl\":\"\(escapeJSON(try session.exportVGL()))\"}"
+    }
+
     /// The JSON `body` makes, or `{"error": "…"}`.
     public func jsonOrError(_ body: (Self) throws(VError) -> String) -> String {
         do {
@@ -197,12 +203,19 @@ public struct VGraphApplication<Ports: AppPorts> {
 
     /// Internal, not private: `renderGraphWrappedInJSON` in `Composition/` builds JSON too.
     func escapeJSON(_ string: String) -> String {
-        string
-            .replacingOccurrences(of: "\\", with: "\\\\")
-            .replacingOccurrences(of: "\"", with: "\\\"")
-            .replacingOccurrences(of: "\n", with: "\\n")
-            .replacingOccurrences(of: "\r", with: "\\r")
-            .replacingOccurrences(of: "\t", with: "\\t")
+        // Scalars, not characters: "\r\n" is one Character, which a search for either half misses.
+        string.unicodeScalars.reduce(into: "") { json, scalar in
+            switch scalar {
+            case "\\": json += "\\\\"
+            case "\"": json += "\\\""
+            case "\n": json += "\\n"
+            case "\r": json += "\\r"
+            case "\t": json += "\\t"
+            case "\0"..<"\u{10}": json += "\\u000" + String(scalar.value, radix: 16)
+            case "\u{10}"..<" ": json += "\\u00" + String(scalar.value, radix: 16)
+            default: json.unicodeScalars.append(scalar)
+            }
+        }
     }
 
     /// Build a live [[GraphSession]] over `vgl`, wired to this app's ports.

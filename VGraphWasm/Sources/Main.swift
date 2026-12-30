@@ -162,6 +162,11 @@ public func _vgraph_bjs_release_swift_closure(_ pointer: UnsafeMutableRawPointer
     VGraphWasmApp().jsonOrError { app throws(VError) in try app.listViewsJSON(graph) }
 }
 
+/// `{"vgl": …}`, the document with `node` decomposed, or `{"error": …}`.
+@JS public func decompose(graph: String, node: String) -> String {
+    VGraphWasmApp().jsonOrError { app throws(VError) in try app.decomposeWrappedInJSON(graph, node: node) }
+}
+
 /// A notation's self-describing Markdown, or `Error: …`.
 ///
 /// The same document as the CLI's `describe` subcommand and the

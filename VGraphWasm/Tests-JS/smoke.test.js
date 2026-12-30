@@ -104,6 +104,26 @@ describe('describeNotation', () => {
   });
 });
 
+describe('decompose', () => {
+  const document = `vgraph g: C4 "G" {
+    node alice: Person "Alice";
+    node bank: SoftwareSystem "Bank";
+    edge alice -> bank "logs in";
+}`;
+
+  test('returns the updated document', () => {
+    const { vgl, error } = JSON.parse(api.decompose(document, 'bank'));
+    expect(error).toBeUndefined();
+    expect(vgl).toContain('group bank: SoftwareSystem "Bank"');
+    expect(vgl).toContain(': Container "Change Me"');
+    expect(vgl).toContain('"logs in"');
+  });
+
+  test('a node that cannot be decomposed is an error', () => {
+    expect(JSON.parse(api.decompose(document, 'alice')).error).toContain("'decompose' is not available on 'alice'");
+  });
+});
+
 describe('views', () => {
   test('listViews returns name and label in document order', () => {
     expect(JSON.parse(api.listViews(viewsFixture))).toEqual([
