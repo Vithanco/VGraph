@@ -67,6 +67,9 @@ public enum EditorAction: Sendable, Equatable {
     case changeEdgeType(edge: String, using: EdgeType.Id?)
     case setURL(element: String, to: String)
     case setDescription(element: String, to: String)
+    /// Opens the browser's file dialog; the rest follows from what is picked there.
+    case chooseImage(node: String)
+    case setImageSize(node: String, to: String)
     case setLoopMarkers(LoopMarkers)
     case setLayoutDirection(LayoutDirection)
     case setLayout(Layout)
@@ -214,6 +217,13 @@ public func begin(
             .askText(prompt: "Description", initial: session.description(of: target) ?? "", severalLines: true),
             conversation
         )
+
+    case .chooseImage:
+        return (.perform(.chooseImage(node: target)), conversation)
+
+    case .setImageSize:
+        let size = session.drawnImageSize(of: target).map { ImageSize($0).asString.split(separator: ",").joined(separator: " × ") }
+        return (.askText(prompt: ImageSize.prompt, initial: size ?? ""), conversation)
 
     case .changeType:
         // A group answers from a different list, as it does in `availability`:
@@ -403,6 +413,7 @@ public func next(
     case (.renameView, let view?): step = .perform(.renameView(name: view, label: text))
     case (.changeType, let edge?): step = .perform(.declareEdgeType(edge: edge, named: text))
     case (.setDescription, let element?): step = .perform(.setDescription(element: element, to: text))
+    case (.setImageSize, let node?): step = .perform(.setImageSize(node: node, to: text))
     case (.setURL, let element?): step = .perform(.setURL(element: element, to: text))
     default: step = .dismiss
     }
@@ -423,6 +434,9 @@ public func next(
         case .newView, .duplicateView, .renameView: return .askText(prompt: prompt(for: conversation.command), initial: typed)
         default: return .dismiss
         }
+    }
+    if case .imageSizeRefused = refusal, conversation.command == .setImageSize {
+        return .askText(prompt: ImageSize.prompt, initial: typed)
     }
     guard conversation.command == .setURL else { return .dismiss }
     guard case .urlRefused = refusal else { return .dismiss }

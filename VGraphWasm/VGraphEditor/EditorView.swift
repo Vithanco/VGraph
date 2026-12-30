@@ -313,7 +313,7 @@ struct Toolbar {
             .onInput { event in
                 let name = event.targetValue ?? ""
                 if let ex = exampleGraphs.first(where: { $0.name == name }) {
-                    setEditorVGL(text: ex.vgl)
+                    showDocument(ex.vgl)
                     // Reset the dropdown so the same example can be re-selected
                     // (imperative; the select's options are static so the
                     // reconciler won't fight this).
@@ -341,6 +341,14 @@ struct Toolbar {
                     .custom(name: "accept", value: ".vgl,.svg,text/plain,image/svg+xml")
                 )
                 .onChangeRaw { handleFilePicked() }
+
+            input()
+                .attributes(
+                    .id(DOMId.imageInput),
+                    .custom(name: "type", value: "file"),
+                    .custom(name: "accept", value: "image/jpeg,image/png,image/gif,image/webp,image/svg+xml")
+                )
+                .onChangeRaw { handleImagePicked() }
 
             // The discoverable way in: right-clicking blank canvas is the better
             // interface and nobody tries it unprompted — and the first node of

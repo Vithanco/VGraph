@@ -19,8 +19,8 @@ public struct VGraphApplication<Ports: AppPorts> {
         self.ports = ports
         let engine = ports.layoutEngine
         let layout: GraphTransform = { graph throws(VError) in try engine.layout(graph: graph) }
-        self.displayPipeline = DisplayPipeline.full(layout: layout)
-        self.positioning = TransformStep.pipeline(DisplayPipeline.stepsToPositions(layout: layout))
+        self.displayPipeline = DisplayPipeline.full(layout: layout, images: ports.images)
+        self.positioning = TransformStep.pipeline(DisplayPipeline.stepsToPositions(layout: layout, images: ports.images))
     }
 
     public func parseGraph(_ input: String) throws(VError) -> VGraph {
@@ -132,8 +132,9 @@ public struct VGraphApplication<Ports: AppPorts> {
             model: Notations.analyzeQuality(graph: graph).model,
             view: view.map { ViewFindings.unknownNames(in: graph, view: $0) } ?? [],
             drawing: DrawingFindings.all(in: layoutedGraph))
+        let renderer = ports.renderer
         return RenderResult(
-            rendered: ports.renderer.serialize(drawing, sourceVGL: sourceVGL), drawing: drawing,
+            rendered: renderer.serialize(drawing, sourceVGL: sourceVGL), drawing: drawing,
             qualityReport: qualityReport)
     }
 

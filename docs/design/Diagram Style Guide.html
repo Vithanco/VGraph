@@ -226,6 +226,7 @@ const ICONS = {
   'vee': { kind: 'badge', viewBox: '0 0 24 24', d: 'M12 16.54L16.18 4.5L19.24 4.5L13.78 19.5L10.22 19.5L4.76 4.5L7.84 4.5Z', names: ['variable'] },
   'pencil': { kind: 'badge', viewBox: '0 0 24 24', d: 'M17.23 10.16L9.31 18.08L4.65 19.35L5.92 14.69L13.84 6.77ZM20.49 6.91L18.58 8.82L15.18 5.42L17.09 3.51Z', names: ['annotation'] },
   'warning': { kind: 'badge', viewBox: '0 0 24 24', d: 'M13.03 3.59L22.03 18.69C22.51 19.49 21.93 20.5 21 20.5L3 20.5C2.07 20.5 1.49 19.49 1.97 18.69L10.97 3.59C11.43 2.8 12.57 2.8 13.03 3.59ZM10.55 16.9C10.55 17.7 11.2 18.35 12 18.35C12.8 18.35 13.45 17.7 13.45 16.9C13.45 16.1 12.8 15.45 12 15.45C11.2 15.45 10.55 16.1 10.55 16.9ZM10.75 8.6L10.75 14.2L13.25 14.2L13.25 8.6Z', names: ['warning'] },
+  'landscape': { kind: 'badge', viewBox: '0 0 24 24', d: 'M4 4.6L20 4.6C20.88 4.6 21.6 5.32 21.6 6.2L21.6 17.8C21.6 18.68 20.88 19.4 20 19.4L4 19.4C3.12 19.4 2.4 18.68 2.4 17.8L2.4 6.2C2.4 5.32 3.12 4.6 4 4.6ZM4.6 6.8L4.6 17.2L19.4 17.2L19.4 6.8ZM6 16L9.6 10.6L12.4 14L14.4 12L18 16ZM17.4 9.6C17.4 10.48 16.68 11.2 15.8 11.2C14.92 11.2 14.2 10.48 14.2 9.6C14.2 8.72 14.92 8 15.8 8C16.68 8 17.4 8.72 17.4 9.6Z', names: ['image'] },
   'person': { kind: 'badge', viewBox: '0 0 24 24', d: 'M20.2 20.8L3.8 20.8C3.8 16 7.4 13.3 12 13.3C16.6 13.3 20.2 16 20.2 20.8ZM16.3 7.1C16.3 9.47 14.37 11.4 12 11.4C9.63 11.4 7.7 9.47 7.7 7.1C7.7 4.73 9.63 2.8 12 2.8C14.37 2.8 16.3 4.73 16.3 7.1Z', names: ['actor'] },
   'box': { kind: 'badge', viewBox: '0 0 24 24', d: 'M20.6 16.9L12.9 21.11L12.9 12.34L20.6 8.16ZM11.1 12.34L11.1 21.11L3.4 16.9L3.4 8.16ZM12 11.8L12 11.8L12 11.8ZM19.69 6.6L12 10.78L4.31 6.6L12 2.4Z', names: ['deliverable'] },
   'flow': { kind: 'badge', viewBox: '0 0 24 24', d: 'M22.4 12L17.4 16.4L17.4 13.4L16.6 13.4L16.6 10.6L17.4 10.6L17.4 7.6ZM15.8 12C15.8 14.1 14.1 15.8 12 15.8C9.9 15.8 8.2 14.1 8.2 12C8.2 9.9 9.9 8.2 12 8.2C14.1 8.2 15.8 9.9 15.8 12ZM7.4 13.4L2.6 13.4L2.6 10.6L7.4 10.6Z', names: ['intermediate-effect'] },
@@ -1086,6 +1087,55 @@ function AnnotationSpec() {
             strip — that pattern is reserved for content nodes.
           </div>
         </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Image node ──────────────────────────────────────────────────────────────
+
+function ImageNode({ x = 0, y = 0, width = 140, height = 100, caption, missing }) {
+  return (
+    <g transform={`translate(${x},${y})`}>
+      {missing ? (
+        <g>
+          <rect x={0.5} y={0.5} width={width - 1} height={height - 1} rx={9} fill="var(--page)" stroke="var(--ink-2)" strokeWidth={1} strokeDasharray="4,3"/>
+          <Icon name="landscape" x={width / 2 - 12} y={height / 2 - 22} size={24} fill="var(--ink-2)"/>
+          <text x={width / 2} y={height / 2 + 18} textAnchor="middle" fontFamily="'DM Sans',sans-serif" fontSize={9} fill="var(--ink-2)">{missing}</text>
+        </g>
+      ) : (
+        <g>
+          <clipPath id="image-corner"><rect width={width} height={height} rx={9}/></clipPath>
+          <g clipPath="url(#image-corner)">
+            <rect width={width} height={height} fill="#9cc3e6"/>
+            <circle cx={width * 0.74} cy={height * 0.28} r={10} fill="#fefce8"/>
+            <path d={`M0 ${height} L${width * 0.35} ${height * 0.45} L${width * 0.6} ${height * 0.8} L${width * 0.75} ${height * 0.62} L${width} ${height} Z`} fill="#22405c"/>
+          </g>
+        </g>
+      )}
+      <text x={width / 2} y={height + 18} textAnchor="middle" fontFamily="'DM Sans',sans-serif" fontSize={13} fontWeight={500} fill="var(--ink)">{caption}</text>
+    </g>
+  );
+}
+
+function ImageSpec() {
+  return (
+    <div className="card card-pad">
+      <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap:32, alignItems:'start'}}>
+        <div style={{background:'var(--preview-bg)', borderRadius:10, padding:'20px'}}>
+          <svg width={310} height={126} style={{display:'block', overflow:'visible'}}>
+            <ImageNode caption="Whiteboard"/>
+            <ImageNode x={165} caption="KCBY" missing="KCBY 07-13.jpg"/>
+          </svg>
+        </div>
+        <table className="spec-table">
+          <tbody>
+            <tr><td>Image</td><td>9px corner radius · no border · shown whole, never cropped or stretched</td></tr>
+            <tr><td>Caption</td><td>5px below · centred · DM Sans 13px · 500 · <code>--ink</code></td></tr>
+            <tr><td>Not found</td><td><code>--page</code> fill · 1px dashed (4,3) <code>--ink-2</code> · the image icon · file name in DM Sans 9px <code>--ink-2</code>, left out where it does not fit</td></tr>
+            <tr><td>Size</td><td>the author's, else the image's own, else 140 × 100</td></tr>
+          </tbody>
+        </table>
       </div>
     </div>
   );
@@ -2376,6 +2426,19 @@ function App() {
           amber for neutral annotations, red for warnings or risks.
         </p>
         <AnnotationSpec />
+      </section>
+
+      <hr />
+
+      {/* 09a — Image */}
+      <section className="section">
+        <div className="section-label">09a</div>
+        <h2 className="section-title">Image Nodes</h2>
+        <p className="section-body">
+          A photo or drawing beside the argument. It is told apart by being an image, so it
+          has no box and no badge. A reader who does not have the file sees where it belongs.
+        </p>
+        <ImageSpec />
       </section>
 
       <hr />

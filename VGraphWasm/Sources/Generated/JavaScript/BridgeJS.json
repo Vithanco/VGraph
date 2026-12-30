@@ -97,6 +97,181 @@
         }
       },
       {
+        "abiName" : "bjs_editorImageArrived",
+        "documentation" : "The bytes of an image, as a `Uint8Array`, for a name the editor asked\n`__vgraphImages` about. Answers the name to keep them under, which is empty when\nthey are no image the editor can show.",
+        "effects" : {
+          "isAsync" : false,
+          "isStatic" : false,
+          "isThrows" : false
+        },
+        "name" : "editorImageArrived",
+        "parameters" : [
+          {
+            "label" : "name",
+            "name" : "name",
+            "type" : {
+              "string" : {
+
+              }
+            }
+          },
+          {
+            "label" : "bytes",
+            "name" : "bytes",
+            "type" : {
+              "jsObject" : {
+
+              }
+            }
+          }
+        ],
+        "returnType" : {
+          "string" : {
+
+          }
+        }
+      },
+      {
+        "abiName" : "bjs_editorImageRecalled",
+        "documentation" : "The same for one the host remembered, without drawing it.",
+        "effects" : {
+          "isAsync" : false,
+          "isStatic" : false,
+          "isThrows" : false
+        },
+        "name" : "editorImageRecalled",
+        "parameters" : [
+          {
+            "label" : "name",
+            "name" : "name",
+            "type" : {
+              "string" : {
+
+              }
+            }
+          },
+          {
+            "label" : "bytes",
+            "name" : "bytes",
+            "type" : {
+              "jsObject" : {
+
+              }
+            }
+          }
+        ],
+        "returnType" : {
+          "void" : {
+
+          }
+        }
+      },
+      {
+        "abiName" : "bjs_editorImagesRecalled",
+        "effects" : {
+          "isAsync" : false,
+          "isStatic" : false,
+          "isThrows" : false
+        },
+        "name" : "editorImagesRecalled",
+        "parameters" : [
+
+        ],
+        "returnType" : {
+          "void" : {
+
+          }
+        }
+      },
+      {
+        "abiName" : "bjs_editorImageNotFound",
+        "documentation" : "There is no image at a web address, or not any more. `node` is as `load` was given it.",
+        "effects" : {
+          "isAsync" : false,
+          "isStatic" : false,
+          "isThrows" : false
+        },
+        "name" : "editorImageNotFound",
+        "parameters" : [
+          {
+            "label" : "url",
+            "name" : "url",
+            "type" : {
+              "string" : {
+
+              }
+            }
+          },
+          {
+            "label" : "node",
+            "name" : "node",
+            "type" : {
+              "string" : {
+
+              }
+            }
+          }
+        ],
+        "returnType" : {
+          "void" : {
+
+          }
+        }
+      },
+      {
+        "abiName" : "bjs_editorImageRefused",
+        "documentation" : "There is one, but the website does not let other pages have it.",
+        "effects" : {
+          "isAsync" : false,
+          "isStatic" : false,
+          "isThrows" : false
+        },
+        "name" : "editorImageRefused",
+        "parameters" : [
+          {
+            "label" : "url",
+            "name" : "url",
+            "type" : {
+              "string" : {
+
+              }
+            }
+          },
+          {
+            "label" : "node",
+            "name" : "node",
+            "type" : {
+              "string" : {
+
+              }
+            }
+          }
+        ],
+        "returnType" : {
+          "void" : {
+
+          }
+        }
+      },
+      {
+        "abiName" : "bjs_editorImageOffline",
+        "documentation" : "Nothing is known about the address: the browser has no connection.",
+        "effects" : {
+          "isAsync" : false,
+          "isStatic" : false,
+          "isThrows" : false
+        },
+        "name" : "editorImageOffline",
+        "parameters" : [
+
+        ],
+        "returnType" : {
+          "void" : {
+
+          }
+        }
+      },
+      {
         "abiName" : "bjs_setEditorVGL",
         "effects" : {
           "isAsync" : false,

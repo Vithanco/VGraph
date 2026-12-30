@@ -50,6 +50,75 @@ public func _bjs_editorClipboardRead(_ textBytes: Int32, _ textLength: Int32) ->
     #endif
 }
 
+@_expose(wasm, "bjs_editorImageArrived")
+@_cdecl("bjs_editorImageArrived")
+public func _bjs_editorImageArrived(_ nameBytes: Int32, _ nameLength: Int32, _ bytes: Int32) -> Void {
+    #if arch(wasm32)
+    let bytes = JSObject.bridgeJSLiftParameter(bytes)
+    let name = String.bridgeJSLiftParameter(nameBytes, nameLength)
+    let ret = editorImageArrived(name: name, bytes: bytes)
+    return ret.bridgeJSLowerReturn()
+    #else
+    fatalError("Only available on WebAssembly")
+    #endif
+}
+
+@_expose(wasm, "bjs_editorImageRecalled")
+@_cdecl("bjs_editorImageRecalled")
+public func _bjs_editorImageRecalled(_ nameBytes: Int32, _ nameLength: Int32, _ bytes: Int32) -> Void {
+    #if arch(wasm32)
+    let bytes = JSObject.bridgeJSLiftParameter(bytes)
+    let name = String.bridgeJSLiftParameter(nameBytes, nameLength)
+    editorImageRecalled(name: name, bytes: bytes)
+    #else
+    fatalError("Only available on WebAssembly")
+    #endif
+}
+
+@_expose(wasm, "bjs_editorImagesRecalled")
+@_cdecl("bjs_editorImagesRecalled")
+public func _bjs_editorImagesRecalled() -> Void {
+    #if arch(wasm32)
+    editorImagesRecalled()
+    #else
+    fatalError("Only available on WebAssembly")
+    #endif
+}
+
+@_expose(wasm, "bjs_editorImageNotFound")
+@_cdecl("bjs_editorImageNotFound")
+public func _bjs_editorImageNotFound(_ urlBytes: Int32, _ urlLength: Int32, _ nodeBytes: Int32, _ nodeLength: Int32) -> Void {
+    #if arch(wasm32)
+    let node = String.bridgeJSLiftParameter(nodeBytes, nodeLength)
+    let url = String.bridgeJSLiftParameter(urlBytes, urlLength)
+    editorImageNotFound(url: url, node: node)
+    #else
+    fatalError("Only available on WebAssembly")
+    #endif
+}
+
+@_expose(wasm, "bjs_editorImageRefused")
+@_cdecl("bjs_editorImageRefused")
+public func _bjs_editorImageRefused(_ urlBytes: Int32, _ urlLength: Int32, _ nodeBytes: Int32, _ nodeLength: Int32) -> Void {
+    #if arch(wasm32)
+    let node = String.bridgeJSLiftParameter(nodeBytes, nodeLength)
+    let url = String.bridgeJSLiftParameter(urlBytes, urlLength)
+    editorImageRefused(url: url, node: node)
+    #else
+    fatalError("Only available on WebAssembly")
+    #endif
+}
+
+@_expose(wasm, "bjs_editorImageOffline")
+@_cdecl("bjs_editorImageOffline")
+public func _bjs_editorImageOffline() -> Void {
+    #if arch(wasm32)
+    editorImageOffline()
+    #else
+    fatalError("Only available on WebAssembly")
+    #endif
+}
+
 @_expose(wasm, "bjs_setEditorVGL")
 @_cdecl("bjs_setEditorVGL")
 public func _bjs_setEditorVGL(_ textBytes: Int32, _ textLength: Int32) -> Void {

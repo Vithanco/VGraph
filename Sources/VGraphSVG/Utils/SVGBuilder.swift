@@ -67,6 +67,39 @@ public struct SVGBuilder {
         return payload(from: svg, between: legacyMetadataOpen, and: legacyMetadataClose)
     }
 
+    static func extractImages(from svg: String) -> [ImageAddress: ImageFile] {
+        var images: [ImageAddress: ImageFile] = [:]
+        // The document may write about a tag; in the drawing behind it such text is escaped.
+        var cursor = firstRange(of: vglMetadataClose, in: svg, from: svg.startIndex)?.upperBound ?? svg.startIndex
+        while let tag = firstRange(of: "<image", in: svg, from: cursor) {
+            let (attributes, end) = attributes(in: svg, from: tag.upperBound)
+            cursor = end
+            guard let written = attributes[SVGElementId.imageAttribute], let address = ImageAddress(unescape(written)),
+                let image = attributes["href"].flatMap({ ImageFile(dataAddress: String($0)) })
+            else { continue }
+            images[address] = image
+        }
+        return images
+    }
+
+    /// Of a tag as ``VSVGNode`` writes it.
+    private static func attributes(in svg: String, from start: String.Index) -> ([String: Substring], end: String.Index) {
+        var attributes: [String: Substring] = [:]
+        var cursor = start
+        while cursor < svg.endIndex, svg[cursor] == " ",
+            let equals = firstRange(of: "=\"", in: svg, from: cursor),
+            let quote = firstRange(of: "\"", in: svg, from: equals.upperBound)
+        {
+            attributes[String(svg[svg.index(after: cursor)..<equals.lowerBound])] = svg[equals.upperBound..<quote.lowerBound]
+            cursor = quote.upperBound
+        }
+        return (attributes, cursor)
+    }
+
+    private static func unescape(_ value: Substring) -> String {
+        [("&quot;", "\""), ("&lt;", "<"), ("&amp;", "&")].reduce(String(value)) { replacing($1.0, with: $1.1, in: $0) }
+    }
+
     private static func payload(from svg: String, between open: String, and close: String)
         -> String?
     {

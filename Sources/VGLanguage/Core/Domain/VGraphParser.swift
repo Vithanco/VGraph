@@ -90,15 +90,7 @@ public class VGraphParser<Logger: ForLogMessages>: ForParseAGraph, ForHighlightV
                 )
             }
 
-            // Two-phase extension registration:
-            // Phase 1 — register all extension node types before any edge types.
-            for extName in extensions {
-                result = try applyExtensionNodeTypes(extName, to: result)
-            }
-            // Phase 2 — register all extension edge types (all node types now visible).
-            for extName in extensions {
-                result = try applyExtensionEdgeTypes(extName, to: result)
-            }
+            result = try result.applying(extensions.compactMap { extensionEntry($0) })
 
             result = try convert(children, of: .root, in: result, stack: stack)
             if let label = label {
@@ -487,20 +479,13 @@ public class VGraphParser<Logger: ForLogMessages>: ForParseAGraph, ForHighlightV
         throw VError.parsingError("'\(key)' is computed when the diagram is drawn and cannot be written in VGL")
     }
 
-    private func applyExtensionNodeTypes(_ name: String, to graph: VGraph) throws(VError) -> VGraph {
-        guard let ext = NotationRegistry.extensionEntry(for: name) else {
+    private func extensionEntry(_ name: String) -> ExtensionEntry? {
+        guard let entry = NotationRegistry.extensionEntry(for: name) else {
             let valid = NotationRegistry.extensionEntries.map { $0.id }.joined(separator: ", ")
             logger.error("[Parser] ❌ Unknown extension '\(name)'. Valid extensions are: \(valid)")
-            return graph
+            return nil
         }
-        return try graph.placing(ext.nodeContent, in: .builtin)
-    }
-
-    private func applyExtensionEdgeTypes(_ name: String, to graph: VGraph) throws(VError) -> VGraph {
-        guard let ext = NotationRegistry.extensionEntry(for: name) else {
-            return graph
-        }
-        return try graph.placing(ext.edgeContent(graph.nodeTypes), in: .builtin)
+        return entry
     }
 
     // MARK: - Dynamic notation builder

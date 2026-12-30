@@ -100,7 +100,7 @@ struct NodeColorOverrideTests {
 
     private func collectColors(_ layout: NodeStyleLayout) -> [SemanticColor] {
         switch layout {
-        case .empty, .icon: return []
+        case .empty, .icon, .image: return []
         case .categoryHeader(_, _, let bg, let text): return [bg, text]
         case .frame(_, _, let c), .circleBorder(_, let c), .accentBar(_, let c), .underline(_, let c): return [c]
         case .nodeText(let c), .italicNodeText(let c), .typeLabel(_, _, let c),

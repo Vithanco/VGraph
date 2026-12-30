@@ -5,7 +5,7 @@
 // rather than asserting on a fresh one.
 
 import { test, expect } from '@playwright/test';
-import { s, sel, oneConcept, groupedGraph, openEditor, openEditorAt } from '../helpers/editor.js';
+import { s, sel, oneConcept, groupedGraph, openEditor, openEditorAt, openVGLFile, savedNameOf, vglText } from '../helpers/editor.js';
 
 const edited = oneConcept.replace('"Idea"', '"Remembered"');
 
@@ -19,6 +19,16 @@ test('a diagram survives closing the page', async ({ page }) => {
 
   await expect(page.locator(s.textarea)).toHaveValue(edited);
   await expect(page.locator(s.status)).toContainText('Restored');
+});
+
+test('a diagram restored after a reload is still saved under the name of its file', async ({ page }) => {
+  await openEditorAt(page, '');
+  const vgl = 'vgraph demo: IBIS "Trip" { node a: Question "Where?"; }';
+  await openVGLFile(page, 'trip.2026.vgl', vgl);
+  await expect.poll(() => vglText(page)).toContain('Where?');
+  await page.reload();
+  await expect.poll(() => vglText(page)).toContain('Where?');
+  expect(await savedNameOf(page, 'Save VGL')).toBe('trip.2026.vgl');
 });
 
 test('a document in the URL beats the remembered one', async ({ page }) => {

@@ -26,6 +26,9 @@ public enum SVGElementId {
     /// by its ends instead (ADR-0015 F1). Editor chrome, like the handles.
     public static let keyAttribute = "data-key"
 
+    /// The address of an [[Image]] as the document has it, so that a saved drawing can give it back.
+    public static let imageAttribute = "data-image"
+
     /// The handle a [[Reattach]] drag is grabbed by. **No prefix and no id**: an
     /// [[Edge end]] is a position on an edge rather than an element, so it names
     /// the pair (edge, end) through these two data attributes and never enters
@@ -34,6 +37,11 @@ public enum SVGElementId {
     public static let edgeEndClass = "vgraph-edge-end"
     public static let edgeEndEdgeAttribute = "data-edge"
     public static let edgeEndSideAttribute = "data-end"
+
+    /// What an [[Image]] is resized by, and the box that stands for one not found:
+    /// in the editor, a click on it asks for the file.
+    public static let imageCornerClass = "vgraph-image-corner"
+    public static let missingImageClass = "vgraph-missing-image"
 
     /// What `data-end` holds. Spelled here so the mint and the parse cannot
     /// drift, as everything else in this file is.

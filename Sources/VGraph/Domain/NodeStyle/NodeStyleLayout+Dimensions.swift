@@ -26,6 +26,9 @@ extension NodeStyleLayout {
         case .empty:
             return VSize.zero
 
+        case .image(let size):
+            return size
+
         case .padded(let insets, let innerLayout):
             let innerSize = innerLayout.size(aroundText: nodeTextSize)
             return VSize(

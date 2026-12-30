@@ -143,6 +143,31 @@ extension Attributes {
             target: .node
         )
 
+        public static let image = TypedAttributeDefinition<String>(
+            id: "node.image",
+            name: "image",
+            description: "The file below the diagram's folder, or the https address, that an Image node shows",
+            defaultValue: "",
+            target: .node
+        )
+
+        public static let imageSize = TypedAttributeDefinition<ImageSize>(
+            id: "node.imageSize",
+            name: "imageSize",
+            description: "The width and height an Image node's image is drawn at, in points",
+            defaultValue: .none,
+            target: .node
+        )
+
+        /// Beside `style` rather than in it, which is read back character by character.
+        public static let imageData = TypedAttributeDefinition<String>(
+            id: "node.imageData",
+            name: "Image Data",
+            description: "The image a node shows, as a data address; empty when it was not found",
+            defaultValue: "",
+            target: .node
+        )
+
         public static let minWidth = TypedAttributeDefinition<Double>(
             id: "node.minWidth",
             name: "Minimum Width",
@@ -331,6 +356,9 @@ extension Attributes {
             Node.description.asDefinition,
             Node.url.asDefinition,
             Node.position.asDefinition,
+            Node.image.asDefinition,
+            Node.imageSize.asDefinition,
+            Node.imageData.asDefinition,
             Node.width.asDefinition,
             Node.height.asDefinition,
             Node.fixedsize.asDefinition,

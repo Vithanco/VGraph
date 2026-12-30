@@ -109,6 +109,13 @@
         },
       };
 
+      // Images the editor was given, kept in this browser so that opening the
+      // diagram again shows them. Here because everything about it is asynchronous,
+      // which Swift cannot wait for. A host that omits this object has no images;
+      // the editor checks first. A web address is fetched only in `load`, which the
+      // editor calls when its reader clicks the image (docs/adr/0051).
+      window.__vgraphImages = imageShelf(exports);
+
       exports.mountEditor('editor-root');
 
       boot.remove();
@@ -125,6 +132,72 @@
       boot.textContent = 'Failed to load the VGraph editor: ' + (e && e.message ? e.message : e);
       boot.style.color = '#b00020';
       console.error('[vgraph] boot failed', e);
+    }
+
+    function imageShelf(editor) {
+      const store = new Promise((resolve, reject) => {
+        const opening = indexedDB.open('vgraph.editor.images', 1);
+        opening.onupgradeneeded = () => opening.result.createObjectStore('images');
+        opening.onsuccess = () => resolve(opening.result);
+        opening.onerror = () => reject(opening.error);
+      });
+      const ask = async (mode, request) => {
+        const asked = request((await store).transaction('images', mode).objectStore('images'));
+        return new Promise((resolve, reject) => {
+          asked.onsuccess = () => resolve(asked.result);
+          asked.onerror = () => reject(asked.error);
+        });
+      };
+      // Site data can be switched off or full: the image is then only shown, not kept.
+      const quietly = (work) => work.catch(() => undefined);
+      // Bytes rather than the blob, which WebKit does not store in a private window.
+      const arriveAndKeep = async (name, blob) => {
+        const bytes = new Uint8Array(await blob.arrayBuffer());
+        const kept = editor.editorImageArrived(name, bytes);
+        if (kept) await quietly(ask('readwrite', (images) => images.put(bytes, kept)));
+        return kept !== '';
+      };
+      // A failed `fetch` does not say why. An `<img>` also shows what a page may not read.
+      const canBeSeen = (url) => new Promise((resolve) => {
+        const image = new Image();
+        image.referrerPolicy = 'no-referrer';
+        image.onload = () => resolve(true);
+        image.onerror = () => resolve(false);
+        image.src = url;
+      });
+      quietly(store);
+      // A drawing asks for all its images at once, and is drawn again once for all.
+      const recalling = [];
+      const answer = async () => {
+        const found = (await Promise.all(recalling.splice(0))).filter(({ bytes }) => bytes);
+        for (const { name, bytes } of found) editor.editorImageRecalled(name, bytes);
+        if (found.length) editor.editorImagesRecalled();
+      };
+      return {
+        recall(name) {
+          if (!recalling.length) queueMicrotask(answer);
+          recalling.push(quietly(ask('readonly', (images) => images.get(name))).then((bytes) => ({ name, bytes })));
+        },
+        async keep(name, dataAddress) {
+          const bytes = Uint8Array.from(atob(dataAddress.split(',')[1]), (character) => character.charCodeAt(0));
+          await quietly(ask('readwrite', (images) => images.put(bytes, name)));
+        },
+        async take(name, file) {
+          await arriveAndKeep(name, file);
+        },
+        async load(url, node) {
+          let blob;
+          try {
+            const response = await fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer' });
+            if (response.ok) blob = await response.blob();
+          } catch { /* told apart below */ }
+          if (blob && await arriveAndKeep(url, blob)) return;
+          if (!navigator.onLine) return editor.editorImageOffline();
+          if (!await canBeSeen(url)) return editor.editorImageNotFound(url, node);
+          // With a blob it is an image of a kind the editor does not know, which it has said.
+          if (!blob) editor.editorImageRefused(url, node);
+        },
+      };
     }
 
     // The editor is not ready when `mountEditor` returns. ElementaryUI paints the

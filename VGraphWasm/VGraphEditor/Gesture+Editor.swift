@@ -35,6 +35,7 @@ func handlePress(_ event: RawPointerEvent) {
     let grabbed = graphSession.flatMap { session in
         EditorCore.grab(
             edgeEnd: edgeEndUnder(event.target), groupLabel: groupLabelUnder(event.target),
+            imageCorner: elementId(under: SVGElementId.imageCornerClass, at: event.target),
             element: elementId(under: event.target), in: session)
     }
     // Named-export timer, not a `JSClosure` (see the header of `Editor.swift`).
@@ -109,6 +110,9 @@ private func enact(_ effect: GestureEffect, pointer: RawPointerEvent?) {
         element(DOMId.dragOverlay)?.innerHTML = bandSVG(rect).jsValue
     case .drawCargo(let carried, let offset):
         element(DOMId.dragOverlay)?.innerHTML = cargoSVG(carried, by: onCanvas(offset)).jsValue
+    case .drawImageOutline(let node, let offset):
+        guard let outline = imageOutline(node, by: offset) else { return }
+        element(DOMId.dragOverlay)?.innerHTML = overlaySVG(rectSVG(outline, cssClass: "vg-cargo", radius: 6)).jsValue
     case .clearOverlay:
         element(DOMId.dragOverlay)?.innerHTML = "".jsValue
     case .washDropTarget(let group):
@@ -127,11 +131,17 @@ private func enact(_ effect: GestureEffect, pointer: RawPointerEvent?) {
             performMove(source: source, destination: into, allowingBreak: allowingBreak)
         case .reposition(let source, let by, let into):
             performReposition(source: source, by: by, into: into, allowingBreak: allowingBreak)
+        case .resizeImage(let node, let by):
+            performResize(node, by: by)
         case .reattach(let edge, let end, let to):
             performReattach(edge: edge, end: end, to: to, allowingBreak: allowingBreak, atX: at.x, atY: at.y)
         }
     case .click(let id, let extending):
         clickSelect(id, extending: extending)
+        if !extending, let target = pointer?.target {
+            let missing = elementId(under: SVGElementId.missingImageClass, at: target)
+            if !missing.isEmpty { findMissingImage(missing) }
+        }
     case .catchBand(let rect, let additive):
         let caught = bandCaught(rect)
         selection = additive ? selection.adding(caught) : Selection(caught)
@@ -199,6 +209,11 @@ func elementId(under target: JSValue) -> String {
     return id
 }
 
+/// The same, but only where the pointer is on a part of the element with this class.
+private func elementId(under cssClass: String, at target: JSValue) -> String {
+    target.object?.closest?(".\(cssClass)").object == nil ? "" : elementId(under: target)
+}
+
 /// `pointerup` is bound on the editor **root**, so a drag ending outside the
 /// preview still tidies up. That makes every release in the editor arrive
 /// here — including the one on the toolbar's own Group button, which would
@@ -242,6 +257,8 @@ private func anchor(of grabbed: Grab) -> VPoint? {
     switch grabbed {
     case .element(let id):
         return center(of: drawnElement(for: id))
+    case .imageCorner(let node):
+        return center(of: drawnElement(for: node))
     case .edgeEnd(let edge, let end):
         let far = SVGElementId.edgeEndSide(end == .from ? .to : .from)
         let selector =

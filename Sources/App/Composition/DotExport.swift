@@ -18,7 +18,7 @@ extension VGraphApplication {
     /// `DisplayPipeline.preLayoutSteps` with that path so the two cannot drift.
     public func dotForLayout(_ input: String) throws(VError) -> String {
         let graph = try parseGraph(input)
-        let prepared = try TransformStep.pipeline(DisplayPipeline.preLayoutSteps)(graph)
+        let prepared = try TransformStep.pipeline(DisplayPipeline.preLayoutSteps(images: ports.images))(graph)
         return try DotExporter(forLayout: true).export(graph: prepared)
     }
 }

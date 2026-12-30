@@ -5,6 +5,7 @@ public indirect enum NodeStyleLayout: VProtocol, AttributeType {
     case icon(IconInfo)
     case nodeText(color: SemanticColor)
     case empty
+    case image(VSize)
     case padded(VEdgeInsets, NodeStyleLayout)
     case background(NodeBackground, NodeStyleLayout)
     case sized(multiplier: Double, NodeStyleLayout)
@@ -59,7 +60,7 @@ public indirect enum NodeStyleLayout: VProtocol, AttributeType {
     /// The layouts directly inside this one, in drawing order.
     private var children: [NodeStyleLayout] {
         switch self {
-        case .categoryHeader, .frame, .circleBorder, .icon, .nodeText, .empty,
+        case .categoryHeader, .frame, .circleBorder, .icon, .nodeText, .empty, .image,
             .accentBar, .underline, .typeLabel, .typeBadge, .dashedFrame, .italicNodeText,
             .subtitleText, .pillBadge, .stackedShadow, .circleContent:
             return []
@@ -98,6 +99,8 @@ public indirect enum NodeStyleLayout: VProtocol, AttributeType {
             case .icon(let iconInfo): return iconInfo.iconName
             case .typeBadge(let icon, _, _): return icon
             case .circleContent(.icon(let name), _, _): return name
+            // Drawn where the image is missing.
+            case .image: return "image"
             default: return nil
             }
         }
@@ -129,6 +132,8 @@ public indirect enum NodeStyleLayout: VProtocol, AttributeType {
             return "txt{\(color.asString)}"
         case .empty:
             return "empty"
+        case .image(let size):
+            return "img{\(size.width)|\(size.height)}"
         case .padded(let insets, let layout):
             return "pad{\(insets.asString)|\(layout.asString)}"
         case .background(let background, let layout):
@@ -185,6 +190,7 @@ public indirect enum NodeStyleLayout: VProtocol, AttributeType {
             if consume("cb{") { return try parseCircleBorder() }
             if consume("ic{") { return .icon(try IconInfo.fromString(try soleField())) }
             if consume("txt{") { return .nodeText(color: try SemanticColor.fromString(try soleField())) }
+            if consume("img{") { return try parseImage() }
             if consume("pad{") { return try parsePadded() }
             if consume("bg{") { return try parseBackground() }
             if consume("sz{") { return try parseSized() }
@@ -221,6 +227,11 @@ public indirect enum NodeStyleLayout: VProtocol, AttributeType {
         mutating func parseCircleBorder() throws(VError) -> NodeStyleLayout {
             let field = try fields(2)
             return .circleBorder(borderWidth: try number(field[0]), borderColor: try SemanticColor.fromString(field[1]))
+        }
+
+        mutating func parseImage() throws(VError) -> NodeStyleLayout {
+            let field = try fields(2)
+            return .image(VSize(width: try number(field[0]), height: try number(field[1])))
         }
 
         mutating func parsePadded() throws(VError) -> NodeStyleLayout {

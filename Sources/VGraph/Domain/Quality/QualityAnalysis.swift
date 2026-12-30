@@ -200,6 +200,24 @@ public enum GenericQualityChecks {
         return (positions + views).map { MessageWithSeverity(message: $0, severity: .warning, target: .graph) }
     }
 
+    public static func imagesNotShown(graph: VGraph) -> [MessageWithSeverity] {
+        graph.nodes.compactMap { node in
+            let problem: String
+            if graph.showsImage(node) {
+                guard graph.imageAddress(of: node) == nil else { return nil }
+                problem =
+                    graph.value(Attributes.Node.image, of: node).isEmpty
+                    ? "names no image: add [image: \"photo.jpg\"]"
+                    : "names an image that is neither a file below the diagram's folder nor an https address"
+            } else {
+                guard !graph.value(Attributes.Node.image, of: node).isEmpty else { return nil }
+                problem = "has an image, but only a node of the type Image shows one: add images after the notation's name"
+            }
+            return MessageWithSeverity(
+                message: "\"\(graph.name(of: node))\" \(problem)", severity: .warning, target: .node(node.description))
+        }
+    }
+
     /// Also offered by `QualityCheckRegistry` under these names, which it reads
     /// from here, so `runsAlways` cannot miss them after a rename.
     static var disconnectedNodesCheck: QualityCheck {
@@ -225,6 +243,10 @@ public enum GenericQualityChecks {
             QualityCheck(
                 "unusedPositions", rule: "Nodes have positions only in a diagram laid out by hand (layout: manual).",
                 findings: unusedPositions),
+            QualityCheck(
+                "imagesNotShown",
+                rule: "Only an Image node shows an image, and it names a file below the diagram's folder or an https address.",
+                findings: imagesNotShown),
             QualityCheck("keysGivenTwice", rule: "No attribute is given twice for the same item.", findings: keysGivenTwice),
             QualityCheck("unknownNodeTypes", rule: "Every node has a node type of the notation.", findings: unknownNodeTypes),
             QualityCheck("unknownEdgeTypes", rule: "Every edge has an edge type of the notation.", findings: unknownEdgeTypes),

@@ -9,6 +9,14 @@ extension VGraph {
         key.kind.isType ? .vnotation : .model
     }
 
+    /// All node types come before any edge type: an extension's edges reach the nodes of the others.
+    public func applying(_ extensions: [ExtensionEntry]) throws(VError) -> VGraph {
+        let withNodes = try extensions.folding(self) { (graph, entry) throws(VError) in try graph.placing(entry.nodeContent, in: .builtin) }
+        return try extensions.folding(withNodes) { (graph, entry) throws(VError) in
+            try graph.placing(entry.edgeContent(graph.nodeTypes), in: .builtin)
+        }
+    }
+
     /// Registers the content's types and puts its values in `layer`.
     public func placing(_ content: NotationContent, in layer: AttributeLayer) throws(VError) -> VGraph {
         let defined = updatedSelfWith(attributeStore: try attributeStore.defining(content.definitions))

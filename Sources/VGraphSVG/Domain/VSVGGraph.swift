@@ -4,7 +4,7 @@ public enum VSVGGraph {
 
     // MARK: - Nodes
 
-    static func renderNodes(graph: VGraph, darkMode: Bool, keepSet: Set<Node>? = nil) throws(VError) -> VSVGNode {
+    static func renderNodes(graph: VGraph, darkMode: Bool, interactive: Bool, keepSet: Set<Node>? = nil) throws(VError) -> VSVGNode {
         let traverser = GraphStructureTraverser<VSVGNode>(
             onEnterGroup: { (_: Group, _: VGraph, _: Int) throws(VError) -> VSVGNode in .empty },
             onExitGroup: { (_: Group, _: VGraph, _: Int) throws(VError) -> VSVGNode in .empty },
@@ -18,15 +18,18 @@ public enum VSVGGraph {
                 let font: VFont = graph.font(of: node)
                 let content = try VSVGNodeLayout.render(
                     style: style, wrappedText: wrappedText, bounds: nodeBounds, font: font,
-                    fontWeight: graph.fontWeight(of: node), nodeTextSize: nodeTextSize, darkMode: darkMode)
+                    fontWeight: graph.fontWeight(of: node), nodeTextSize: nodeTextSize,
+                    image: NodeImage(of: node, in: graph), darkMode: darkMode)
                 let nodeClass =
                     SVGElementId.isFoldedGroup(node, in: graph)
                     ? "\(SVGElementId.nodeClass) \(SVGElementId.foldedGroupClass)" : SVGElementId.nodeClass
                 // After the node so it sits above its background.
                 let badge = VSVGURLBadge.render(
                     url: graph.url(of: .node(node)), center: VSVGURLBadge.center(onNode: nodeBounds), darkMode: darkMode)
+                let corner =
+                    interactive ? NodeImage.corner(of: style, in: nodeBounds, textSize: nodeTextSize, darkMode: darkMode) : .empty
                 return VSVGBuilder.group(
-                    id: SVGElementId.displayNode(node, in: graph), cssClass: nodeClass, children: [content, badge]
+                    id: SVGElementId.displayNode(node, in: graph), cssClass: nodeClass, children: [content, badge, corner]
                 ).described(by: graph.description(of: .node(node)))
             },
             onEdge: { (_: Edge, _: VGraph) throws(VError) -> VSVGNode in .empty },
@@ -122,7 +125,7 @@ public enum VSVGGraph {
         // would show them permanently (ADR-0021).
         let rules =
             try SVGHoverStyles.rules(graph: graph) + (overlay?.hoverStyleRules(graph) ?? "")
-            + (interactive ? SVGHoverStyles.edgeEndRules : "")
+            + (interactive ? SVGHoverStyles.edgeEndRules + SVGHoverStyles.imageRules : "")
         content.append(rules.isEmpty ? .empty : VSVGBuilder.style(css: rules))
 
         content.append(try overlay?.renderBetweenDefsAndGroups(ctx) ?? .empty)
@@ -167,10 +170,10 @@ public enum VSVGGraph {
 
     private static func renderNodesPass(ctx: RenderContext, darkMode: Bool) throws(VError) -> VSVGNode {
         guard let overlay = ctx.overlay else {
-            return try renderNodes(graph: ctx.graph, darkMode: darkMode)
+            return try renderNodes(graph: ctx.graph, darkMode: darkMode, interactive: ctx.interactive)
         }
         let allNodes = Set(ctx.graph.nodes)
         let kept = SVGRenderQueries.keepSet(allNodes, filteredTo: overlay.filterNodes(allNodes, ctx.graph))
-        return try renderNodes(graph: ctx.graph, darkMode: darkMode, keepSet: kept)
+        return try renderNodes(graph: ctx.graph, darkMode: darkMode, interactive: ctx.interactive, keepSet: kept)
     }
 }

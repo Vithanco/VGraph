@@ -45,7 +45,7 @@ let editorStyleCSS = """
     }
     /* Still clickable: the session no-ops at a boundary. */
     .vg-toolbar .vg-unavailable { opacity:0.4; }
-    #vg-file-input { display:none; }
+    #vg-file-input, #vg-image-input { display:none; }
     .vg-editor-root { display:flex; flex-direction:column; height:100%; min-height:0; }
     .vg-editor-body { display:flex; flex-direction:column; gap:12px;
       flex:1 1 auto; min-height:0; padding:16px 20px; }
@@ -171,6 +171,8 @@ let editorStyleCSS = """
        selection wins — and it says so in a colour hover does not speak. */
     .vg-selected { opacity:1 !important;
       filter:drop-shadow(0 0 2px #a855f7) drop-shadow(0 0 6px #a855f7) !important; }
+    /* A finger has no hover to find the corner with. */
+    .vg-selected .vgraph-image-corner { opacity:1; }
     /* The group a drop would move into. A wash rather than an outline: move
        is about ending up inside a volume, and the stroke palette is spent
        (ADR-0019). `opacity` beats the renderer's hover dimming. */

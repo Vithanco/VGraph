@@ -24,6 +24,8 @@ struct IOOptions: ParsableArguments {
     @Option(name: .long, help: "Output file to write (default: stdout)")
     var output: String?
 
+    var app: VGraphCLIApp { VGraphCLIApp(document: input) }
+
     func readInput() throws -> String {
         if let path = input {
             return try String(contentsOfFile: path, encoding: .utf8)
@@ -66,7 +68,7 @@ struct Dot: ParsableCommand {
 
     func run() throws {
         let graph = try io.readInput()
-        try reportingErrors { try io.writeOutput(VGraphCLIApp().vithancoGraphToDot(graph)) }
+        try reportingErrors { try io.writeOutput(io.app.vithancoGraphToDot(graph)) }
     }
 }
 
@@ -83,7 +85,7 @@ struct Svg: ParsableCommand {
     func run() throws {
         let graph = try io.readInput()
         try reportingErrors {
-            let result = try VGraphCLIApp().renderAsOpened(graph, view: view)
+            let result = try io.app.renderAsOpened(graph, view: view)
             try io.writeOutput(result.rendered)
 
             // Write quality report to stderr (secondary output)
@@ -103,7 +105,7 @@ struct Vgl: ParsableCommand {
 
     func run() throws {
         let graph = try io.readInput()
-        try reportingErrors { try io.writeOutput(VGraphCLIApp().exportToVGL(graph)) }
+        try reportingErrors { try io.writeOutput(io.app.exportToVGL(graph)) }
     }
 }
 
@@ -116,7 +118,7 @@ struct Debug: ParsableCommand {
 
     func run() throws {
         let graph = try io.readInput()
-        try reportingErrors { try io.writeOutput(VGraphCLIApp().debugReport(graph)) }
+        try reportingErrors { try io.writeOutput(io.app.debugReport(graph)) }
     }
 }
 
@@ -237,11 +239,11 @@ struct WriteReport: ParsableCommand {
         let graph = try io.readInput()
         try reportingErrors {
             guard let output = io.output else {
-                return try io.writeOutput(VGraphCLIApp().report(name, of: graph, nodeTypes: types, reach: reach).text)
+                return try io.writeOutput(io.app.report(name, of: graph, nodeTypes: types, reach: reach).text)
             }
             let file = URL(fileURLWithPath: output)
             let stem = file.deletingPathExtension().lastPathComponent
-            let written = try VGraphCLIApp().report(name, of: graph, nodeTypes: types, reach: reach) { "\(stem)-\($0).svg" }
+            let written = try io.app.report(name, of: graph, nodeTypes: types, reach: reach) { "\(stem)-\($0).svg" }
             for picture in written.pictures {
                 try write(picture.rendered, to: file.deletingLastPathComponent().appendingPathComponent(picture.name).path)
             }

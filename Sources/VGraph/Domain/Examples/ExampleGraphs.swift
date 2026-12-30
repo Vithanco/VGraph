@@ -173,6 +173,24 @@ public let exampleGraphs: [ExampleGraph] = [
             }
             """#),
     ExampleGraph(
+        name: #"Images extension — A Meeting with its Whiteboard"#,
+        vgl: #"""
+            vgraph whiteboard: IBIS, images "A Meeting with its Whiteboard" {
+                node q1: Question "How do we shorten the queue at the counter?";
+                node a1: Answer "Let people order by phone";
+                node a2: Answer "Open a second counter";
+                node p1: Pro "Most of the wait is the ordering";
+                node c1: Con "There is no room for it";
+                node photo: Image "Floor plan from the whiteboard" [image: "whiteboard.jpg", imageSize: "240,160"];
+
+                edge q1 -> a1;
+                edge q1 -> a2;
+                edge a1 -> p1;
+                edge a2 -> c1;
+                edge c1 -> photo;
+            }
+            """#),
+    ExampleGraph(
         name: #"IBIS — Complex System Architecture Decision"#,
         vgl: #"""
             vgraph complexSystem: IBIS "Complex System Architecture Decision" {

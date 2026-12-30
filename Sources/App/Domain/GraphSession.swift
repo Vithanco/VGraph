@@ -725,6 +725,36 @@ public final class GraphSession<
         try commit(origin.setting(description: description.trimmingWhitespace(), on: target))
     }
 
+    private func imageNode(_ elementId: String) -> Node? {
+        node(elementId).flatMap { origin.showsImage($0) ? $0 : nil }
+    }
+
+    public func imageAddress(of elementId: String) -> ImageAddress? {
+        node(elementId).flatMap { origin.imageAddress(of: $0) }
+    }
+
+    public func drawnImageSize(of elementId: String) -> VSize? {
+        imageNode(elementId).map { node in
+            DisplayPipeline.drawnSize(
+                of: node, in: origin, found: origin.imageAddress(of: node).flatMap { app.ports.images.image(at: $0) })
+        }
+    }
+
+    public func setImage(of elementId: String, to address: String, size: VSize?) throws(VError) {
+        guard let node = imageNode(elementId) else { throw VError.commandUnavailable(.chooseImage, target: elementId) }
+        try commit(
+            origin.setting(node: node, attribute: Attributes.Node.image(address))
+                .setting(node: node, attribute: Attributes.Node.imageSize(size.map { ImageSize($0) } ?? .none)))
+    }
+
+    public func setImageSize(of elementId: String, to text: String) throws(VError) {
+        guard let node = imageNode(elementId), let drawn = drawnImageSize(of: elementId) else {
+            throw VError.commandUnavailable(.setImageSize, target: elementId)
+        }
+        guard let size = ImageSize(typed: text, proportions: drawn) else { throw VError.imageSizeRefused(text) }
+        try commit(origin.setting(node: node, attribute: Attributes.Node.imageSize(size)))
+    }
+
     /// Blank clears the link — the user already has the field open, so sending
     /// them to `removeURL` for it would be silly. Anything `VURL` will not accept
     /// is refused, and the adapter re-asks holding what was typed.

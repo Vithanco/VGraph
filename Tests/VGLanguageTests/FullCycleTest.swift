@@ -2200,6 +2200,8 @@ struct AttributeRoundTripTests {
             return "compress"
         case Layout.typeName:
             return Layout.manual.asString
+        case ImageSize.typeName:
+            return "160,120"
         case Position.typeName:
             return Position(VPoint(x: 40, y: 220)).asString
         case LoopMarkers.typeName:

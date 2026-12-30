@@ -173,7 +173,7 @@ group body.
 
 | Applies to | Attributes |
 |---|---|
-| Node | `position` (`"40,220"`: see **Manual layout**), `backgroundColor`, `fontColor`, `fontsize`, `shape`, `url`, `description` (more about the node than its label says: shown while the pointer rests on the node, and listed in the tables of a report), `alignGroup` (nodes sharing a value are placed at the same rank) |
+| Node | `position` (`"40,220"`: see **Manual layout**), `backgroundColor`, `fontColor`, `fontsize`, `shape`, `url`, `description` (more about the node than its label says: shown while the pointer rests on the node, and listed in the tables of a report), `alignGroup` (nodes sharing a value are placed at the same rank), `image` and `imageSize` (of an `Image` node: see **Extensions**) |
 | Edge | `style` (`solid`/`dashed`/`dotted`), `color`, `weight`, `label`, `fontsize` (of the label), `url`, `backLink` (`true` in a CRT, FRT or TRT: draw this link as the one that closes its loop; without it Vithanco picks one) |
 | Group | `style` (`filled`/`dashed`/`dotted`), `backgroundColor`, `label`, `url` |
 | Graph | `layout` (`auto`/`manual`), `layoutDirection` (`topToBottom`/`leftToRight`/`bottomToTop`/`rightToLeft`/`bothSides`/`radial`), `fontColor`, `labeljust` (`l`/`r`/`c`), `loopMarkers` (`all`/`independent`/`none`, Causal Loop Diagrams: which loops get an R/B marker; `all`/`none`, CRT, FRT and TRT: whether loops are numbered and tinted), `defaultView` (the name of the `vview` to open with; without it, the full model), `watermark` (`true` by default; `false` leaves the Vithanco mark off the exported image) |
@@ -498,7 +498,7 @@ comma-separated:
 vgraph myGraph: ConceptMap, Annotation "My Diagram" { ... }
 ```
 
-**Annotation** is the available extension: it adds two node types, `Annotation`
+**Annotation** adds two node types, `Annotation`
 for notes and clarifications and `Warning` for caveats, that can be connected
 *from* any node in the notation. Edge types to them are inferred, so these
 edges need no explicit type.
@@ -528,6 +528,29 @@ vgraph productMap: ConceptMap, Annotation "Product Strategy" {
     edge c2 -> w1
 }
 ```
+
+**images** adds one node type, `Image`: a photo or drawing with its label as the
+caption. Any node can lead to an image, and nothing leads on from one.
+
+```vgl
+vgraph meeting: IBIS, images {
+    node who: Question "Who took part?"
+    node kc: Answer "KC Burgess Yakemovic"
+    node photo: Image "KCBY" [image: "photos/KCBY.jpg", imageSize: "160,160"]
+    edge who -> kc
+    edge kc -> photo
+}
+```
+
+- `image` names a file in the folder of the VGL or below it, or a web address that
+  starts with `https://`. JPEG, PNG, GIF, WebP and SVG are shown. The editor loads a
+  web address when you click its box, and warns if no image is found there. To pass a
+  diagram on together with its images, save it as SVG.
+- `imageSize` is the width and height it is drawn at, in points. Without it the image
+  is drawn at its own size. It is shown whole, never stretched.
+- An image that cannot be found is drawn as a dashed box with the file's name.
+- An exported SVG contains its images. Web addresses are loaded only in the editor,
+  when you click the box: `vgraph-cli` and the MCP servers leave the box.
 
 ## Notation reference
 
@@ -1773,7 +1796,7 @@ the host.
   the quality report, naming the node type and the icon. The rest of the diagram
   is untouched.
 
-Forty-nine icon names are built in, all drawn for VGraph; the design system's
+Fifty icon names are built in, all drawn for VGraph; the design system's
 Icons section holds the masters. A name says what the icon means, and several
 names share one drawing, so `need`, `answer` and `undesirable-effect` look alike.
 
@@ -1785,7 +1808,7 @@ names share one drawing, so `need`, `answer` and `undesirable-effect` look alike
 | Goals and obstacles | `goal`, `objective`, `intermediate-objective`, `common-objective`, `investment-objective`, `critical-success-factor`, `necessary-condition`, `obstacle`, `need`, `want`, `solution` |
 | Change and delivery | `benefit`, `business-change`, `enabler`, `impact`, `actor`, `deliverable`, `event` |
 | Attack and defence | `attack`, `defense` |
-| General | `concept`, `variable`, `annotation`, `warning` |
+| General | `concept`, `variable`, `annotation`, `warning`, `image` |
 | Arithmetic | `plus`, `minus`, `times`, `divide`, `equals`, `not-equal` |
 | Brand | `vithanco` (the logo) |
 
@@ -1945,7 +1968,7 @@ detailed_by  ::= "detailedBy" ":" "(" identifier ("," identifier)* ")"
 
 layout_dir   ::= "topToBottom" | "leftToRight" | "bottomToTop" | "rightToLeft" | "bothSides" | "radial"
 
-extension    ::= identifier            // available: Annotation
+extension    ::= identifier            // available: Annotation, images
 
 statement    ::= group | node | edge | attribute
 

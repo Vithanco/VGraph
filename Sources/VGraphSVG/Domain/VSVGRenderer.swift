@@ -37,7 +37,7 @@ public struct VSVGRenderer<Logger: ForLogMessages>: ForRenderAGraph, Sendable {
     /// ends so the mint and the parse cannot drift. Any SVG is this format, and
     /// leads with whitespace or an XML prologue as often as not.
     public func recognize(_ text: String) -> Recognition {
-        if let vgl = SVGBuilder.extractVGL(from: text) { return .document(vgl: vgl) }
+        if let vgl = SVGBuilder.extractVGL(from: text) { return .document(vgl: vgl, images: SVGBuilder.extractImages(from: text)) }
         let start = text.drop(while: { $0 == " " || $0 == "\n" || $0 == "\r" || $0 == "\t" })
         return start.hasPrefix("<svg") || start.hasPrefix("<?xml") ? .picture : .notRendered
     }

@@ -80,6 +80,37 @@ public func _vgraph_bjs_release_swift_closure(_ pointer: UnsafeMutableRawPointer
     VGraphEditor.editorClipboardRead(text: text)
 }
 
+/// The bytes of an image, as a `Uint8Array`, for a name the editor asked
+/// `__vgraphImages` about. Answers the name to keep them under, which is empty when
+/// they are no image the editor can show.
+@JS public func editorImageArrived(name: String, bytes: JSObject) -> String {
+    VGraphEditor.editorImageArrived(name: name, bytes: bytes)
+}
+
+/// The same for one the host remembered, without drawing it.
+@JS public func editorImageRecalled(name: String, bytes: JSObject) {
+    VGraphEditor.editorImageRecalled(name: name, bytes: bytes)
+}
+
+@JS public func editorImagesRecalled() {
+    VGraphEditor.editorImagesRecalled()
+}
+
+/// There is no image at a web address, or not any more. `node` is as `load` was given it.
+@JS public func editorImageNotFound(url: String, node: String) {
+    VGraphEditor.editorImageNotFound(url: url, node: node)
+}
+
+/// There is one, but the website does not let other pages have it.
+@JS public func editorImageRefused(url: String, node: String) {
+    VGraphEditor.editorImageRefused(url: url, node: node)
+}
+
+/// Nothing is known about the address: the browser has no connection.
+@JS public func editorImageOffline() {
+    VGraphEditor.editorImageOffline()
+}
+
 @JS public func setEditorVGL(text: String) {
     VGraphEditor.setEditorVGL(text: text)
 }

@@ -95,8 +95,8 @@ func hashVGL() -> String? {
 /// says "document, not picture" while staying an ordinary SVG to every other
 /// tool.
 func saveSVG() {
-    guard !lastRenderedSVG.isEmpty else { return }
-    downloadText(lastRenderedSVG, as: documentBaseName + ".vithanco.svg", mime: "image/svg+xml")
+    guard let lastRenderedSVG else { return }
+    downloadText(lastRenderedSVG(), as: documentBaseName + ".vithanco.svg", mime: "image/svg+xml")
 }
 
 /// The *textarea's* VGL, not the re-exported graph — what the user sees is

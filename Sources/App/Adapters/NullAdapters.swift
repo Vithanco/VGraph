@@ -24,6 +24,13 @@ public struct NullLayoutEngine: ForLayoutAGraph {
     }
 }
 
+/// Finds nothing, so each [[Image]] is drawn as the box that says what is missing.
+public struct NullImages: ForReadImages {
+    public init() {}
+
+    public func image(at address: ImageAddress) -> ImageFile? { nil }
+}
+
 /// Nobody is watching the document. The configuration of every driver that
 /// moves both its views from one place — which is all of them today — and of a
 /// session with no views at all (CLI, MCP, tests).

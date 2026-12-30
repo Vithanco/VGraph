@@ -29,6 +29,7 @@ private struct RefusesFoldedGroupsPorts: AppPorts {
     let documentExporter = RefusesFoldedGroupsExporter()
     let fragments = VGLFragments(logger: NoOpLogger())
     let reportWriter = MarkdownReportWriter()
+    let images = NullImages()
 }
 
 struct CommitAtomicityTest {

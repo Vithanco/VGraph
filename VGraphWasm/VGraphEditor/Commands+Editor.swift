@@ -194,6 +194,14 @@ private func perform(_ action: EditorAction) {
     case .changeEdgeType(let edge, let using):
         runNamed { s throws(VError) in try s.changeType(of: edge, using: using) }
 
+    case .chooseImage(let node):
+        guard sessionSyncedToText() != nil else { return }
+        dismissMenu()
+        pickImage(for: node)
+
+    case .setImageSize(let node, let size):
+        askingAgainIfRefused(size) { s throws(VError) in try s.setImageSize(of: node, to: size) }
+
     case .setDescription(let element, let description):
         runNamed { s throws(VError) in try s.setDescription(of: element, to: description) }
 

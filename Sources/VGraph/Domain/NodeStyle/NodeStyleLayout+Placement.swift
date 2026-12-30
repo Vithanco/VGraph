@@ -56,6 +56,11 @@ extension NodeStyleLayout {
                 return layout.parts(in: VRect(x: x, y: bounds.y, width: width, height: bounds.height), textSize: textSize)
             }
 
+        case .image(let size):
+            // A caption wider than the image leaves it in the middle.
+            let frame = VRect(x: bounds.midX - size.width / 2, y: bounds.y, width: size.width, height: size.height)
+            return [PlacedNodePart(part: .drawing(self), bounds: frame)]
+
         case .categoryHeader, .frame, .circleBorder, .icon, .nodeText, .empty, .accentBar, .underline, .typeLabel,
             .typeBadge, .dashedFrame, .italicNodeText, .subtitleText, .pillBadge, .stackedShadow, .circleContent:
             return [PlacedNodePart(part: .drawing(self), bounds: bounds)]

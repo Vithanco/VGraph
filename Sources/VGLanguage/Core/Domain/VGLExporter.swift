@@ -309,15 +309,29 @@ public struct VGLExporter: ForExportAGraph {
         NotationRegistry.entries.contains { $0.id == name }
     }
 
-    /// What the notation a `vnotation` extends says, read from the same graph's
-    /// built-in layer rather than from a rebuilt copy of the notation.
+    /// What the notation a `vnotation` extends, and the document's extensions, say:
+    /// read from the same graph's built-in layer rather than from a rebuilt copy.
     private struct Base {
-        let entry: NotationEntry
+        let entry: NotationEntry?
+        let extensionNodeTypes: Set<NodeType>
+        let extensionEdgeTypes: Set<EdgeType.Id>
         let graph: VGraph
 
-        func has(nodeType: NodeType) -> Bool { entry.nodeTypeDefinitions.contains { $0.nodeType == nodeType } }
-        func has(edgeType: EdgeType.Id) -> Bool { entry.has(edgeType: edgeType) }
-        func has(groupType: GroupType) -> Bool { entry.groupTypeDefinitions.contains { $0.groupType == groupType } }
+        init?(of graph: VGraph) {
+            let definition = graph.notationDefinition
+            let extensions = definition.extensions.compactMap { NotationRegistry.extensionEntry(for: $0) }
+            entry = definition.extends.flatMap { NotationRegistry.entry(for: $0) }
+            guard entry != nil || !extensions.isEmpty else { return nil }
+            extensionNodeTypes = Set(extensions.flatMap { $0.nodeContent.nodeTypes })
+            extensionEdgeTypes = Set(extensions.flatMap { $0.edgeContent(graph.nodeTypes).edgeTypes.map { $0.id } })
+            self.graph = graph
+        }
+
+        func has(nodeType: NodeType) -> Bool {
+            extensionNodeTypes.contains(nodeType) || entry?.nodeTypeDefinitions.contains { $0.nodeType == nodeType } == true
+        }
+        func has(edgeType: EdgeType.Id) -> Bool { extensionEdgeTypes.contains(edgeType) || entry?.has(edgeType: edgeType) == true }
+        func has(groupType: GroupType) -> Bool { entry?.groupTypeDefinitions.contains { $0.groupType == groupType } == true }
 
         func value<T: AttributeType>(_ definition: TypedAttributeDefinition<T>, of key: ItemKey) -> T? {
             graph.value(definition, of: key, through: .builtin)
@@ -326,7 +340,7 @@ public struct VGLExporter: ForExportAGraph {
 
     private func reconstructVNotation(graph: VGraph, notationName: String) throws(VError) -> String {
         let extendsName = graph.notationDefinition.extends ?? ""
-        let base = NotationRegistry.entry(for: extendsName).map { Base(entry: $0, graph: graph) }
+        let base = Base(of: graph)
 
         var output = "vnotation \(notationName)"
         if !extendsName.isEmpty {

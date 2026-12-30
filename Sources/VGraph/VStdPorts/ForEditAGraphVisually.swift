@@ -52,6 +52,10 @@ public protocol VForEditAGraphVisually {
     func storedURL(of elementId: String) -> String?
     func description(of elementId: String) -> String?
     func canBeDescribed(_ elementId: String) -> Bool
+    /// `nil` for a node that shows no image, or names none that may be loaded.
+    func imageAddress(of elementId: String) -> ImageAddress?
+    /// In points; `nil` for anything but an [[Image]].
+    func drawnImageSize(of elementId: String) -> VSize?
     /// Whether renaming would show the user anything — false for a node type
     /// that displays no text of its own (ADR-0009).
     func canRename(_ elementId: String) -> Bool
@@ -214,6 +218,12 @@ public protocol VForEditAGraphVisually {
 
     /// Blank removes it.
     func setDescription(of elementId: String, to description: String) throws(VError)
+
+    /// `size` is the image's own, `nil` where the file does not say.
+    func setImage(of elementId: String, to address: String, size: VSize?) throws(VError)
+    /// "300,200", or a width alone, which keeps the proportions. Blank goes back to
+    /// the image's own size.
+    func setImageSize(of elementId: String, to text: String) throws(VError)
 
     func setURL(of elementId: String, to url: String) throws(VError)
     func removeURL(from elementId: String) throws(VError)

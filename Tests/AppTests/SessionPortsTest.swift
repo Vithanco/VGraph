@@ -31,6 +31,7 @@ struct SpyPorts: AppPorts {
     let documentExporter = VGLExporter()
     let fragments = VGLFragments(logger: NoOpLogger())
     let reportWriter = MarkdownReportWriter()
+    let images = NullImages()
 }
 
 /// Answers a fixed string, so a session that exports through anything but the
@@ -60,6 +61,7 @@ struct SentinelRendererPorts: AppPorts {
     let documentExporter = VGLExporter()
     let fragments = VGLFragments(logger: NoOpLogger())
     let reportWriter = MarkdownReportWriter()
+    let images = NullImages()
 }
 
 struct SentinelExporterPorts: AppPorts {
@@ -71,6 +73,7 @@ struct SentinelExporterPorts: AppPorts {
     let documentExporter = SentinelExporter()
     let fragments = VGLFragments(logger: NoOpLogger())
     let reportWriter = MarkdownReportWriter()
+    let images = NullImages()
 }
 
 /// Succeeds without doing anything, so a render can reach the renderer.
@@ -88,6 +91,7 @@ struct NoRendererPorts: AppPorts {
     let documentExporter = VGLExporter()
     let fragments = VGLFragments(logger: NoOpLogger())
     let reportWriter = MarkdownReportWriter()
+    let images = NullImages()
 }
 
 struct SessionPortsTest {

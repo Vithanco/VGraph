@@ -20,6 +20,12 @@ enum SVGHoverStyles {
         {opacity:1;pointer-events:auto;cursor:grab;}
         """
 
+    static let imageRules = """
+        .\(SVGElementId.imageCornerClass){opacity:0;cursor:nwse-resize;}
+        .\(SVGElementId.nodeClass):hover .\(SVGElementId.imageCornerClass){opacity:1;}
+        .\(SVGElementId.missingImageClass){cursor:pointer;}
+        """
+
     /// Bare rules; the caller wraps them in `<style>`. Empty when the graph has
     /// no edges, so a `<style>` block is never emitted for nothing.
     static func rules(graph: VGraph) throws(VError) -> String {

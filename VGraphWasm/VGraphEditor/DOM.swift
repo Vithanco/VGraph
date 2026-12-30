@@ -31,6 +31,7 @@ enum DOMId {
     static let fileMenuButton = "vg-file-menu"
     static let fileMenuPanel = "vg-file-menu-panel"
     static let fileInput = "vg-file-input"
+    static let imageInput = "vg-image-input"
     static let promptInput = "vg-ctx-input"
     static let inlineEdit = "vg-inline-edit"
     static let stylesheet = "vg-editor-style"

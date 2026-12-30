@@ -524,6 +524,14 @@ What a node is about, in more words than its label: a [[Content attribute]] that
 diagram, not of its VGL.
 *Avoid*: "tooltip", its name in older files, and "note".
 
+### Image
+A node that shows a photo or drawing made elsewhere, with its label as the caption.
+The document names the image and says how large it is drawn; it does not contain it.
+Like a note or a warning it can be added to any [[Notation]], and any other node may
+lead to it. Unlike an [[Icon]] it says something about its subject, not about the kind
+of node. See [[0051-an-image-is-a-node-that-names-a-file]].
+*Avoid*: picture.
+
 ### Text-edit run
 A continuous burst of typing recorded as a *single* undo step: while a run is open
 the top [[Snapshot]] is updated in place instead of cutting a new one. The run is

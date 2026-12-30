@@ -2,7 +2,7 @@ import App
 import Testing
 import VGraph
 
-public typealias VGraphTestApp = VGraphApplication<NativePorts<FailingOnGraphvizMessages>>
+public typealias VGraphTestApp = VGraphApplication<NativePorts<FailingOnGraphvizMessages, NullImages>>
 
 /// VGraph writes the DOT, so a complaint from Graphviz means the exporter got
 /// something wrong, even where the diagram still draws.

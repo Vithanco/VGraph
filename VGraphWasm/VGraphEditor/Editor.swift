@@ -91,13 +91,11 @@ public func mountEditor(elementId: String) {
         urlDocument: urlVGL, urlAwaitsFetch: awaitsFetch,
         draft: storedDraft(), fallback: defaultVGL)
 
-    if opening.vgl != editorModel.vgl {
-        setEditorVGL(text: opening.vgl)
+    let draftName = opening.restoredDraft ? draftStore?.readName?().string : nil
+    if opening.vgl != editorModel.vgl || draftName != nil {
+        showDocument(opening.vgl, named: draftName.flatMap { $0.isEmpty ? nil : $0 } ?? EditorCore.defaultDocumentName)
     }
     if opening.restoredDraft {
-        if let store = draftStore, let name = store.readName?().string, !name.isEmpty {
-            documentBaseName = name
-        }
         draftWasRestored = true
         // Empty is the full model. A view the document no longer has is dropped
         // without a word.
@@ -105,7 +103,17 @@ public func mountEditor(elementId: String) {
     }
 }
 
-/// Push VGL into the editor from the host (initial content / updates).
+/// The name first: images are remembered under it.
+func showDocument(
+    _ vgl: String, named name: String = EditorCore.defaultDocumentName, images: [ImageAddress: ImageFile] = [:]
+) {
+    documentBaseName = name
+    startImages(with: images)
+    setEditorVGL(text: vgl)
+}
+
+/// Push VGL into the editor from the host (initial content / updates). An update
+/// keeps the document's name and images.
 public func setEditorVGL(text: String) {
     showVGL(text)
     loadDocumentAndRender()  // host-pushed text → new document, fresh history
@@ -142,13 +150,13 @@ public func openEditorDocument(text: String, named name: String) -> Bool {
         return false
     }
     // Asked of the port rather than of `SVGBuilder` — see `recognize(_:)`.
-    switch EditorCore.opened(text, named: name, recognized: session.recognize(text)) {
+    let recognized = session.recognize(text)
+    switch EditorCore.opened(text, named: name, recognized: recognized) {
     case .refused(let why):
         editorModel.status = why
         return false
     case .vgl(let vgl):
-        documentBaseName = EditorCore.documentName(fromFile: name)
-        setEditorVGL(text: vgl)
+        showDocument(vgl, named: EditorCore.documentName(fromFile: name), images: recognized.images)
         return true
     }
 }

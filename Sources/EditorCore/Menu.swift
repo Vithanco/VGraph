@@ -60,7 +60,7 @@ public func menu(
         let availability = availability(of: command, on: elementId, in: session)
         // Hidden, not greyed: no notation break could make either run, so the
         // row would only be noise.
-        if [.decompose, .viewWhatLeadsHere, .toggleBackLink, .setDescription].contains(command),
+        if [.decompose, .viewWhatLeadsHere, .toggleBackLink, .setDescription, .chooseImage, .setImageSize].contains(command),
             availability == .notApplicable
         {
             continue
@@ -92,8 +92,8 @@ func commands(on kind: VItemKind) -> [VCommandID] {
     switch kind {
     case .node:
         return [
-            .addSuccessor, .addPredecessor, .viewWhatLeadsHere, .changeType, .decompose, .setLabel, .setDescription,
-            .openURL, .setURL, .removeURL, .delete,
+            .addSuccessor, .addPredecessor, .viewWhatLeadsHere, .changeType, .decompose, .setLabel, .chooseImage, .setImageSize,
+            .setDescription, .openURL, .setURL, .removeURL, .delete,
         ]
     case .edge:
         // `changeType` sits next to `changeDirection` because the two are the
@@ -183,6 +183,8 @@ public func availability(
         return session.canRename(elementId) ? .available : .notApplicable
     case .setDescription:
         return session.canBeDescribed(elementId) ? .available : .notApplicable
+    case .chooseImage, .setImageSize:
+        return session.drawnImageSize(of: elementId) != nil ? .available : .notApplicable
     case .decompose:
         return session.canDecompose(elementId) ? .available : .notApplicable
     case .viewWhatLeadsHere:
@@ -220,6 +222,8 @@ public func title(
     case .split: base = "Split"
     case .setLabel: base = "Rename"
     case .setDescription: base = session.description(of: elementId) != nil ? "Change description…" : "Add description…"
+    case .chooseImage: base = "Choose image…"
+    case .setImageSize: base = "Image size…"
     case .openURL: base = "Open URL"
     case .setURL: base = session.storedURL(of: elementId) != nil ? "Change URL…" : "Add URL…"
     case .removeURL: base = "Remove URL"

@@ -2,8 +2,9 @@
 //  Gesture.swift
 //  EditorCore
 //
-//  One press carries three commands — connect (ADR-0012), move (ADR-0019) and
-//  reattach (ADR-0021) — told apart by what was grabbed and where it landed.
+//  One press carries four commands — connect (ADR-0012), move (ADR-0019),
+//  reattach (ADR-0021) and resizing an image (ADR-0051) — told apart by what was
+//  grabbed and where it landed.
 //  The hit tests stay in the browser, where `closest` gets z-order right; what
 //  they found arrives here as ids.
 //
@@ -14,15 +15,18 @@ import VGraph
 public enum Grab: Sendable, Equatable {
     case element(String)
     case edgeEnd(edge: String, end: VEdgeEnd)
+    /// Of the node with this id.
+    case imageCorner(String)
 }
 
 /// Asking the port what may be grabbed keeps "a folded group renders as a node
 /// but resolves to `.group`" out of the browser.
 public func grab(
-    edgeEnd: (edge: String, end: VEdgeEnd)?, groupLabel: String, element: String,
+    edgeEnd: (edge: String, end: VEdgeEnd)?, groupLabel: String, imageCorner: String = "", element: String,
     in session: some ForEditAGraphVisually
 ) -> Grab? {
     if let edgeEnd { return .edgeEnd(edge: edgeEnd.edge, end: edgeEnd.end) }
+    if !imageCorner.isEmpty { return .imageCorner(imageCorner) }
     if !groupLabel.isEmpty { return .element(groupLabel) }
     guard !element.isEmpty, session.connectSources().contains(element) else { return nil }
     return .element(element)
@@ -36,6 +40,8 @@ public enum Drop: Sendable, Equatable {
     case reattach(edge: String, end: VEdgeEnd, to: String)
     /// `by` is on screen, in the pixels of the pointer.
     case reposition(source: String, by: VPoint, into: String)
+    /// `by` as in `reposition`.
+    case resizeImage(String, by: VPoint)
 }
 
 public func drop(
@@ -46,6 +52,8 @@ public func drop(
     case .edgeEnd(let edge, let end):
         guard !target.isEmpty, session.kind(of: target) == .node else { return nil }
         return .reattach(edge: edge, end: end, to: target)
+    case .imageCorner(let node):
+        return .resizeImage(node, by: offset)
     case .element(let source):
         if let group = landing(of: source, over: target, moveDestination: moveDestination, in: session) {
             return .reposition(source: source, by: offset, into: group)
@@ -199,6 +207,7 @@ public enum GestureEffect: Sendable, Equatable {
     case drawBand(VRect)
     /// The outlines of these, this far from where they are drawn.
     case drawCargo([String], by: VPoint)
+    case drawImageOutline(String, by: VPoint)
     case clearOverlay
     /// `""` for a refused destination: silence means no (ADR-0019).
     case washDropTarget(String)
@@ -412,6 +421,8 @@ extension Drag {
     fileprivate func hovering(over under: Hit, in session: some ForEditAGraphVisually) -> Drag {
         var drag = self
         switch grab {
+        case .imageCorner:
+            break
         case .edgeEnd:
             drag.hover = under.element
             drag.moveDestination = ""
@@ -426,6 +437,7 @@ extension Drag {
 }
 
 private func feedback(for drag: Drag) -> [GestureEffect] {
+    if drag.crossedThreshold, case .imageCorner(let node) = drag.grab { return [.drawImageOutline(node, by: drag.offset)] }
     guard let anchor = drag.anchor, let legal = drag.legalTargets else { return [] }
     if let landing = drag.landing {
         let lands = legal.landings.contains(landing)
@@ -449,6 +461,8 @@ private func legalTargets(
     switch drag.grab {
     case .edgeEnd(let edge, let end):
         return LegalTargets(alt: drag.alt, ids: session.reattachTargets(for: edge, end: end, notationBreak: notationBreak))
+    case .imageCorner:
+        return LegalTargets(alt: drag.alt, ids: [])
     case .element(let source):
         let carried = cargo(grabbing: source, holding: selection, in: session)
         return LegalTargets(

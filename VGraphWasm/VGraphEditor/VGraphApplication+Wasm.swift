@@ -8,9 +8,9 @@ import VGraph
 ///
 /// Graphviz layout runs in-process (swiftGraphviz, compiled into this wasm
 /// module) — no JS-host round-trip, no precomputed layout JSON. Only the
-/// logger is wasm-specific; the wiring is `NativePorts`, shared with the
+/// logger and the images are wasm-specific; the wiring is `NativePorts`, shared with the
 /// CLI, MCP and the tests.
-public typealias VGraphWasmApp = VGraphApplication<NativePorts<ConsoleLogger>>
+public typealias VGraphWasmApp = VGraphApplication<NativePorts<ConsoleLogger, EditorImages>>
 
 /// GraphSession specialised for the WASM editor (see GraphSession.swift).
 ///
@@ -20,11 +20,11 @@ public typealias VGraphWasmApp = VGraphApplication<NativePorts<ConsoleLogger>>
 /// nothing for an announcement to tell. The observer earns its keep when the
 /// panes become separately mountable (ADR-0013).
 public typealias VGraphWasmSession = GraphSession<
-    NativePorts<ConsoleLogger>, InMemoryVersionStore, NullDocumentObserver
+    NativePorts<ConsoleLogger, EditorImages>, InMemoryVersionStore, NullDocumentObserver
 >
 
 extension VGraphWasmApp {
     public init() {
-        self.init(ports: NativePorts(logger: ConsoleLogger()))
+        self.init(ports: NativePorts(logger: ConsoleLogger(), images: EditorImages()))
     }
 }

@@ -151,9 +151,9 @@ nonisolated(unsafe) var promptOptions: [VCommandOption] = []
 // would re-render the input on every keystroke and fight the caret, the same
 // reason the VGL textarea is written through `setTextareaValue`.
 nonisolated(unsafe) var pendingText: String = ""
-// The most recent successfully-rendered SVG, held so "Save SVG" has something
+// Writes the most recent successfully-rendered SVG, held so "Save SVG" has something
 // to download without re-rendering.
-nonisolated(unsafe) var lastRenderedSVG: String = ""
+nonisolated(unsafe) var lastRenderedSVG: (() -> String)? = nil
 // Work that measures the preview, held until ElementaryUI has patched it: a
 // render only hands over the new drawing, and the DOM follows in a microtask.
 nonisolated(unsafe) var previewPatchPending = false

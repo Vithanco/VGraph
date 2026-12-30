@@ -54,11 +54,11 @@ func performRender() {
             show(result.drawing)
         }
         previewPatchPending = true
-        lastRenderedSVG = result.rendered
+        lastRenderedSVG = { result.rendered }
         // For `groupable`. What it paints lands on the elements that stay; the
         // ones this render adds are painted in `previewPatched`.
         selectionChanged()
-        let report = result.qualityReport
+        let report = EditorCore.report(result.qualityReport, adding: imageFailures, in: session)
         renderDiagnostics(messages: report.messages, hardError: nil)
         editorModel.status =
             report.isClean

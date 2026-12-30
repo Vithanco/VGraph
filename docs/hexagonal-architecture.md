@@ -41,6 +41,7 @@ without being able to see `App`.
 | `ForHighlightVGL` | `VGraphParser`, `NullHighlighter` |
 | `ForExportAGraph` | `VGLExporter` (VGLanguage), `DotExporter` (VGraphvizLib) |
 | `ForWriteAReport` | `MarkdownReportWriter` (VGraphMarkdown) — see [ADR-0045](adr/0045-a-report-is-a-value-made-from-a-diagram.md) |
+| `ForReadImages` | `ImageFolder` (CLI), `EditorImages` (editor), `NullImages` — see [ADR-0051](adr/0051-an-image-is-a-node-that-names-a-file.md) |
 | `ForExchangeAFragment` | `VGLFragments` (VGLanguage) — see [ADR-0039](adr/0039-copy-and-paste-as-vgl-fragments.md) |
 | `ForLayoutAGraph` | `GraphvizLibLayoutEngine` (VGraphvizLib), `NullLayoutEngine` |
 | `ForRenderAGraph` | `VSVGRenderer` (VGraphSVG), `NullRenderer` — see [ADR-0015](adr/0015-svg-ir-and-elementary-upstreaming.md) |
@@ -170,17 +171,17 @@ out is the implementing adapter's job.
 Choosing a `Ports` conformer is the assembly step, and the conformers are the
 only types allowed to name concrete adapters:
 
-- **`NativePorts<Logger>`** — every capability: VGL parsing and highlighting,
+- **`NativePorts<Logger, Images>`** — every capability: VGL parsing and highlighting,
   SVG rendering, in-process Graphviz layout.
 - **`ParseOnlyPorts<Logger>`** — parsing, export, history, quality analysis.
 
-Every driver therefore differs only in its logger:
+Every driver therefore differs only in its logger and in where images come from:
 
 ```swift
-public typealias VGraphCLIApp  = VGraphApplication<NativePorts<PrintLogger>>
-public typealias VGraphMCPApp  = VGraphApplication<NativePorts<StderrLogger>>  // in vgraph-mcp
-public typealias VGraphWasmApp = VGraphApplication<NativePorts<ConsoleLogger>>
-public typealias VGraphTestApp = VGraphApplication<NativePorts<FailingOnGraphvizMessages>>
+public typealias VGraphCLIApp  = VGraphApplication<NativePorts<PrintLogger, ImageFolder>>
+public typealias VGraphMCPApp  = VGraphApplication<NativePorts<StderrLogger, NullImages>>  // in vgraph-mcp
+public typealias VGraphWasmApp = VGraphApplication<NativePorts<ConsoleLogger, EditorImages>>
+public typealias VGraphTestApp = VGraphApplication<NativePorts<FailingOnGraphvizMessages, NullImages>>
 ```
 
 One shared wiring is deliberate: when MCP assembled its own pipeline it drifted,

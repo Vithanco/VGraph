@@ -7,7 +7,7 @@ import VGraph
 @Suite("A session with a manual layout")
 struct ManualLayoutSessionTests {
 
-    typealias Session = GraphSession<NativePorts<FailingOnGraphvizMessages>, InMemoryVersionStore, NullDocumentObserver>
+    typealias Session = GraphSession<NativePorts<FailingOnGraphvizMessages, NullImages>, InMemoryVersionStore, NullDocumentObserver>
 
     private let auto = """
         vgraph t: IBIS "Team offsite" {

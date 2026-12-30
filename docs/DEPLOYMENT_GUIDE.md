@@ -58,6 +58,12 @@ withhold:
   ceremony: `localStorage` *throws* where site data is switched off rather than
   returning nothing, and the wasm build cannot catch a JS exception. A host that
   omits the object simply has no autosave.
+- **Images** — a diagram names its images, and a page cannot read the folder they
+  are in. `window.__vgraphImages` (see `imageShelf` in `index.html`) keeps the ones a
+  reader picked in IndexedDB and fetches a web address when its reader clicks it. A
+  host that omits it shows dashed boxes until its reader opens a saved SVG, which
+  brings its images along. An image is remembered per document name, so a renamed
+  VGL asks for its images again.
 
 A document named in the URL always wins over a restored draft — including a
 `?src=` that has not finished fetching — because a link has to show the same

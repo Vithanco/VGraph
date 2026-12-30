@@ -6,7 +6,7 @@ extension Attributes {
         Node.backgroundColor.id, Node.fontColor.id, Node.fontname.id, Node.fontsize.id, Node.fontWeight.id,
         Node.shape.id,
         Node.style.id, Node.nodeStyle.id, Node.width.id, Node.height.id, Node.minWidth.id, Node.margin.id,
-        Node.fixedsize.id, Node.iconInfo.id, Node.alignGroup.id,
+        Node.fixedsize.id, Node.iconInfo.id, Node.alignGroup.id, Node.imageSize.id,
         Edge.arrowHead.id, Edge.arrowTail.id, Edge.color.id, Edge.fontname.id, Edge.fontsize.id, Edge.penwidth.id,
         Edge.style.id, Edge.dir.id, Edge.len.id, Edge.weight.id, Edge.constraint.id, Edge.labelangle.id, Edge.labeldistance.id,
         Edge.backLink.id,
@@ -20,7 +20,7 @@ extension Attributes {
 
     static let computed: Set<Attribute.Id> = [
         Node.wrappedText.id, Node.nodeTextSize.id, Node.layoutedPos.id, Node.layoutedSize.id,
-        Node.foldedNodeCount.id, Node.standsForGroup.id, Node.branchNumber.id, Node.startsBranch.id,
+        Node.foldedNodeCount.id, Node.standsForGroup.id, Node.branchNumber.id, Node.startsBranch.id, Node.imageData.id,
         Edge.wrappedText.id, Edge.layoutData.id, Edge.foldedDescription.id, Edge.bundledEdges.id,
         Edge.bundleMembers.id, Edge.backLinkNumber.id, Edge.loopNumbers.id,
         Group.labelLayoutedPos.id, Group.labelLayoutedSize.id, Group.layoutedBounds.id,

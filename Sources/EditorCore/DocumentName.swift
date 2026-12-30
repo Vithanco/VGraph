@@ -58,7 +58,7 @@ public enum OpenedFile: Sendable, Equatable {
 /// something this target knows.
 public func opened(_ text: String, named name: String, recognized: Recognition) -> OpenedFile {
     switch recognized {
-    case .document(let vgl): return .vgl(vgl)
+    case .document(let vgl, _): return .vgl(vgl)
     case .picture: return .refused("\(name) carries no VGL — only diagrams saved by VGraph do")
     case .notRendered: return .vgl(text)
     }

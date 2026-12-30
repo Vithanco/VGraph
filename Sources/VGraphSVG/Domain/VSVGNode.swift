@@ -169,6 +169,8 @@ extension VSVGNode {
     /// Narrower than ``escape(_:)`` on purpose: escaping `'` would mangle every
     /// `font-family` and cannot terminate a double-quoted value anyway.
     public static func escapeAttribute(_ string: String) -> String {
+        // An image in an attribute is megabytes long, and has nothing to escape.
+        guard string.utf8.contains(where: { $0 == 0x26 || $0 == 0x3C || $0 == 0x22 }) else { return string }
         var result = ""
         for character in string {
             switch character {

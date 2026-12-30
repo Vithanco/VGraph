@@ -4,7 +4,7 @@ public enum VSVGNodeLayout {
 
     public static func render(
         style: NodeStyleLayout, wrappedText: [String], bounds: VRect, font: VFont,
-        fontWeight: FontWeight = .regular, nodeTextSize: VSize? = nil, darkMode: Bool
+        fontWeight: FontWeight = .regular, nodeTextSize: VSize? = nil, image: NodeImage = .none, darkMode: Bool
     ) throws(VError) -> VSVGNode {
         let relativeBounds = VRect(origin: .zero, size: bounds.size)
         let content = VSVGNode.fragment(
@@ -15,7 +15,7 @@ public enum VSVGNodeLayout {
                 case .drawing(let drawing):
                     return renderDrawing(
                         drawing, wrappedText: wrappedText, bounds: placed.bounds, font: font,
-                        fontWeight: fontWeight, nodeTextSize: nodeTextSize, darkMode: darkMode)
+                        fontWeight: fontWeight, nodeTextSize: nodeTextSize, image: image, darkMode: darkMode)
                 }
             })
         return VSVGBuilder.group(transform: VSVGBuilder.translate(x: bounds.origin.x, y: bounds.origin.y), children: [content])
@@ -27,7 +27,7 @@ public enum VSVGNodeLayout {
 
     private static func renderDrawing(
         _ layout: NodeStyleLayout, wrappedText: [String], bounds: VRect, font: VFont, fontWeight: FontWeight,
-        nodeTextSize: VSize?, darkMode: Bool
+        nodeTextSize: VSize?, image: NodeImage, darkMode: Bool
     ) -> VSVGNode {
         switch layout {
 
@@ -147,6 +147,9 @@ public enum VSVGNodeLayout {
             return renderNodeText(
                 wrappedText, bounds: bounds, font: font, fontWeight: fontWeight, textSize: nodeTextSize,
                 color: resolved(colorSem, darkMode: darkMode))
+
+        case .image:
+            return image.render(in: bounds, darkMode: darkMode)
 
         case .empty:
             return .empty

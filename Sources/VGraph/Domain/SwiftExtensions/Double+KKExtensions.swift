@@ -2,7 +2,7 @@ extension Double {
     public var squared: Double {
         return self * self
     }
-    /// Past 1e15 a `Double` has no decimals left to round, and `Int` cannot hold it.
+    /// Past 1e15 a `Double` has no decimals left to round. `Int` has 32 bits in a browser.
     public func asString(decimals: Int = 2) -> String {
         guard Swift.abs(self) < 1e15 else { return "\(self)" }
         var decimalFactor = 1.0
@@ -10,7 +10,7 @@ extension Double {
             decimalFactor *= 10.0
         }
         let multiplied = self * decimalFactor
-        let rounded = Double(Int(multiplied + (multiplied < 0 ? -0.5 : 0.5)))
+        let rounded = Double(Int64(multiplied + (multiplied < 0 ? -0.5 : 0.5)))
         return "\(rounded / decimalFactor)"
     }
 

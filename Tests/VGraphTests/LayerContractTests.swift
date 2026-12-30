@@ -41,7 +41,7 @@ struct LayerContractTests {
             "edge.outDegreeMax", "edge.outDegreeMin", "edge.samePairMax", "edge.samePairMin", "edge.taillabel",
             "edge.trailingComment", "edge.url", "graph.defaultView", "graph.diagramLogic", "group.comment", "group.id", "group.label",
             "group.trailingComment", "group.url", "node.addsToNeighborhood", "node.category", "node.comment", "node.label",
-            "node.description", "node.position",
+            "node.description", "node.image", "node.position",
             "node.totalInDegreeMax", "node.totalInDegreeMin", "node.totalOutDegreeMax",
             "node.totalOutDegreeMin", "node.trailingComment", "node.url",
         ]

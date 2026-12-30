@@ -25,12 +25,13 @@ public struct PrintLogger: ForLogMessages {
     }
 }
 
-/// The CLI's fully-configured application. Only the logger is CLI-specific;
-/// the wiring is `NativePorts`, shared with MCP, the WASM editor and the tests.
-public typealias VGraphCLIApp = VGraphApplication<NativePorts<PrintLogger>>
+/// The CLI's fully-configured application. Only the logger and where images come from are
+/// CLI-specific; the wiring is `NativePorts`, shared with MCP, the WASM editor and the tests.
+public typealias VGraphCLIApp = VGraphApplication<NativePorts<PrintLogger, ImageFolder>>
 
 extension VGraphCLIApp {
-    public init() {
-        self.init(ports: NativePorts(logger: PrintLogger()))
+    /// `document` is the file the diagram was read from: its images lie beside it.
+    public init(document: String? = nil) {
+        self.init(ports: NativePorts(logger: PrintLogger(), images: ImageFolder(of: document)))
     }
 }

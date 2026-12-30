@@ -27,8 +27,8 @@ public enum DisplayPipeline {
 
     public static var sizingStepIds: [TransformStep.Id] { sizingSteps.map { $0.id } }
 
-    public static var preLayoutSteps: [TransformStep] {
-        Notations.extensionSteps + sizingSteps
+    public static func preLayoutSteps(images: some ForReadImages) -> [TransformStep] {
+        Notations.extensionSteps + [findImages(in: images)] + sizingSteps
     }
 
     /// All five sizing ids, not just the last: the prerequisite check takes no transitive
@@ -40,17 +40,17 @@ public enum DisplayPipeline {
         }
     }
 
-    public static func fullSteps(layout: @escaping GraphTransform) -> [TransformStep] {
-        stepsToPositions(layout: layout) + [layoutStep(layout), curveBranches, fitEdgeEnds]
+    public static func fullSteps(layout: @escaping GraphTransform, images: some ForReadImages) -> [TransformStep] {
+        stepsToPositions(layout: layout, images: images) + [layoutStep(layout), curveBranches, fitEdgeEnds]
     }
 
-    public static func stepsToPositions(layout: @escaping GraphTransform) -> [TransformStep] {
+    public static func stepsToPositions(layout: @escaping GraphTransform, images: some ForReadImages) -> [TransformStep] {
         let arranging: GraphTransform = { graph throws(VError) in try layout(graph).curvingBranches() }
-        return preLayoutSteps + [positionNodes(arranging: arranging)]
+        return preLayoutSteps(images: images) + [positionNodes(arranging: arranging)]
     }
 
     /// `layout` is typically an injected `ForLayoutAGraph` engine's `layout(graph:)`.
-    public static func full(layout: @escaping GraphTransform) -> GraphTransform {
-        TransformStep.pipeline(fullSteps(layout: layout))
+    public static func full(layout: @escaping GraphTransform, images: some ForReadImages) -> GraphTransform {
+        TransformStep.pipeline(fullSteps(layout: layout, images: images))
     }
 }

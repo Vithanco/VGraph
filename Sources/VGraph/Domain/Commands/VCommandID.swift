@@ -25,6 +25,9 @@ extension VCommandID {
     public static let split = VCommandID("split")
     public static let setLabel = VCommandID("setLabel")
     public static let setDescription = VCommandID("setDescription")
+    /// Its answer is a file, so the adapter asks for it.
+    public static let chooseImage = VCommandID("chooseImage")
+    public static let setImageSize = VCommandID("setImageSize")
     public static let openURL = VCommandID("openURL")
     public static let setURL = VCommandID("setURL")
     public static let removeURL = VCommandID("removeURL")

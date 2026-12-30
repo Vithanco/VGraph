@@ -76,7 +76,7 @@ extension NodeStyleLayout {
         }
 
         switch self {
-        case .empty, .icon:
+        case .empty, .icon, .image:
             return self
 
         case .categoryHeader(let text, let font, let backgroundColor, let textColor):

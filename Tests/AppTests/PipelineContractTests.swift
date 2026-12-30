@@ -28,7 +28,7 @@ struct PipelineContractTests {
 
     /// The ledger is a set, so a duplicated id would pass unseen; uniqueness is its own check.
     @Test func everyPipelineStepIdIsUnique() {
-        let ids = DisplayPipeline.fullSteps(layout: Self.noLayout).map { $0.id }
+        let ids = DisplayPipeline.fullSteps(layout: Self.noLayout, images: NullImages()).map { $0.id }
         #expect(Set(ids).count == ids.count)
     }
 
@@ -36,7 +36,7 @@ struct PipelineContractTests {
     /// account for every declared step, not a subset. IBIS contributes no notation
     /// step of its own, so the match is exact.
     @Test func theLedgerAccountsForEveryStep() throws {
-        let steps = DisplayPipeline.fullSteps(layout: Self.noLayout)
+        let steps = DisplayPipeline.fullSteps(layout: Self.noLayout, images: NullImages())
         let run = try TransformStep.pipeline(steps)(try parsed(notation: "IBIS"))
 
         #expect(run.completedSteps == Set(steps.map { $0.id }))
@@ -71,7 +71,7 @@ struct PipelineContractTests {
     /// sizing steps work fine on an unfolded graph, so a `requires:` edge would be
     /// the wrong mechanism (and would make every hand-built test graph throw).
     @Test func foldingPrecedesEverySizingStep() {
-        let ids = DisplayPipeline.preLayoutSteps.map { $0.id }
+        let ids = DisplayPipeline.preLayoutSteps(images: NullImages()).map { $0.id }
         let fold = ids.firstIndex(of: .foldGroups)
         #expect(fold != nil)
 

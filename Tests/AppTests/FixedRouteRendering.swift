@@ -46,6 +46,7 @@ struct FixedRoutePorts: AppPorts {
     let documentExporter = VGLExporter()
     let fragments = VGLFragments(logger: NoOpLogger())
     let reportWriter = MarkdownReportWriter()
+    let images = NullImages()
 }
 
 /// The report of rendering `source` with every edge drawn straight down unless

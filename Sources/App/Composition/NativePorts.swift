@@ -5,9 +5,9 @@ import VGraphSVG
 import VGraphvizLib
 
 /// Every port wired to its real adapter. Shared by the CLI, MCP, the WASM
-/// editor and the tests — only the logger differs, and one shared wiring is
-/// what stops them drifting apart.
-public struct NativePorts<Logger: ForLogMessages>: AppPorts {
+/// editor and the tests — only the logger and where images come from differ, and one
+/// shared wiring is what stops them drifting apart.
+public struct NativePorts<Logger: ForLogMessages, Images: ForReadImages>: AppPorts {
     public let logger: Logger
     public let parser: VGraphParser<Logger>
     public let highlighter: VGraphParser<Logger>
@@ -16,8 +16,9 @@ public struct NativePorts<Logger: ForLogMessages>: AppPorts {
     public let documentExporter: VGLExporter
     public let fragments: VGLFragments<Logger>
     public let reportWriter = MarkdownReportWriter()
+    public let images: Images
 
-    public init(logger: Logger) {
+    public init(logger: Logger, images: Images) {
         // One instance for both ports: semantic highlighting reuses its parse.
         let parser = VGraphParser(logger: logger)
         self.logger = logger
@@ -27,6 +28,13 @@ public struct NativePorts<Logger: ForLogMessages>: AppPorts {
         self.layoutEngine = GraphvizLibLayoutEngine(logger: logger)
         self.documentExporter = VGLExporter()
         self.fragments = VGLFragments(logger: logger)
+        self.images = images
+    }
+}
+
+extension NativePorts where Images == NullImages {
+    public init(logger: Logger) {
+        self.init(logger: logger, images: NullImages())
     }
 }
 
@@ -41,6 +49,7 @@ public struct ParseOnlyPorts<Logger: ForLogMessages>: AppPorts {
     public let documentExporter = VGLExporter()
     public let fragments: VGLFragments<Logger>
     public let reportWriter = MarkdownReportWriter()
+    public let images = NullImages()
 
     public init(logger: Logger) {
         let parser = VGraphParser(logger: logger)

@@ -15,6 +15,7 @@ public protocol AppPorts {
     associatedtype DocumentExporter: ForExportAGraph
     associatedtype Fragments: ForExchangeAFragment
     associatedtype ReportWriter: ForWriteAReport
+    associatedtype Images: ForReadImages
 
     var logger: Logger { get }
     var parser: Parser { get }
@@ -28,4 +29,5 @@ public protocol AppPorts {
 
     var fragments: Fragments { get }
     var reportWriter: ReportWriter { get }
+    var images: Images { get }
 }

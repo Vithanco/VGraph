@@ -393,7 +393,8 @@ public enum NotationRegistry {
 
     /// The id is the VGL name users write after the notation (e.g. `: ConceptMap, Annotation`).
     public static let extensionEntries: [ExtensionEntry] = [
-        Notations.Annotation.extensionEntry(id: "Annotation")
+        Notations.Annotation.extensionEntry(id: "Annotation"),
+        Notations.Images.extensionEntry(id: "images"),
         // FoldGroups is applied unconditionally via `Notations.extensionSteps`,
         // not selected by name, so it is not included here.
     ]
