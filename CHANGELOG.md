@@ -5,6 +5,8 @@ What changes for people who draw with VGraph or build on it. Versions up to
 
 ## Unreleased
 
+## 1.5.0
+
 - A diagram can show photos and drawings: write `images` after the notation, as in `vgraph meeting: IBIS, images { … }`, and any node can lead to an `Image` with its label as the caption: `node photo: Image "KCBY" [image: "photos/KCBY.jpg", imageSize: "160,160"]`. JPEG, PNG, GIF, WebP and SVG work. `vgraph-cli` reads the files from the folder of the VGL; in the editor, click the dashed box to choose the file, and drag the image's corner to resize it. An `https://` address loads when its box is clicked, and the diagnostics warn if no image is found there. An exported SVG contains its images, and the editor shows them again when it opens that SVG, also where the website or the file is gone. A page that embeds the editor needs the `__vgraphImages` object from `index.html`: without it the editor cannot load or remember images. For Swift: `NativePorts` takes a second type, `NullImages` where there are no images to read, and `DisplayPipeline.preLayoutSteps` is now a function.
 - A diagram with a `vnotation` of its own and the `Annotation` extension can be opened again after it was saved.
 - The editor keeps the file name of a diagram it restores after a reload: `trip.vgl` is saved as `trip.vgl` again, not as `vgraph-diagram.vgl`. An example you choose afterwards no longer takes over that name.
