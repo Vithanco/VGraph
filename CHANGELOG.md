@@ -5,6 +5,8 @@ What changes for people who draw with VGraph or build on it. Versions up to
 
 ## Unreleased
 
+## 1.4.4
+
 - JavaScript hosts can decompose a node: `decompose(graph, node)` in the wasm module returns the updated document.
 - Labels with a Windows line break or a control character no longer break the JSON that JavaScript hosts get for pictures, views and reports.
 - A diagram can name the view it opens with: `defaultView: context` in the `vgraph` block. Hosts that draw a diagram without naming a view, such as Obsidian, VS Code, the editor and `vgraph-cli svg`, then show that view; without it they show the full model, as before. A name no `vview` has is an error that lists the views. The editor's view menu calls the diagram without a view **Full model** instead of **Default view**. Versions before this one cannot open a file with a `defaultView`. For Swift: `renderAsOpened` follows it, `renderGraph` without a view still draws the full model, and `VError.defaultViewIsFixed` is now `VError.fullModelIsFixed`.
