@@ -212,6 +212,9 @@ public struct DynamicNotation {
             guard let definition = diagramAttribute(named: key, in: vocabulary) else {
                 throw VError.parsingError("Unknown graph attribute '\(key)' in vnotation '\(id)'")
             }
+            guard definition.id != Attributes.Group.defaultView.id else {
+                throw VError.parsingError("'\(key)' belongs in the vgraph block: a notation cannot know a document's views")
+            }
             // Enum values go through their type, so a stored value reads back the
             // same however the author spelled it.
             if definition.id == Attributes.Group.layoutDirection.id {

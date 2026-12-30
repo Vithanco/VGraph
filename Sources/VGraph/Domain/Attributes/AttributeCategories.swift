@@ -32,6 +32,7 @@ extension Attributes {
         Group.layoutDirection.id, Group.layoutEngine.id,
         Group.maxNodeWidth.id, Group.completedSteps.id, Group.recordedLoops.id, Group.loopNotes.id,
         Group.diagramLogic.id, Group.overlap.id, Group.sep.id, Group.loopMarkers.id, Group.derivedEdges.id,
+        Group.defaultView.id,
     ]
 }
 

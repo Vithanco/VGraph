@@ -10,7 +10,7 @@ import App
 import VGraph
 
 public struct ViewOption: Sendable, Equatable {
-    /// `nil` is the default view.
+    /// `nil` is the full model.
     public let name: String?
     public let title: String
     public let isSelected: Bool
@@ -22,16 +22,16 @@ public struct ViewOption: Sendable, Equatable {
     }
 }
 
-/// "Default view" first, then each view by label, or by name where it has none.
+/// "Full model" first, then each view by label, or by name where it has none.
 public func viewOptions(in session: some ForEditAGraphVisually) -> [ViewOption] {
     let shown = session.activeView()
-    return [ViewOption(name: nil, title: "Default view", isSelected: shown == nil)]
+    return [ViewOption(name: nil, title: "Full model", isSelected: shown == nil)]
         + session.views().map { view in
             ViewOption(name: view.name, title: view.label ?? view.name, isSelected: shown == view.name)
         }
 }
 
-/// The default view is the model: there is nothing of its own to duplicate,
+/// The full model is no view: there is nothing of its own to duplicate,
 /// rename or delete, so those rows are greyed there.
 public func viewMenu(in session: some ForEditAGraphVisually) -> [MenuItem] {
     let inView = session.activeView() != nil

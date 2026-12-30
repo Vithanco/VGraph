@@ -527,6 +527,7 @@ extension Attributes {
             Group.layoutDirection.asDefinition,
             Group.loopMarkers.asDefinition,
             Group.derivedEdges.asDefinition,
+            Group.defaultView.asDefinition,
             Group.layoutEngine.asDefinition,
             Group.labeljust.asDefinition,
             Group.maxNodeWidth.asDefinition,

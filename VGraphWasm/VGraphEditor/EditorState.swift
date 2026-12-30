@@ -73,7 +73,7 @@ final class EditorModel {
     var displayMenuAt: VPoint?
 
     // The view being shown (ADR-0029): its name and what to call it, both empty
-    // for the default view.
+    // for the full model.
     var shownView: String
     var shownViewTitle: String
 

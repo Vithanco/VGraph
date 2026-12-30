@@ -205,10 +205,10 @@ struct ViewManagementSessionTests {
         #expect(viewBlock("copy", in: try s.exportVGL()).contains("folded group bank"))
     }
 
-    @Test("Given the default view is shown, when it is duplicated, then it is refused")
-    func duplicateDefault() throws {
+    @Test("Given the full model is shown, when it is duplicated, then it is refused")
+    func duplicateFullModel() throws {
         let s = try session(bank)
-        #expect(throws: VError.defaultViewIsFixed) { try s.duplicateActiveView(label: "Copy") }
+        #expect(throws: VError.fullModelIsFixed) { try s.duplicateActiveView(label: "Copy") }
     }
 
     @Test("Given containers, when it is relabelled, then the label changes, the name stays, and one undo restores the label")
@@ -220,11 +220,11 @@ struct ViewManagementSessionTests {
         #expect(s.views() == [ViewDeclaration(name: "containers", label: "Containers")])
     }
 
-    @Test("Given the default view, when it is relabelled or deleted, then it is refused")
-    func defaultViewIsFixed() throws {
+    @Test("Given the full model, when it is relabelled or deleted, then it is refused")
+    func fullModelIsFixed() throws {
         let s = try session(bank)
-        #expect(throws: VError.defaultViewIsFixed) { try s.renameView(nil, label: "X") }
-        #expect(throws: VError.defaultViewIsFixed) { try s.deleteView(nil) }
+        #expect(throws: VError.fullModelIsFixed) { try s.renameView(nil, label: "X") }
+        #expect(throws: VError.fullModelIsFixed) { try s.deleteView(nil) }
     }
 
     @Test("Given context is shown, when containers is deleted, then it is gone and context stays shown")

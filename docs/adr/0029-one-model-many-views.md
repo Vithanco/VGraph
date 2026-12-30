@@ -40,7 +40,7 @@ example using it.
   for a type < the element's own attribute. Each attribute belongs to exactly
   one. They cannot share an order: a view must beat the `vgraph` block's fold,
   while a node's own colour must beat any look, because it marks meaning.
-- **The `vgraph` block keeps its view settings** and is the default view. Its
+- **The `vgraph` block keeps its view settings** and is the default view (amended below). Its
   `folded` prefix stays. A view declares state the same way
   (`folded group type: SystemBoundary`), never as an action.
 - **A view chooses elements by ordered rules.** `include`/`exclude` over
@@ -99,3 +99,10 @@ example using it.
   vanish when an unrelated node was added.
 - **"Display graph" is now "view graph"** — the graph a view's recipe produces.
   The pipeline keeps its name.
+- **A document may name its default view** (2026-12-30): `defaultView: context`
+  in the `vgraph` block. Without it the default stays the full model. A note's
+  code block holds its own copy of the diagram, so this lets the note choose,
+  and it reaches every host, where an option on the code block would not: Obsidian
+  does not tell a plugin about it in PDF exports or embedded notes. A name
+  no view has refuses the document, because the plugins drop findings. The MCP
+  servers show the full model and every view, whatever it says.

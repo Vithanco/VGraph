@@ -104,7 +104,7 @@ extension VGraph {
 
 extension VGraph {
     /// Decompose unfolds the node where the author is looking, and nowhere else
-    /// (ADR-0032). `nil` is the default view: it reads the model, which the
+    /// (ADR-0032). `nil` is the full model: it reads the model, which the
     /// declared views inherit, so a view whose fold state that would change
     /// keeps the one it had.
     public func unfolding(_ group: Group, onlyIn view: String?) throws(VError) -> VGraph {

@@ -19,9 +19,6 @@ extension ViewOption {
 /// What the picker offers, mirrored from the session by `refreshViews`.
 nonisolated(unsafe) var viewPickerOptions: [ViewOption] = []
 
-/// The view a restored draft was showing, applied once the document is in.
-nonisolated(unsafe) var pendingDraftView = ""
-
 /// Mirror the session's views into the model, so the view button and the status
 /// line follow it. Called by every render, which is every way the views can change.
 func refreshViews() {
@@ -44,16 +41,6 @@ func viewPicked(_ name: String) {
 func viewMenuRows() -> [MenuItem] {
     guard let session = graphSession else { return [] }
     return EditorCore.viewMenu(in: session)
-}
-
-/// Applied after the first load of a restored draft; a view the document no
-/// longer has is dropped without a word.
-func restoreDraftView() {
-    guard !pendingDraftView.isEmpty else { return }
-    let name = pendingDraftView
-    pendingDraftView = ""
-    guard let session = graphSession, (try? session.selectView(name)) != nil else { return }
-    performRender()
 }
 
 func toggleViewMenu() {

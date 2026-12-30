@@ -31,18 +31,18 @@ private func session(_ vgl: String) throws -> TestSession { try makeTestSession(
 @Suite("The view picker")
 struct ViewPickerTest {
 
-    @Test("Given a document without views, then the only option is Default view and it is selected")
-    func onlyDefault() throws {
+    @Test("Given a document without views, then the only option is Full model and it is selected")
+    func onlyFullModel() throws {
         #expect(
             EditorCore.viewOptions(in: try session(noViews)) == [
-                ViewOption(name: nil, title: "Default view", isSelected: true)
+                ViewOption(name: nil, title: "Full model", isSelected: true)
             ])
     }
 
-    @Test("Given views, then the options are Default view and then each view by label, or by name when it has none")
+    @Test("Given views, then the options are Full model and then each view by label, or by name when it has none")
     func labelsOrNames() throws {
         let titles = EditorCore.viewOptions(in: try session(bank)).map { $0.title }
-        #expect(titles == ["Default view", "System Context", "Containers", "plain"])
+        #expect(titles == ["Full model", "System Context", "Containers", "plain"])
     }
 
     @Test("Given containers is shown, then it is the selected option")
@@ -62,8 +62,8 @@ struct ViewMenuRowsTest {
             .joined(separator: "\n")
     }
 
-    @Test("Given the default view is shown, then New view is enabled and the other three rows are greyed")
-    func defaultView() throws {
+    @Test("Given the full model is shown, then New view is enabled and the other three rows are greyed")
+    func fullModel() throws {
         #expect(
             rows(try session(bank)) == """
                 newView | New view… | enabled
@@ -165,8 +165,8 @@ struct LayoutDirectionConversationTest {
 
 @Suite("The view the status line names")
 struct ShownViewTest {
-    @Test("Given the default view, then nothing is named")
-    func defaultIsUnnamed() throws {
+    @Test("Given the full model, then nothing is named")
+    func fullModelIsUnnamed() throws {
         let shown = EditorCore.shownView(in: EditorCore.viewOptions(in: try session(bank)))
         #expect(shown.name == "")
         #expect(shown.title == "")

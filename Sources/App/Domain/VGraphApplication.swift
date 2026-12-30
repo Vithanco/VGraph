@@ -103,6 +103,15 @@ public struct VGraphApplication<Ports: AppPorts> {
         return try renderGraph(graph: graph, sourceVGL: input, view: view, darkMode: darkMode)
     }
 
+    /// Without a `view`, the document's default view. `renderGraph` draws the full
+    /// model then, which the MCP servers rely on.
+    public func renderAsOpened(_ input: String, view: String? = nil, darkMode: Bool = false) throws(VError)
+        -> RenderResult<Drawing>
+    {
+        let graph = try parseGraph(input)
+        return try renderGraph(graph: graph, sourceVGL: input, view: view ?? graph.defaultView, darkMode: darkMode)
+    }
+
     /// Never a failure: a picture that is only a picture is a normal thing to
     /// be handed, unlike being asked to draw with no renderer.
     public func recognize(_ text: String) -> Recognition {

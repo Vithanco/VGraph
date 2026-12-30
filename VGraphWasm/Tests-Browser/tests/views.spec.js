@@ -28,13 +28,13 @@ async function foldGroup(page) {
 
 const folded = (page) => page.locator(`${sel.group('g1')}.vgraph-folded-group`);
 
-test('a group folded in a view is open in the default view', async ({ page }) => {
+test('a group folded in a view is open in the full model', async ({ page }) => {
   await openEditor(page, doc);
   await createView(page, 'Containers');
   await foldGroup(page);
   await expect(folded(page)).toBeVisible();
 
-  await pickView(page, 'Default view');
+  await pickView(page, 'Full model');
   await expect(folded(page)).toHaveCount(0);
   await expect(page.locator(sel.node('idea'))).toBeVisible();
 
@@ -55,7 +55,7 @@ test('a view is relabelled from the View menu', async ({ page }) => {
   expect(await vglText(page)).toContain('vview containers "Boxes"');
 });
 
-test('a deleted view takes the picker back to the default view', async ({ page }) => {
+test('a deleted view takes the picker back to the full model', async ({ page }) => {
   await openEditor(page, doc);
   await createView(page, 'Containers');
 
@@ -63,7 +63,7 @@ test('a deleted view takes the picker back to the default view', async ({ page }
   await menuItem(page, 'Delete view').click();
   await page.locator(s.menuItem, { hasText: 'Delete' }).first().click();
 
-  await expect(page.locator(s.viewMenuButton)).toHaveText('Default view ▾');
+  await expect(page.locator(s.viewMenuButton)).toHaveText('Full model ▾');
 });
 
 test('the status line names the view being shown, and only then', async ({ page }) => {
@@ -73,7 +73,7 @@ test('the status line names the view being shown, and only then', async ({ page 
   await createView(page, 'Containers');
   await expect(page.locator(s.status)).toContainText('View: Containers');
 
-  await pickView(page, 'Default view');
+  await pickView(page, 'Full model');
   await expect(page.locator(s.status)).not.toContainText('View:');
 });
 
@@ -88,13 +88,31 @@ test('after a reload the view being shown comes back', async ({ page }) => {
   await expect(folded(page)).toBeVisible();
 });
 
+test('a document opens in the view it names, and a reload keeps the reader\'s pick', async ({ page }) => {
+  await openEditor(page, `vgraph demo: ConceptMap "Demo" {
+  defaultView: ideas;
+  node idea: Concept "Idea";
+  node detail: Concept "Detail";
+}
+vview ideas "Ideas" { include node idea; }`);
+  await expect(page.locator(s.viewMenuButton)).toContainText('Ideas');
+  await expect(page.locator(sel.node('detail'))).toHaveCount(0);
+
+  await pickView(page, 'Full model');
+  await expect(page.locator(sel.node('detail'))).toBeVisible();
+
+  await openEditorAt(page, '');
+  await expect(page.locator(s.viewMenuButton)).toHaveText('Full model ▾');
+  await expect(page.locator(sel.node('detail'))).toBeVisible();
+});
+
 test('a remembered view the document no longer has is dropped without a word', async ({ page }) => {
   await openEditor(page, doc);
   await page.evaluate(() => localStorage.setItem('vgraph.editor.draft-view', 'ghost'));
 
   await openEditorAt(page, '');
 
-  await expect(page.locator(s.viewMenuButton)).toHaveText('Default view ▾');
+  await expect(page.locator(s.viewMenuButton)).toHaveText('Full model ▾');
   await expect(page.locator(s.status)).not.toContainText('View:');
 });
 
@@ -105,6 +123,6 @@ test('the shown view is ticked in the view menu', async ({ page }) => {
   await page.locator(s.viewMenuButton).click();
 
   await expect(menuItem(page, 'Containers').first()).toHaveText('✓ Containers');
-  await expect(menuItem(page, 'Default view')).toHaveText('Default view');
+  await expect(menuItem(page, 'Full model')).toHaveText('Full model');
   await expect(menuItem(page, 'Rename view…'), 'management sits in the same panel').toBeVisible();
 });

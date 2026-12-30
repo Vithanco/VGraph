@@ -35,7 +35,7 @@ public final class GraphSession<
     /// Told after each settled change, so views the session cannot see can catch
     /// up. One, not a list: fanning out is the adapter's job (ADR-0013).
     private let observer: Observer
-    /// The view being shown, `nil` for the default view (the model). Navigation:
+    /// The view being shown, `nil` for the full model. Navigation:
     /// never written to the document and never a history step. Presentation
     /// commands write to it while it is set (ADR-0029).
     private var shownView: String?
@@ -56,7 +56,7 @@ public final class GraphSession<
         self.store = versionStore
         self.textRunOpen = false
         self.observer = observer
-        self.shownView = nil
+        self.shownView = origin.defaultView
         try self.store.reset(vgl: vgl)
         // No announcement: construction is not a change, and nothing built
         // around this session can be listening yet.
@@ -69,14 +69,14 @@ public final class GraphSession<
         origin = try app.parseGraph(vgl)
         try store.reset(vgl: vgl)
         textRunOpen = false
-        shownView = nil
+        shownView = origin.defaultView
         observer.documentChanged()
     }
 
     /// A view that the document no longer declares cannot stay shown; the
     /// default view takes over, silently, since the author just removed it.
     private func settleShownView() {
-        if let name = shownView, !origin.views.contains(where: { $0.name == name }) { shownView = nil }
+        if let name = shownView, !origin.views.contains(where: { $0.name == name }) { shownView = origin.defaultView }
     }
 
     /// The text-edit path: reparse `vgl` and fold it into the current [[Text-edit
@@ -615,22 +615,22 @@ public final class GraphSession<
     }
 
     public func duplicateActiveView(label: String) throws(VError) {
-        guard let source = shownView else { throw VError.defaultViewIsFixed }
+        guard let source = shownView else { throw VError.fullModelIsFixed }
         let name = try newViewName(forLabel: label)
         try commit(origin.duplicating(view: source, as: ViewDeclaration(name: name, label: label)))
         shownView = name
     }
 
     public func renameView(_ name: String?, label: String) throws(VError) {
-        guard let name else { throw VError.defaultViewIsFixed }
+        guard let name else { throw VError.fullModelIsFixed }
         guard !label.allSatisfy({ $0 == " " }) else { throw VError.viewLabelRefused(label: label) }
         try commit(origin.relabeling(view: name, as: label))
     }
 
     public func deleteView(_ name: String?) throws(VError) {
-        guard let name else { throw VError.defaultViewIsFixed }
+        guard let name else { throw VError.fullModelIsFixed }
         try commit(origin.removing(view: name))
-        if shownView == name { shownView = nil }
+        settleShownView()
     }
 
     public func viewWhatLeads(to nodeId: String, label: String) throws(VError) {

@@ -12,7 +12,28 @@ public struct ViewDeclaration: VProtocol {
     }
 }
 
+extension Attributes.Group {
+    public static let defaultView = TypedAttributeDefinition<String>(
+        id: "graph.defaultView",
+        name: "defaultView",
+        description: "The view shown when none is named; without it, the full model",
+        defaultValue: "",
+        target: .group
+    )
+}
+
 extension VGraph {
+    public var defaultView: String? {
+        guard let name = try? get(attribute: Attributes.Group.defaultView), !name.isEmpty else { return nil }
+        return name
+    }
+
+    /// Refused rather than a finding: a host that drops the report would show
+    /// another view without a word.
+    public func requireDefaultViewDeclared() throws(VError) {
+        if let name = defaultView { _ = try viewLayer(name) }
+    }
+
     /// Prefixed so a view can never take the name of a layer the engine owns.
     public static func layer(ofView name: String) -> AttributeLayer { AttributeLayer("view:\(name)") }
 
@@ -31,7 +52,8 @@ extension VGraph {
 
     public func removing(view name: String) throws(VError) -> VGraph {
         let layer = try viewLayer(name)
-        return VGraph(base: self, attributeStore: try attributeStore.removingLayer(layer), views: views.filter { $0.name != name })
+        let kept = defaultView == name ? try setting(graphAttribute: Attributes.Group.defaultView("")) : self
+        return VGraph(base: kept, attributeStore: try kept.attributeStore.removingLayer(layer), views: views.filter { $0.name != name })
     }
 
     /// The same values under a new name; the source stays as it was.
@@ -121,9 +143,9 @@ extension VGraph {
     }
 
     /// The view graph: what the Display pipeline reads and writes. It reads
-    /// through the named view, or through the model when none is named — the
-    /// default view, shown even in a document that declares views. The origin
-    /// graph keeps reading through the model, so judging never sees a view.
+    /// through the named view, or through the full model when none is
+    /// named, whatever `defaultView` says: that is the host's to ask for. The
+    /// origin graph keeps reading through the model, so judging never sees a view.
     public func displaying(view name: String?) throws(VError) -> VGraph {
         guard let name else { return VGraph(base: self, readLayer: .model) }
         let shown = try subset(of: name)

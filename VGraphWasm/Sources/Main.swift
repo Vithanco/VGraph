@@ -119,12 +119,13 @@ public func _vgraph_bjs_release_swift_closure(_ pointer: UnsafeMutableRawPointer
     }
 }
 
-/// Render a graph to SVG. Graphviz layout runs in-process inside this wasm
-/// module (swiftGraphviz) — no host-computed layout JSON needed.
+/// Render a graph to SVG, in the view it names (`defaultView`). Graphviz layout
+/// runs in-process inside this wasm module (swiftGraphviz) — no host-computed
+/// layout JSON needed.
 @JS public func renderGraph(graph: String) -> String {
     let app = VGraphWasmApp()
     do {
-        return try app.renderGraph(graph).rendered
+        return try app.renderAsOpened(graph).rendered
     } catch let error {
         return "<svg><text x=\"10\" y=\"20\">Error: \(error)</text></svg>"
     }
@@ -134,7 +135,7 @@ public func _vgraph_bjs_release_swift_closure(_ pointer: UnsafeMutableRawPointer
 @JS public func renderGraphDark(graph: String) -> String {
     let app = VGraphWasmApp()
     do {
-        return try app.renderGraph(graph, darkMode: true).rendered
+        return try app.renderAsOpened(graph, darkMode: true).rendered
     } catch let error {
         return "<svg><text x=\"10\" y=\"20\">Error: \(error)</text></svg>"
     }
@@ -148,8 +149,8 @@ public func _vgraph_bjs_release_swift_closure(_ pointer: UnsafeMutableRawPointer
 /// ("the shape JavaScript callers read") with no JavaScript caller.
 /// `renderGraph` discards the report the editor already displays.
 ///
-/// An empty `view` is the default view: the model, shown even in a document
-/// that declares views. An unknown name returns the error listing them.
+/// An empty `view` is the full model, even in a document that names a
+/// `defaultView`. An unknown name returns the error listing the views.
 @JS public func renderGraphWithQuality(graph: String, view: String) -> String {
     VGraphWasmApp().jsonOrError { app throws(VError) in
         try app.renderGraphWrappedInJSON(graph, view: view.isEmpty ? nil : view)

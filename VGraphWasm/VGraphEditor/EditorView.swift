@@ -278,7 +278,7 @@ struct Toolbar {
                 }
             }
 
-            button { editorModel.shownViewTitle.isEmpty ? "Default view ▾" : editorModel.shownViewTitle + " ▾" }
+            button { editorModel.shownViewTitle.isEmpty ? "Full model ▾" : editorModel.shownViewTitle + " ▾" }
                 .attributes(.id(DOMId.viewMenuButton))
                 .onClick { toggleViewMenu() }
 
@@ -439,7 +439,6 @@ struct SourcePane {
                         // reload to stay robust if the model changed before
                         // mount, then render.
                         reloadAndRender()
-                        restoreDraftView()
                         if draftWasRestored {
                             draftWasRestored = false
                             editorModel.status = "Restored your unsaved diagram from last time"

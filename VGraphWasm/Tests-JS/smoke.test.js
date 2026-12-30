@@ -132,9 +132,20 @@ describe('views', () => {
     expect(JSON.parse(api.listViews(fixtures.ConceptMap))).toEqual([]);
   });
 
-  test('renderGraphWithQuality with an empty view name is the default view', () => {
+  test('renderGraphWithQuality with an empty view name is the full model', () => {
     const byDefault = JSON.parse(api.renderGraphWithQuality(viewsFixture, ''));
     expect(byDefault.svg).toBe(api.renderGraph(viewsFixture));
+  });
+
+  test('renderGraph and renderGraphDark open a document in the view it names', () => {
+    const naming = (view) => `vgraph t: ConceptMap "Views" { defaultView: ${view}; node n1: Concept "C1"; node n2: Concept "C2"; }
+vview one { include node n1; }`;
+    expect(api.renderGraph(naming('one'))).toContain('id="node-n1"');
+    expect(api.renderGraph(naming('one'))).not.toContain('id="node-n2"');
+    expect(api.renderGraphDark(naming('one'))).toContain('id="node-n1"');
+    expect(api.renderGraphDark(naming('one'))).not.toContain('id="node-n2"');
+    expect(JSON.parse(api.renderGraphWithQuality(naming('one'), '')).svg, 'an empty name is the full model').toContain('id="node-n2"');
+    expect(api.renderGraph(naming('nope'))).toContain("no view 'nope'");
   });
 
   test('renderGraphWithQuality with a view name draws that view', () => {

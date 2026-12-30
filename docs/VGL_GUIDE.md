@@ -144,7 +144,25 @@ A node type also stands for its detailed nodes: `include node type:
 SoftwareSystem` shows them with their details, and `folded node type:
 SoftwareSystem` folds them. `group type:` picks plain groups only.
 
-The model itself is the default view. Pick another by name:
+A diagram opens as the full model unless it names a view to open with:
+
+```vgl
+vgraph bank: C4 "Internet Banking" {
+    defaultView: context;
+    node customer: Person "Customer";
+    node banking: SoftwareSystem "Internet Banking";
+    node mail: SoftwareSystem "E-mail System";
+    edge customer -> banking "Views balances using";
+    edge banking -> mail "Sends e-mail using";
+}
+
+vview context "Around the customer" {
+    include node customer downstream 1;
+}
+```
+
+A code block in a note, the editor and `vgraph-cli svg` all follow it. A name
+no `vview` has is an error. To see another view, name it:
 `vgraph-cli svg --view context`.
 
 ### Attributes
@@ -157,7 +175,7 @@ group body.
 | Node | `backgroundColor`, `fontColor`, `fontsize`, `shape`, `url`, `description` (more about the node than its label says: not drawn, but listed in the tables of a report), `alignGroup` (nodes sharing a value are placed at the same rank) |
 | Edge | `style` (`solid`/`dashed`/`dotted`), `color`, `weight`, `label`, `fontsize` (of the label), `url`, `backLink` (`true` in a CRT, FRT or TRT: draw this link as the one that closes its loop; without it Vithanco picks one) |
 | Group | `style` (`filled`/`dashed`/`dotted`), `backgroundColor`, `label`, `url` |
-| Graph | `layoutDirection` (`topToBottom`/`leftToRight`/`bottomToTop`/`rightToLeft`/`bothSides`/`radial`), `fontColor`, `labeljust` (`l`/`r`/`c`), `loopMarkers` (`all`/`independent`/`none`, Causal Loop Diagrams: which loops get an R/B marker; `all`/`none`, CRT, FRT and TRT: whether loops are numbered and tinted), `watermark` (`true` by default; `false` leaves the Vithanco mark off the exported image) |
+| Graph | `layoutDirection` (`topToBottom`/`leftToRight`/`bottomToTop`/`rightToLeft`/`bothSides`/`radial`), `fontColor`, `labeljust` (`l`/`r`/`c`), `loopMarkers` (`all`/`independent`/`none`, Causal Loop Diagrams: which loops get an R/B marker; `all`/`none`, CRT, FRT and TRT: whether loops are numbered and tinted), `defaultView` (the name of the `vview` to open with; without it, the full model), `watermark` (`true` by default; `false` leaves the Vithanco mark off the exported image) |
 
 **Direction.** `layoutDirection` is the same key in a document, in a view's
 header and in a `vnotation`.

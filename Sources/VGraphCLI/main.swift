@@ -77,13 +77,13 @@ struct Svg: ParsableCommand {
 
     @OptionGroup var io: IOOptions
 
-    @Option(name: .long, help: "Name of the view to render (default: the model)")
+    @Option(name: .long, help: "Name of the view to render (default: the diagram's defaultView, or the full model)")
     var view: String?
 
     func run() throws {
         let graph = try io.readInput()
         try reportingErrors {
-            let result = try VGraphCLIApp().renderGraph(graph, view: view)
+            let result = try VGraphCLIApp().renderAsOpened(graph, view: view)
             try io.writeOutput(result.rendered)
 
             // Write quality report to stderr (secondary output)

@@ -2269,6 +2269,7 @@ struct AttributeRoundTripTests {
                     \(vglKey): \(quotedVal)
                     node n1: Question "Q"
                 }
+                vview test_value { }
                 """
             let (g1, g2) = try roundTrip(vgl)
             let v1 = try g1.attributes(in: .model, of: .root)[def.id]

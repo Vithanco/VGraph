@@ -365,9 +365,10 @@ A model says what is true; a view says what of it is shown and how.
 
 A view states only what it changes. The rest it takes from the `vgraph` block,
 and what that leaves open from the notation — the same way a node overrides its
-type. The **default view** is the model itself: the `vgraph` block's own
-settings, everything shown. It is what every host shows when no view is named,
-whether or not the document declares any `vview`.
+type. The **full model** is the document without a view: the `vgraph` block's
+own settings, everything shown. The **default view** is what a host shows when
+none is asked for: the view the document names with `defaultView`, or else the
+full model.
 
 A view overrides [[Presentation attribute]]s only, never [[Content attribute]]s.
 The test for which is which: **if anything judges it, or it says what the diagram
@@ -406,8 +407,8 @@ and sets nothing; a rule that selects *and* sets attributes is not part of the
 language yet.
 
 ### Active view
-The [[View]] the [[Editor]] is showing and writes into, if the reader picked
-one. With none picked, the default view — the model — is shown, and it takes the
+The [[View]] the [[Editor]] is showing and writes into: the document's default
+view until the reader picks another. While the full model is shown, it takes the
 presentation changes too. Folding, hiding, showing and changing
 direction change the active view; adding, renaming, retyping or connecting
 change the model, whichever view is active. Folding is the author's alone, so adding or

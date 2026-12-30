@@ -1,23 +1,11 @@
-import Foundation
 import Testing
 
 @testable import vgraph_cli
 
 @Suite("report")
 struct ReportCommandTests {
-    /// The files written beside `out.md`, by name.
     private func report(_ name: String?, _ vgl: String, _ options: [String] = []) throws -> [String: String] {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let input = folder.appendingPathComponent("in.vgl")
-        try vgl.write(to: input, atomically: true, encoding: .utf8)
-        var command = try VGraphCLI.parseAsRoot(
-            ["report"] + (name.map { [$0] } ?? []) + ["--input", input.path, "--output", folder.appendingPathComponent("out.md").path] + options)
-        try command.run()
-        let names = try FileManager.default.contentsOfDirectory(atPath: folder.path).filter { $0 != "in.vgl" }
-        return try Dictionary(
-            uniqueKeysWithValues: names.map { ($0, try String(contentsOf: folder.appendingPathComponent($0), encoding: .utf8)) })
+        try filesWritten(by: ["report"] + (name.map { [$0] } ?? []) + options, for: vgl, to: "out.md")
     }
 
     @Test("It writes the Markdown report")

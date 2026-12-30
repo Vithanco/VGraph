@@ -171,12 +171,12 @@ public protocol VForEditAGraphVisually {
 
     /// Name and label, in document order.
     func views() -> [ViewDeclaration]
-    /// `nil` is the default view, which is the model.
+    /// `nil` is the full model.
     func activeView() -> String?
     func selectView(_ name: String?) throws(VError)
     func createView(label: String) throws(VError)
     func duplicateActiveView(label: String) throws(VError)
-    /// `nil` names the default view, which has no label to change and cannot be deleted.
+    /// `nil` names the full model, which has no label to change and cannot be deleted.
     func renameView(_ name: String?, label: String) throws(VError)
     func deleteView(_ name: String?) throws(VError)
     func viewWhatLeads(to nodeId: String, label: String) throws(VError)

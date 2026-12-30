@@ -69,8 +69,8 @@ public enum VError: Error & Equatable & Sendable {
     case unknownNodeType(String, available: [String])
     /// The label cannot give a view a name (empty, odd characters, a leading digit, a keyword); re-asking is right.
     case viewLabelRefused(label: String)
-    /// The default view is the model: it has no layer to rename, duplicate or delete.
-    case defaultViewIsFixed
+    /// The full model is no view: it has no layer to rename, duplicate or delete.
+    case fullModelIsFixed
     /// The layer's admission, or a diagram-only attribute off the root.
     case attributeNotAdmitted(Attribute.Id, key: ItemKey, layer: AttributeLayer)
     case attributeTypeMismatch(Attribute.Id, expected: String, found: String)
@@ -108,8 +108,8 @@ extension VError: CustomStringConvertible {
             return "There is no node type '\(name)'; there is: \(available.joined(separator: ", "))"
         case .viewLabelRefused(let label):
             return "Not a label a view can be named from: '\(label)'"
-        case .defaultViewIsFixed:
-            return "The default view cannot be renamed, duplicated or deleted"
+        case .fullModelIsFixed:
+            return "The full model cannot be renamed, duplicated or deleted"
         case .attributeNotAdmitted(let id, let key, let layer):
             return "Layer '\(layer.rawValue)' does not admit '\(id.description)' on \(key.description)"
         case .attributeTypeMismatch(let id, let expected, let found):

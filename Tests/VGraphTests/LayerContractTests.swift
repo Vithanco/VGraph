@@ -39,7 +39,7 @@ struct LayerContractTests {
             "edge.predictedEffectExistence", "edge.reviewed", "edge.tautology", "node.additionalCause", "node.clarity",
             "node.entityExistence", "node.reviewed", "edge.headlabel", "edge.inDegreeMax", "edge.inDegreeMin", "edge.label", "edge.menutitle",
             "edge.outDegreeMax", "edge.outDegreeMin", "edge.samePairMax", "edge.samePairMin", "edge.taillabel",
-            "edge.trailingComment", "edge.url", "graph.diagramLogic", "group.comment", "group.id", "group.label",
+            "edge.trailingComment", "edge.url", "graph.defaultView", "graph.diagramLogic", "group.comment", "group.id", "group.label",
             "group.trailingComment", "group.url", "node.addsToNeighborhood", "node.category", "node.comment", "node.label",
             "node.description", "node.position",
             "node.totalInDegreeMax", "node.totalInDegreeMin", "node.totalOutDegreeMax",

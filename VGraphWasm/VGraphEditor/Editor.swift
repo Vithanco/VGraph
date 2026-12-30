@@ -86,7 +86,7 @@ public func mountEditor(elementId: String) {
     let awaitsFetch = !((params?.get?("src").string ?? "").isEmpty)
 
     // Read before `setEditorVGL`, whose render writes the draft back.
-    let draftView = draftStore?.readView?().string ?? ""
+    let draftView = draftStore?.readView?().string
     let opening = EditorCore.documentToOpen(
         urlDocument: urlVGL, urlAwaitsFetch: awaitsFetch,
         draft: storedDraft(), fallback: defaultVGL)
@@ -99,7 +99,9 @@ public func mountEditor(elementId: String) {
             documentBaseName = name
         }
         draftWasRestored = true
-        pendingDraftView = draftView
+        // Empty is the full model. A view the document no longer has is dropped
+        // without a word.
+        if let draftView { try? graphSession?.selectView(draftView.isEmpty ? nil : draftView) }
     }
 }
 

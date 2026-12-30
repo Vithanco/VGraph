@@ -81,7 +81,7 @@ vgraph t: MyNotation "Dynamic smoke" {
     node n2: Hypothesis "H";
 }`;
 
-// Two views over one model: the default view plus `first` and `second`.
+// Two views over one model: the full model plus `first` and `second`.
 export const viewsFixture = `vgraph t: ConceptMap "Views" {
     node n1: Concept "C1";
     node n2: Concept "C2";

@@ -99,8 +99,8 @@ with one view it is a single stack. The path a query reads is its stack:
 - Rendering a view reads the same stack with that view on top.
 
 Layers are held once and shared, and switching views swaps the stack. The model
-is the default view: every host shows it when no view is named, even in a
-document that declares views, and with none active it takes presentation
+is what a host shows when no view is named, unless the document names a
+`defaultView` (0029), and with no view active it takes presentation
 changes too. Folding is presentation, so it belongs to a view where one is
 active and to the model where none is.
 

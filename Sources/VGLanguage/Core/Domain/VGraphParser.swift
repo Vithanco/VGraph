@@ -19,7 +19,9 @@ public class VGraphParser<Logger: ForLogMessages>: ForParseAGraph, ForHighlightV
     }
 
     public func parse(source: String) throws(VError) -> VGraph {
-        try build(try parseToAST(source))
+        let graph = try build(try parseToAST(source))
+        try graph.requireDefaultViewDeclared()
+        return graph
     }
 
     public func reach(_ text: String) throws(VError) -> Selector.Reach {
