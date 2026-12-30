@@ -313,7 +313,8 @@ struct ArchitectureTest {
                 // graph, and only as text for the clipboard (Vithanco/VGraph-archive#112).
                 "vglFragment", "paste",
                 // Queries that replace `origin` for menu building (phase 5).
-                "kind", "nodeType", "isDetailed", "detailCount", "isFolded", "storedURL", "canRename", "nodeTypes",
+                "kind", "nodeType", "isDetailed", "detailCount", "isFolded", "storedURL", "description", "canBeDescribed", "setDescription",
+                "canRename", "nodeTypes",
                 "rootGroupId",
                 // A group's type, and the types on offer — what makes
                 // `changeType` answerable for a group (ADR-0020).
@@ -343,6 +344,8 @@ struct ArchitectureTest {
                 // The same for the layout direction, and the views: which one is
                 // shown, and making, relabelling and deleting them (ADR-0029).
                 "layoutDirection", "setLayoutDirection",
+                // Who decides where nodes go, and moving them by hand (ADR-0049).
+                "layout", "layoutChoices", "setLayout", "reposition", "repositionDestinations", "holder",
                 "views", "activeView", "selectView", "createView", "duplicateActiveView", "renameView",
                 "deleteView",
                 "viewWhatLeads", "hasPredecessors",

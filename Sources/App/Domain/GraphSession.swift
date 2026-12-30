@@ -297,6 +297,14 @@ public final class GraphSession<
         return origin.url(of: target)
     }
 
+    public func description(of elementId: String) -> String? {
+        origin.resolveCommandTarget(id: elementId).flatMap { origin.description(of: $0) }
+    }
+
+    public func canBeDescribed(_ elementId: String) -> Bool {
+        origin.resolveCommandTarget(id: elementId).map { origin.canBeDescribed($0) } ?? false
+    }
+
     public func successorCandidates(from nodeId: String) -> [VCandidate] {
         guard let node = node(nodeId) else { return [] }
         return origin.successorCandidates(from: node)
@@ -459,7 +467,7 @@ public final class GraphSession<
     /// would fail too. "A refusal changes nothing" is a property of commit and
     /// not only of the guards each command runs first.
     private func commit(_ edited: VGraph) throws(VError) {
-        let changed = edited.removingFromViews(
+        let changed = try storingPositions(edited).removingFromViews(
             nodes: Set(origin.nodes.map { $0.id }).subtracting(edited.nodes.map { $0.id }),
             groups: Set(origin.groups.map { $0.id.id }).subtracting(edited.groups.map { $0.id.id }))
         let exported = try app.exportDocument(graph: changed)
@@ -471,6 +479,13 @@ public final class GraphSession<
         try store.record(vgl: exported)
         textRunOpen = false
         observer.documentChanged()
+    }
+
+    /// Nodes typed without a position first get the one they are shown at, so
+    /// that the edit does not move them (ADR-0049).
+    private func storingPositions(_ edited: VGraph) throws(VError) -> VGraph {
+        guard edited.isLaidOutByHand else { return edited }
+        return app.positioningAll(try edited.takingPositions(from: app.positioningAll(origin)))
     }
 
     /// The element this id names, or a refusal. Named commands do not shrug at a
@@ -587,6 +602,26 @@ public final class GraphSession<
         try setPresentation(Attributes.Group.layoutDirection(direction))
     }
 
+    public func layout() -> Layout { origin.isLaidOutByHand(inView: shownView) ? .manual : .auto }
+
+    public func layoutChoices() -> [Layout] {
+        shownView != nil && !origin.isLaidOutByHand ? [.auto] : [.auto, .manual]
+    }
+
+    public func setLayout(_ layout: Layout) throws(VError) {
+        guard layoutChoices().contains(layout) else {
+            throw VError.commandOptionNotOffered(.layout, target: rootGroupId(), option: layout.value)
+        }
+        guard layout != self.layout() else { return }
+        if shownView != nil {
+            return try setPresentation(Attributes.Group.layout(layout))
+        }
+        switch layout {
+        case .manual: try commit(origin.laidOutByHand(at: app.shownPositions(of: origin)))
+        case .auto: try commit(origin.laidOutAutomatically())
+        }
+    }
+
     // MARK: - Views
 
     public func views() -> [ViewDeclaration] { origin.views }
@@ -682,6 +717,12 @@ public final class GraphSession<
         }
         let text = label.isEmpty ? Attributes.Node.placeholderLabel : label
         try commit(origin.setting(label: text, on: target))
+    }
+
+    public func setDescription(of elementId: String, to description: String) throws(VError) {
+        let target = try target(elementId, .setDescription)
+        guard origin.canBeDescribed(target) else { throw VError.commandUnavailable(.setDescription, target: elementId) }
+        try commit(origin.setting(description: description.trimmingWhitespace(), on: target))
     }
 
     /// Blank clears the link — the user already has the field open, so sending
@@ -812,7 +853,7 @@ public final class GraphSession<
         if let (type, holder) = changed.misplacement(among: pasted, in: group) {
             throw VError.commandOptionNotOffered(.paste, target: holder?.id.id ?? rootGroupId(), option: type.id)
         }
-        try commit(changed)
+        try commit(changed.settlingPasted(besides: origin.nodes, in: group))
         return pasted
     }
 
@@ -855,6 +896,25 @@ public final class GraphSession<
         _ ids: [String], into groupId: String, notationBreak: VNotationBreak = .forbidden
     ) throws(VError) {
         try commit(origin.moving(ids, into: groupId, notationBreak: notationBreak))
+    }
+
+    public func holder(of elementId: String) -> String? {
+        if let edge = edge(elementId) { return origin.group(of: edge)?.id.id ?? rootGroupId() }
+        return origin.parentOfElement(elementId)?.id.id
+    }
+
+    public func repositionDestinations(
+        for ids: [String], notationBreak: VNotationBreak = .forbidden
+    ) -> [String] {
+        layout() == .manual ? origin.repositionDestinations(for: ids, notationBreak: notationBreak) : []
+    }
+
+    public func reposition(
+        _ ids: [String], by offset: VPoint, into groupId: String, notationBreak: VNotationBreak = .forbidden
+    ) throws(VError) {
+        guard layout() == .manual else { throw VError.commandUnavailable(.move, target: groupId) }
+        try commit(
+            app.positioningAll(origin).repositioning(ids, by: offset, into: groupId, notationBreak: notationBreak))
     }
 
     /// Make a group of these, refusing if anything would have to leave the group

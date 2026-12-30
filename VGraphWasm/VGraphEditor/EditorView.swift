@@ -16,6 +16,7 @@ struct EditorView {
         div {
             if editorModel.fileMenuAt != nil { FileMenu() }
             if editorModel.viewMenuAt != nil { ViewMenu() }
+            if editorModel.layoutMenuAt != nil { LayoutMenu() }
             if editorModel.displayMenuAt != nil { DisplayPanel() }
             if editorModel.menuVisible { ContextMenuPanel() }
 
@@ -143,6 +144,29 @@ struct ViewMenu {
     }
 }
 
+@View
+struct LayoutMenu {
+    var body: some View {
+        DismissLayer(onPress: { editorModel.layoutMenuAt = nil })
+
+        div {
+            ForEach(layoutMenuRows(), id: { $0.title }) { row in
+                MenuRow(title: row.title, enabled: row.enabled) { _ in
+                    if row.enabled {
+                        performLayoutCommand(row)
+                    } else {
+                        editorModel.layoutMenuAt = nil
+                    }
+                }
+            }
+        }
+        .attributes(
+            .id(DOMId.layoutMenuPanel),
+            .custom(name: "class", value: "vg-ctx-menu"),
+            .custom(name: "style", value: dropdownPositionStyle(editorModel.layoutMenuAt)))
+    }
+}
+
 /// Text is asked here only for what the element does not display — a label is
 /// typed inline (ADR-0009).
 @View
@@ -158,32 +182,53 @@ struct ContextMenuPanel {
                 ForEach(promptOptions, id: { $0.id }) { option in
                     MenuRow(title: option.title, enabled: true) { _ in optionPicked(option) }
                 }
-            case .text(let title):
+            case .text(let title, let severalLines):
                 div { title }
                     .attributes(.custom(name: "class", value: "vg-ctx-head"))
-                input()
-                    .attributes(
-                        .id(DOMId.promptInput),
-                        .custom(name: "class", value: "vg-ctx-input"),
-                        .custom(name: "value", value: pendingText),
-                        .custom(
-                            name: "placeholder",
-                            value: title == "URL" ? "https://…" : "")
-                    )
-                    .onInput { event in
-                        pendingText = event.targetValue ?? ""
-                    }
-                    .onKeyDown { event in
-                        if event.key == "Enter" { textSubmitted() }
-                        if event.key == "Escape" { dismissMenu() }
-                    }
-                    .onAppear {
-                        guard
-                            let field = element(DOMId.promptInput)
-                        else { return }
-                        _ = field.focus?()
-                        _ = field.select?()
-                    }
+                if severalLines {
+                    textarea {}
+                        .attributes(.id(DOMId.promptInput), .custom(name: "class", value: "vg-ctx-input"), .custom(name: "rows", value: "4"))
+                        .onInput { event in
+                            pendingText = event.targetValue ?? ""
+                        }
+                        .onKeyDownRaw { event in
+                            // ⇧Enter is left to the field, which starts a new line.
+                            if event.key == "Enter", !event.shiftKey {
+                                event.preventDefault()
+                                textSubmitted()
+                            }
+                            if event.key == "Escape" { dismissMenu() }
+                        }
+                        .onAppear {
+                            guard let field = element(DOMId.promptInput) else { return }
+                            field.value = pendingText.jsValue
+                            _ = field.focus?()
+                        }
+                } else {
+                    input()
+                        .attributes(
+                            .id(DOMId.promptInput),
+                            .custom(name: "class", value: "vg-ctx-input"),
+                            .custom(name: "value", value: pendingText),
+                            .custom(
+                                name: "placeholder",
+                                value: title == "URL" ? "https://…" : "")
+                        )
+                        .onInput { event in
+                            pendingText = event.targetValue ?? ""
+                        }
+                        .onKeyDown { event in
+                            if event.key == "Enter" { textSubmitted() }
+                            if event.key == "Escape" { dismissMenu() }
+                        }
+                        .onAppear {
+                            guard
+                                let field = element(DOMId.promptInput)
+                            else { return }
+                            _ = field.focus?()
+                            _ = field.select?()
+                        }
+                }
                 MenuRow(title: "OK", enabled: true) { _ in textSubmitted() }
             case .commands:
                 // `ForEach`, not a bare `for`: the latter's buildArray only
@@ -310,6 +355,12 @@ struct Toolbar {
             button { "▣ Group" }
                 .onClick { groupFromToolbar() }
                 .attributes(.custom(name: "class", value: editorModel.groupable ? "vg-gap" : "vg-gap vg-unavailable"))
+
+            button { editorModel.layout.readableName + " ▾" }
+                .onClick { toggleLayoutMenu() }
+                .attributes(
+                    .id(DOMId.layoutMenuButton), .custom(name: "class", value: "vg-gap"),
+                    .custom(name: "title", value: "Who decides where the nodes go"))
 
             button { "↶" }
                 .onClick { performUndo() }

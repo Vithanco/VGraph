@@ -26,6 +26,8 @@ enum DOMId {
     static let redo = "vg-redo"
     static let viewMenuButton = "vg-view-menu"
     static let viewMenuPanel = "vg-view-menu-panel"
+    static let layoutMenuButton = "vg-layout-menu"
+    static let layoutMenuPanel = "vg-layout-menu-panel"
     static let fileMenuButton = "vg-file-menu"
     static let fileMenuPanel = "vg-file-menu-panel"
     static let fileInput = "vg-file-input"
@@ -39,6 +41,14 @@ enum DOMId {
 /// `getElementById` is cheap.
 func element(_ id: String) -> JSObject? {
     JSObject.global.document.getElementById(id).object
+}
+
+func clientRect(of element: JSObject?) -> VRect? {
+    guard let rect = element?.getBoundingClientRect?().object,
+        let left = rect.left.number, let top = rect.top.number,
+        let width = rect.width.number, let height = rect.height.number
+    else { return nil }
+    return VRect(x: left, y: top, width: width, height: height)
 }
 
 /// Measured rather than hard-coded, so the panel stays under its button when the

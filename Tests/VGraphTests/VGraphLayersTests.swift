@@ -44,11 +44,11 @@ struct VGraphLayersTests {
         let styled = try graph()
             .setting(graphAttribute: Attributes.Node.description("graph"))
             .setting(nodeType: question, attribute: Attributes.Node.label("type"))
-            .setting(node: q1, attribute: Attributes.Node.position(VPoint(x: 42, y: 42).asString))
+            .setting(node: q1, attribute: Attributes.Node.position(Position(VPoint(x: 42, y: 42))))
         let held = try styled.attributes(node: q1)
         #expect(held.count == 2)
         #expect(held.value(for: Attributes.Node.label) == "type")
-        #expect(held.value(for: Attributes.Node.position) == VPoint(x: 42, y: 42).asString)
+        #expect(held.value(for: Attributes.Node.position) == Position(VPoint(x: 42, y: 42)))
     }
 
     @Test("Given a labelled parent group, when its child resolves its label, then it has its own or the default")

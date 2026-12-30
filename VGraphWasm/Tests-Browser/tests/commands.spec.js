@@ -17,7 +17,7 @@ test('right-clicking a node offers the commands that apply to it', async ({ page
 
   await expect(page.locator(s.menu)).toBeVisible();
   await expect(page.locator(s.menuItem)).toHaveText([
-    'Add successor', 'Add predecessor', 'Change type', 'Rename',
+    'Add successor', 'Add predecessor', 'Change type', 'Rename', 'Add description…',
     'Open URL', 'Add URL…', 'Remove URL', 'Delete',
     // Appended to every menu built from a [[Selection]], which a right-click on
     // a selectable element always is now (ADR-0018), with Copy and, where the
@@ -247,6 +247,29 @@ test('a URL is typed into the menu and lands in the document', async ({ page }) 
   await expect(page.locator(s.menu)).toHaveCount(0);
   expect(await vglText(page), 'a bare host is completed to https')
     .toContain('url: "https://vithanco.com/docs"');
+});
+
+test('a description is typed over several lines and shows on the node', async ({ page }) => {
+  await openEditor(page, oneConcept);
+  await rightClickNode(page, 'idea');
+  await item(page, 'Add description…').click();
+
+  await expect(page.locator(s.ctxInput)).toBeFocused();
+  await page.keyboard.type('First line');
+  await page.keyboard.press('Shift+Enter');
+  await page.keyboard.type('Second line');
+  await page.keyboard.press('Enter');
+
+  await expect(page.locator(s.menu)).toHaveCount(0);
+  await expect(page.locator('.vgraph-node > title')).toHaveText('First line\nSecond line');
+
+  await rightClickNode(page, 'idea');
+  await item(page, 'Change description…').click();
+  await expect(page.locator(s.ctxInput)).toHaveValue('First line\nSecond line');
+  await page.locator(s.ctxInput).fill('');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.vgraph-node > title')).toHaveCount(0);
+  expect(await vglText(page)).not.toContain('description');
 });
 
 test('Open URL hands the stored link to the browser', async ({ page }) => {

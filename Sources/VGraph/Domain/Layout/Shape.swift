@@ -9,6 +9,16 @@ public enum Shape: VProtocol, Equatable {
 
     case spline(controlPoints: [VPoint])
 
+    func moved(by offset: VPoint) -> Shape {
+        switch self {
+        case .circle(let center, let radius): return .circle(center: center + offset, radius: radius)
+        case .ellipse(let center, let radiusX, let radiusY):
+            return .ellipse(center: center + offset, radiusX: radiusX, radiusY: radiusY)
+        case .polygon(let points): return .polygon(points: points.map { $0 + offset })
+        case .spline(let controlPoints): return .spline(controlPoints: controlPoints.map { $0 + offset })
+        }
+    }
+
     // MARK: - String form
 
     public var asString: String {
@@ -30,37 +40,41 @@ public enum Shape: VProtocol, Equatable {
     }
 
     public static func fromString(_ string: String) throws(VError) -> Shape {
-        guard let typeValue = LayoutDataText.string("type", in: string) else {
+        try reading(LayoutDataText.text(string))
+    }
+
+    static func reading(_ text: LayoutDataText.Text) throws(VError) -> Shape {
+        guard let typeValue = LayoutDataText.string("type", in: text) else {
             throw VError.parsingError("Shape: missing type field")
         }
 
         switch typeValue {
         case "circle":
-            guard let center = LayoutDataText.points(in: string).first,
-                let radius = LayoutDataText.double("radius", in: string)
+            guard let center = LayoutDataText.points(in: text).first,
+                let radius = LayoutDataText.double("radius", in: text)
             else {
                 throw VError.parsingError("Shape: invalid circle format")
             }
             return .circle(center: center, radius: radius)
 
         case "ellipse":
-            guard let center = LayoutDataText.points(in: string).first,
-                let radiusX = LayoutDataText.double("radiusX", in: string),
-                let radiusY = LayoutDataText.double("radiusY", in: string)
+            guard let center = LayoutDataText.points(in: text).first,
+                let radiusX = LayoutDataText.double("radiusX", in: text),
+                let radiusY = LayoutDataText.double("radiusY", in: text)
             else {
                 throw VError.parsingError("Shape: invalid ellipse format")
             }
             return .ellipse(center: center, radiusX: radiusX, radiusY: radiusY)
 
         case "polygon":
-            let points = LayoutDataText.points(in: string)
+            let points = LayoutDataText.points(in: text)
             guard !points.isEmpty else {
                 throw VError.parsingError("Shape: polygon has no points")
             }
             return .polygon(points: points)
 
         case "spline":
-            let controlPoints = LayoutDataText.points(in: string)
+            let controlPoints = LayoutDataText.points(in: text)
             guard !controlPoints.isEmpty else {
                 throw VError.parsingError("Shape: spline has no control points")
             }

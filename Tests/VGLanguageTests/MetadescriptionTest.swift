@@ -68,11 +68,11 @@ struct MetadescriptionTest {
         let id: String = try graph.get(graphAttribute: Attributes.Group.id)
         #expect(id == "IBIS")
 
-        // Structural part: IBIS has 4 node types (Question, Answer, Pro, Con).
+        // Structural part: one node per IBIS node type.
         let nodeIds = Set(graph.nodes.map { $0.id.description })
-        #expect(nodeIds == ["_meta_Question", "_meta_Answer", "_meta_Pro", "_meta_Con"])
+        #expect(nodeIds == ["_meta_Question", "_meta_Answer", "_meta_Pro", "_meta_Con", "_meta_Decision"])
         // One edge per IBIS edge type.
-        #expect(graph.edges.count == 7)
+        #expect(graph.edges.count == 11)
     }
 
     @Test

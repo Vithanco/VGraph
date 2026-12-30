@@ -135,11 +135,11 @@ extension Attributes {
             target: .node
         )
 
-        public static let position = TypedAttributeDefinition<String>(
+        public static let position = TypedAttributeDefinition<Position>(
             id: "node.position",
-            name: "Position of the node",
-            description: "The position of a node",
-            defaultValue: "",
+            name: "position",
+            description: "Where the author put the node's top left corner, in points right and down; only in a manual layout",
+            defaultValue: .none,
             target: .node
         )
 

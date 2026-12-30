@@ -2,7 +2,7 @@
 // type, a view — must pass, or the reopened document cannot refer to it.
 
 extension VGraph {
-    static func isVGLKeyword(_ name: String) -> Bool {
+    public static func isVGLKeyword(_ name: String) -> Bool {
         switch name {
         case "vgraph", "vnotation", "vview", "metagraph", "metadescription", "group", "folded", "node", "edge":
             return true

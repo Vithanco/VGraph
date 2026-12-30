@@ -122,4 +122,18 @@ struct ZoomTest {
             VPoint(x: 0, y: 0), keeping: VPoint(x: 400, y: 400), from: 1, to: 0.25, inset: 8)
         #expect(scroll == .zero)
     }
+
+    @Test("Given a manual layout that grows to the left and the top, then the pane scrolls along by as much")
+    func aManualLayoutHoldsStill() {
+        let (old, new) = (VRect(x: 0, y: 0, width: 100, height: 100), VRect(x: -30, y: -10, width: 130, height: 110))
+        #expect(scrollHoldingStill(from: old, to: new, layout: .manual, zoom: .fixed(2)) == VPoint(x: 60, y: 20))
+    }
+
+    @Test("Given an automatic layout, a drawing that fits the pane or the first one, then nothing is held still")
+    func everythingElseEases() {
+        let frame = VRect(x: 0, y: 0, width: 100, height: 100)
+        #expect(scrollHoldingStill(from: frame, to: frame, layout: .auto, zoom: .fixed(1)) == nil)
+        #expect(scrollHoldingStill(from: frame, to: frame, layout: .manual, zoom: .fit) == nil)
+        #expect(scrollHoldingStill(from: nil, to: frame, layout: .manual, zoom: .fixed(1)) == nil)
+    }
 }

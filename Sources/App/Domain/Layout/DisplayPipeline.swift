@@ -41,7 +41,12 @@ public enum DisplayPipeline {
     }
 
     public static func fullSteps(layout: @escaping GraphTransform) -> [TransformStep] {
-        preLayoutSteps + [layoutStep(layout), curveBranches, fitEdgeEnds]
+        stepsToPositions(layout: layout) + [layoutStep(layout), curveBranches, fitEdgeEnds]
+    }
+
+    public static func stepsToPositions(layout: @escaping GraphTransform) -> [TransformStep] {
+        let arranging: GraphTransform = { graph throws(VError) in try layout(graph).curvingBranches() }
+        return preLayoutSteps + [positionNodes(arranging: arranging)]
     }
 
     /// `layout` is typically an injected `ForLayoutAGraph` engine's `layout(graph:)`.

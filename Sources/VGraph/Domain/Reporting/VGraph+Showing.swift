@@ -53,11 +53,7 @@ extension VGraph {
     }
 
     private func description(of element: BoundElement) -> String {
-        let description = Attributes.Node.description
-        switch element {
-        case .node(let node): return (try? get(node: node, attribute: description)) ?? ""
-        case .detailedNode(let group): return (try? get(group: group, attribute: description)) ?? ""
-        }
+        description(of: element.target) ?? ""
     }
 }
 

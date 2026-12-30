@@ -202,3 +202,24 @@ struct DecomposeTest {
         #expect(inView[Attributes.Node.fontsize.id] != nil)
     }
 }
+
+extension DecomposeTest {
+    @Test("Given a manual layout, when a node is decomposed, then its first detail is where the node was, and the group has no position")
+    func theFirstDetailTakesThePosition() throws {
+        let s = try session(
+            """
+              layout: manual;
+              node bank: System "Bank" [position: "40,90"];
+              node mail: System "Mail" [position: "240,90"];
+              edge alice -> bank "logs in";
+              edge bank -> mail "pays";
+            """)
+
+        try s.decompose("bank")
+
+        let details = try members(of: "bank", in: s)
+        #expect(details.compactMap { s.origin.position(of: $0) }.contains(VPoint(x: 40, y: 90)))
+        #expect(details.allSatisfy { s.origin.position(of: $0) != nil })
+        #expect(try !s.exportVGL().contains("group bank: System \"Bank\" [position"))
+    }
+}

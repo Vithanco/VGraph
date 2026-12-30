@@ -73,8 +73,8 @@ func apply(_ step: ConversationStep) {
     switch step {
     case .ask(let prompt, let options):
         showChoice(prompt: prompt, options: options)
-    case .askText(let prompt, let initial):
-        showText(prompt: prompt, initial: initial)
+    case .askText(let prompt, let initial, let severalLines):
+        showText(prompt: prompt, initial: initial, severalLines: severalLines)
     case .perform(let action):
         perform(action)
     case .dismiss:
@@ -173,6 +173,9 @@ private func perform(_ action: EditorAction) {
     case .setLayoutDirection(let direction):
         runNamed { s throws(VError) in try s.setLayoutDirection(direction) }
 
+    case .setLayout(let layout):
+        runNamed { s throws(VError) in try s.setLayout(layout) }
+
     case .createView(let label):
         askingAgainIfRefused(label) { s throws(VError) in try s.createView(label: label) }
 
@@ -190,6 +193,9 @@ private func perform(_ action: EditorAction) {
 
     case .changeEdgeType(let edge, let using):
         runNamed { s throws(VError) in try s.changeType(of: edge, using: using) }
+
+    case .setDescription(let element, let description):
+        runNamed { s throws(VError) in try s.setDescription(of: element, to: description) }
 
     case .setURL(let element, let url):
         guard let session = sessionSyncedToText() else { return }
@@ -249,9 +255,9 @@ func sessionSyncedToText() -> VGraphWasmSession? {
 
 /// Seeded from the step, not the field: whether a re-ask holds what was
 /// typed is `EditorCore`'s decision, not this function's.
-private func showText(prompt: String, initial: String) {
+private func showText(prompt: String, initial: String, severalLines: Bool) {
     pendingText = initial
-    editorModel.prompt = .text(title: prompt)
+    editorModel.prompt = .text(title: prompt, severalLines: severalLines)
     editorModel.menuVisible = true
 }
 

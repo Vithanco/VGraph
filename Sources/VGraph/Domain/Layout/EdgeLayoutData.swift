@@ -81,20 +81,21 @@ public struct EdgeLayoutData: AttributeType {
     }
 
     public static func fromString(_ string: String) throws(VError) -> EdgeLayoutData {
-        let splinePoints = splinePoints(in: string)
+        let text = LayoutDataText.text(string)
+        let splinePoints = splinePoints(in: text)
         guard !splinePoints.isEmpty else {
             throw VError.parsingError("EdgeLayoutData: missing or empty splinePoints field")
         }
         return EdgeLayoutData(
             splinePoints: splinePoints,
-            arrowHead: arrow("arrowHead", in: string),
-            arrowTail: arrow("arrowTail", in: string),
-            color: LayoutDataText.string("color", in: outsideArrows(string)),
-            style: LayoutDataText.string("style", in: string),
-            penwidth: LayoutDataText.double("penwidth", in: string),
-            label: label("label", in: string),
-            headLabel: label("headLabel", in: string),
-            tailLabel: label("tailLabel", in: string)
+            arrowHead: arrow("arrowHead", in: text),
+            arrowTail: arrow("arrowTail", in: text),
+            color: LayoutDataText.string("color", in: outsideArrows(text)),
+            style: LayoutDataText.string("style", in: text),
+            penwidth: LayoutDataText.double("penwidth", in: text),
+            label: label("label", in: text),
+            headLabel: label("headLabel", in: text),
+            tailLabel: label("tailLabel", in: text)
         )
     }
 
@@ -109,40 +110,39 @@ public struct EdgeLayoutData: AttributeType {
         return "{" + fields.joined(separator: ",") + "}"
     }
 
-    private static func splinePoints(in string: String) -> [VPoint] {
-        guard let start = string.range(of: "\"splinePoints\":["),
-            let end = string[start.upperBound...].firstIndex(of: "]")
+    private static func splinePoints(in text: LayoutDataText.Text) -> [VPoint] {
+        guard let start = LayoutDataText.end(of: "\"splinePoints\":[", in: text),
+            let end = text[start...].firstIndex(of: UInt8(ascii: "]"))
         else { return [] }
-        return LayoutDataText.points(in: String(string[start.upperBound..<end]))
+        return LayoutDataText.points(in: text[start..<end])
     }
 
-    private static func arrow(_ key: String, in string: String) -> ArrowHeadData? {
-        guard let body = LayoutDataText.object(key, in: string).map({ String($0) }),
+    private static func arrow(_ key: String, in text: LayoutDataText.Text) -> ArrowHeadData? {
+        guard let body = LayoutDataText.object(key, in: text),
             let color = LayoutDataText.string("color", in: body),
             let shapeBody = LayoutDataText.object("shape", in: body),
-            let shape = try? Shape.fromString("{" + shapeBody + "}")
+            let shape = try? Shape.reading(shapeBody)
         else { return nil }
         return ArrowHeadData(shape: shape, color: color)
     }
 
     /// The edge's own fields: an arrow carries a `color` of its own.
-    private static func outsideArrows(_ string: String) -> String {
-        var remaining = string
-        for key in ["arrowHead", "arrowTail"] {
-            if let body = LayoutDataText.objectRange(key, in: remaining) { remaining.removeSubrange(body) }
+    private static func outsideArrows(_ text: LayoutDataText.Text) -> LayoutDataText.Text {
+        ["arrowHead", "arrowTail"].reduce(text) { remaining, key in
+            guard let body = LayoutDataText.objectRange(key, in: remaining) else { return remaining }
+            return (remaining[..<body.lowerBound] + remaining[body.upperBound...])
         }
-        return remaining
     }
 
-    private static func label(_ key: String, in string: String) -> LabelData? {
-        guard let body = LayoutDataText.object(key, in: string).map({ String($0) }),
-            let text = LayoutDataText.string("text", in: body),
-            let position = LayoutDataText.object("position", in: body).map({ String($0) }),
+    private static func label(_ key: String, in text: LayoutDataText.Text) -> LabelData? {
+        guard let body = LayoutDataText.object(key, in: text),
+            let words = LayoutDataText.string("text", in: body),
+            let position = LayoutDataText.object("position", in: body),
             let x = LayoutDataText.double("x", in: position),
             let y = LayoutDataText.double("y", in: position)
         else { return nil }
         return LabelData(
-            text: text, position: VPoint(x: x, y: y), fontSize: LayoutDataText.double("fontSize", in: body),
+            text: words, position: VPoint(x: x, y: y), fontSize: LayoutDataText.double("fontSize", in: body),
             fontFamily: LayoutDataText.string("fontFamily", in: body))
     }
 }

@@ -66,8 +66,10 @@ public enum EditorAction: Sendable, Equatable {
     /// because there is no break to permit (ADR-0023).
     case changeEdgeType(edge: String, using: EdgeType.Id?)
     case setURL(element: String, to: String)
+    case setDescription(element: String, to: String)
     case setLoopMarkers(LoopMarkers)
     case setLayoutDirection(LayoutDirection)
+    case setLayout(Layout)
     case createView(label: String)
     case duplicateView(label: String)
     case renameView(name: String, label: String)
@@ -77,9 +79,9 @@ public enum EditorAction: Sendable, Equatable {
 
 public enum ConversationStep: Sendable, Equatable {
     case ask(prompt: String, options: [VCommandOption])
-    /// Only `setURL` asks this way: free text is typed where it belongs, and a
-    /// label is typed in the diagram itself (ADR-0009).
-    case askText(prompt: String, initial: String)
+    /// Only for text the diagram does not show: a label is typed in the diagram
+    /// itself (ADR-0009).
+    case askText(prompt: String, initial: String, severalLines: Bool = false)
     case perform(EditorAction)
     case dismiss
 }
@@ -207,6 +209,12 @@ public func begin(
             conversation
         )
 
+    case .setDescription:
+        return (
+            .askText(prompt: "Description", initial: session.description(of: target) ?? "", severalLines: true),
+            conversation
+        )
+
     case .changeType:
         // A group answers from a different list, as it does in `availability`:
         // `retypeOptions` reads `retypeCandidates(for nodeId:)`, which has no
@@ -280,6 +288,17 @@ public func begin(
             VCommandOption(
                 id: direction.value, title: direction.readableName + (direction == current ? " ✓" : ""))
         }
+        return (.ask(prompt: prompt(for: command), options: options), conversation)
+
+    case .layout:
+        guard let layout = try? Layout.fromString(target), layout != session.layout(),
+            session.layoutChoices().contains(layout)
+        else { return (.dismiss, conversation) }
+        guard layout == .auto, session.activeView() == nil else { return (.perform(.setLayout(layout)), conversation) }
+        // Undo restores them, but they may be an hour of a group's work (ADR-0049).
+        let options = [
+            VCommandOption(id: layout.value, title: "Switch to auto layout"), VCommandOption(id: "cancel", title: "Cancel"),
+        ]
         return (.ask(prompt: prompt(for: command), options: options), conversation)
 
     case .loopMarkers:
@@ -383,6 +402,7 @@ public func next(
     case (.duplicateView, _): step = .perform(.duplicateView(label: text))
     case (.renameView, let view?): step = .perform(.renameView(name: view, label: text))
     case (.changeType, let edge?): step = .perform(.declareEdgeType(edge: edge, named: text))
+    case (.setDescription, let element?): step = .perform(.setDescription(element: element, to: text))
     case (.setURL, let element?): step = .perform(.setURL(element: element, to: text))
     default: step = .dismiss
     }
@@ -476,6 +496,8 @@ public func next(
         case .layoutDirection:
             guard let direction = try? LayoutDirection.fromString(option.id) else { return (.dismiss, conversation) }
             return (.perform(.setLayoutDirection(direction)), conversation)
+        case .layout:
+            return (option.id == Layout.auto.value ? .perform(.setLayout(.auto)) : .dismiss, conversation)
         case .deleteView:
             return (option.id == "delete" ? .perform(.deleteView(name: target)) : .dismiss, conversation)
         case .addSuccessor, .addPredecessor:
@@ -614,6 +636,7 @@ private func prompt(for command: VCommandID) -> String {
     case .changeDirection: return "Change direction"
     case .loopMarkers: return "Loop markers"
     case .layoutDirection: return "Layout direction"
+    case .layout: return "This deletes every node's position"
     case .newView: return "New view"
     case .duplicateView: return "Duplicate view"
     case .renameView: return "Rename view"

@@ -51,6 +51,20 @@ func performMove(source: String, destination: String, allowingBreak: Bool) {
     selectionChanged()
 }
 
+/// The drop of a [[Manual layout]] (ADR-0049). The pointer moved in pixels, a
+/// position is in points, and the zoom is what lies between them.
+func performReposition(source: String, by offset: VPoint, into landing: String, allowingBreak: Bool) {
+    guard let session = graphSession, let scale = drawnScale() else { return }
+    let notationBreak: VNotationBreak = allowingBreak ? .permitted : .forbidden
+    let cargo = EditorCore.cargo(grabbing: source, holding: selection, in: session)
+    guard session.repositionDestinations(for: cargo, notationBreak: notationBreak).contains(landing) else { return }
+
+    runNamed { s throws(VError) in
+        try s.reposition(cargo, by: onCanvas(offset) * (1 / scale), into: landing, notationBreak: notationBreak)
+    }
+    selectionChanged()
+}
+
 // MARK: - Feedback
 
 /// Non-reactive for the same reason the drag line is: painted onto the SVG,

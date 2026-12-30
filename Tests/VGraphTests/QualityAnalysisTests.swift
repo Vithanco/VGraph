@@ -450,6 +450,15 @@ struct IBISQualityChecksTests {
         #expect(unanswered.first?.message.contains("Lonely Question") == true)
     }
 
+    @Test func aDecisionAnswersItsQuestion() throws {
+        var graph = try addQuestion("q", label: "Which way?", to: createIBISGraph())
+        graph = try graph.adding(node: Node(rawValue: "d"), type: IB.NodeTypes.decision)
+        graph = try graph.adding(
+            edge: Edge(string: "e", from: "q", to: "d"), edgeType: IB.EdgeTypes.questionToDecision)
+
+        #expect(!Notations.analyzeQuality(graph: graph).warnings.contains { $0.message.contains("no Answer") })
+    }
+
     @Test("Only unanswered Questions are flagged, answered ones are not")
     func testMixedAnsweredAndUnanswered() throws {
         var graph = try createIBISGraph()

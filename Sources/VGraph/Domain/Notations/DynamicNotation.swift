@@ -193,15 +193,15 @@ public struct DynamicNotation {
             ?? .default
     }
 
-    private func diagramAttribute(named key: String, in vocabulary: VGraph) -> AttributeDefinition? {
-        vocabulary.find(attributeByName: OlderVGLSpellings.current(key, in: .attribute(.group)), for: .group)
+    private func diagramAttribute(named key: String, valued value: String, in vocabulary: VGraph) -> AttributeDefinition? {
+        vocabulary.find(attributeByName: OlderVGLSpellings.current(key, in: .attribute(.group, value: value)), for: .group)
     }
 
     private func headerReading(_ vocabulary: VGraph) -> (overruled: Set<Int>, givenTwice: [AttributeGivenTwice]) {
         AttributeGivenTwice.reading(
             graphAttributes.map { key, value in
                 WrittenAttribute(
-                    owner: .root, spelling: key, value: value, definition: diagramAttribute(named: key, in: vocabulary))
+                    owner: .root, spelling: key, value: value, definition: diagramAttribute(named: key, valued: value, in: vocabulary))
             }, in: .vnotation)
     }
 
@@ -209,7 +209,7 @@ public struct DynamicNotation {
         let overruled = headerReading(vocabulary).overruled
         let applied = graphAttributes.enumerated().filter { !overruled.contains($0.offset) }.map { $0.element }
         let declared = try applied.map { (key, value) throws(VError) -> Attribute in
-            guard let definition = diagramAttribute(named: key, in: vocabulary) else {
+            guard let definition = diagramAttribute(named: key, valued: value, in: vocabulary) else {
                 throw VError.parsingError("Unknown graph attribute '\(key)' in vnotation '\(id)'")
             }
             guard definition.id != Attributes.Group.defaultView.id else {

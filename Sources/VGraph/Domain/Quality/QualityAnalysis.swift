@@ -184,6 +184,22 @@ public enum GenericQualityChecks {
             severity: .warning, target: target)
     }
 
+    /// Counted, not listed: switching a diagram back by hand leaves one on every node.
+    public static func unusedPositions(graph: VGraph) -> [MessageWithSeverity] {
+        guard !graph.isLaidOutByHand else { return [] }
+        let count = graph.nodes.filter { graph.position(of: $0) != nil }.count
+        let positions =
+            count == 0
+            ? []
+            : [
+                "\(count) \(count == 1 ? "node has" : "nodes have") a position, but this diagram arranges itself: only layout: manual uses positions"
+            ]
+        let views = graph.views.filter { view in
+            graph.value(Attributes.Group.layout, of: .root, through: VGraph.layer(ofView: view.name)) == .manual
+        }.map { "View \"\($0.name)\" says layout: manual, but only the whole diagram can: a node has one position in all views" }
+        return (positions + views).map { MessageWithSeverity(message: $0, severity: .warning, target: .graph) }
+    }
+
     /// Also offered by `QualityCheckRegistry` under these names, which it reads
     /// from here, so `runsAlways` cannot miss them after a rename.
     static var disconnectedNodesCheck: QualityCheck {
@@ -206,6 +222,9 @@ public enum GenericQualityChecks {
                 "misplacedReservations",
                 rule: "Reservations are on a box, or on the edge that ends at a result, in a \(NotationRegistry.reviewableNames).",
                 findings: misplacedReservations),
+            QualityCheck(
+                "unusedPositions", rule: "Nodes have positions only in a diagram laid out by hand (layout: manual).",
+                findings: unusedPositions),
             QualityCheck("keysGivenTwice", rule: "No attribute is given twice for the same item.", findings: keysGivenTwice),
             QualityCheck("unknownNodeTypes", rule: "Every node has a node type of the notation.", findings: unknownNodeTypes),
             QualityCheck("unknownEdgeTypes", rule: "Every edge has an edge type of the notation.", findings: unknownEdgeTypes),

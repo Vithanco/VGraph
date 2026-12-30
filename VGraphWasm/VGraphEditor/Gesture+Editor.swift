@@ -21,11 +21,17 @@ nonisolated(unsafe) var gesture = GestureState()
 
 nonisolated(unsafe) var holdTimer: JSValue = .undefined
 
+nonisolated(unsafe) private var scrollAtPress = VPoint.zero
+
+/// The pane may scroll under a drag, and what is carried belongs under the pointer.
+func onCanvas(_ offset: VPoint) -> VPoint { offset + (previewScroll() - scrollAtPress) }
+
 let holdDelayMs: Double = 500
 
 // MARK: - Events in
 
 func handlePress(_ event: RawPointerEvent) {
+    scrollAtPress = previewScroll()
     let grabbed = graphSession.flatMap { session in
         EditorCore.grab(
             edgeEnd: edgeEndUnder(event.target), groupLabel: groupLabelUnder(event.target),
@@ -101,6 +107,8 @@ private func enact(_ effect: GestureEffect, pointer: RawPointerEvent?) {
         element(DOMId.dragOverlay)?.innerHTML = lineSVG(from: from, to: to, legal: legal).jsValue
     case .drawBand(let rect):
         element(DOMId.dragOverlay)?.innerHTML = bandSVG(rect).jsValue
+    case .drawCargo(let carried, let offset):
+        element(DOMId.dragOverlay)?.innerHTML = cargoSVG(carried, by: onCanvas(offset)).jsValue
     case .clearOverlay:
         element(DOMId.dragOverlay)?.innerHTML = "".jsValue
     case .washDropTarget(let group):
@@ -117,6 +125,8 @@ private func enact(_ effect: GestureEffect, pointer: RawPointerEvent?) {
             performGesture(source: from, target: to, allowingBreak: allowingBreak, atX: at.x, atY: at.y)
         case .move(let source, let into):
             performMove(source: source, destination: into, allowingBreak: allowingBreak)
+        case .reposition(let source, let by, let into):
+            performReposition(source: source, by: by, into: into, allowingBreak: allowingBreak)
         case .reattach(let edge, let end, let to):
             performReattach(edge: edge, end: end, to: to, allowingBreak: allowingBreak, atX: at.x, atY: at.y)
         }
@@ -142,16 +152,28 @@ private func enact(_ effect: GestureEffect, pointer: RawPointerEvent?) {
 
 private func lineSVG(from: VPoint, to: VPoint, legal: Bool) -> String {
     let cssClass = legal ? "vg-drag-line vg-drag-legal" : "vg-drag-line vg-drag-illegal"
-    return "<svg width=\"100%\" height=\"100%\" style=\"display:block;\">"
-        + "<line class=\"\(cssClass)\""
-        + " x1=\"\(Int(from.x))\" y1=\"\(Int(from.y))\""
-        + " x2=\"\(Int(to.x))\" y2=\"\(Int(to.y))\" /></svg>"
+    return overlaySVG(
+        "<line class=\"\(cssClass)\""
+            + " x1=\"\(Int(from.x))\" y1=\"\(Int(from.y))\""
+            + " x2=\"\(Int(to.x))\" y2=\"\(Int(to.y))\" />")
 }
 
-private func bandSVG(_ rect: VRect) -> String {
-    "<svg width=\"100%\" height=\"100%\" style=\"display:block;\">"
-        + "<rect class=\"vg-band\" x=\"\(Int(rect.x))\" y=\"\(Int(rect.y))\""
-        + " width=\"\(Int(rect.width))\" height=\"\(Int(rect.height))\" /></svg>"
+private func bandSVG(_ rect: VRect) -> String { overlaySVG(rectSVG(rect, cssClass: "vg-band")) }
+
+private func cargoSVG(_ carried: [String], by offset: VPoint) -> String {
+    let outlines = carried.compactMap { clientRect(of: drawnElement(for: $0)) }.map { rect in
+        rectSVG(VRect(origin: rect.origin + offset, size: rect.size), cssClass: "vg-cargo", radius: 6)
+    }
+    return overlaySVG(outlines.joined())
+}
+
+private func rectSVG(_ rect: VRect, cssClass: String, radius: Int = 0) -> String {
+    "<rect class=\"\(cssClass)\" rx=\"\(radius)\" x=\"\(Int(rect.x))\" y=\"\(Int(rect.y))\""
+        + " width=\"\(Int(rect.width))\" height=\"\(Int(rect.height))\" />"
+}
+
+private func overlaySVG(_ content: String) -> String {
+    "<svg width=\"100%\" height=\"100%\" style=\"display:block;\">" + content + "</svg>"
 }
 
 // MARK: - Hit tests
@@ -232,13 +254,7 @@ private func anchor(of grabbed: Grab) -> VPoint? {
     }
 }
 
-private func center(of element: JSObject?) -> VPoint? {
-    guard let rect = element?.getBoundingClientRect?().object,
-        let left = rect.left.number, let top = rect.top.number,
-        let width = rect.width.number, let height = rect.height.number
-    else { return nil }
-    return VPoint(x: left + width / 2, y: top + height / 2)
-}
+private func center(of element: JSObject?) -> VPoint? { clientRect(of: element)?.center }
 
 // MARK: - The drop
 

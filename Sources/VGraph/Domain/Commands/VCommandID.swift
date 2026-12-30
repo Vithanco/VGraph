@@ -24,6 +24,7 @@ extension VCommandID {
     public static let changeDirection = VCommandID("changeDirection")
     public static let split = VCommandID("split")
     public static let setLabel = VCommandID("setLabel")
+    public static let setDescription = VCommandID("setDescription")
     public static let openURL = VCommandID("openURL")
     public static let setURL = VCommandID("setURL")
     public static let removeURL = VCommandID("removeURL")
@@ -37,6 +38,9 @@ extension VCommandID {
 
     /// A setting of the whole diagram, written to the shown view (or the model).
     public static let layoutDirection = VCommandID("layoutDirection")
+
+    /// Not an element command: its subject is the [[Layout]] to switch to.
+    public static let layout = VCommandID("layout")
 
     /// The View menu's rows. Not element commands: their subject is a view.
     public static let newView = VCommandID("newView")

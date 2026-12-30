@@ -45,7 +45,7 @@ extension VGraph {
 
     /// The root when nothing else holds it — the fallback ADR-0017 chose for an
     /// edge, so the two never disagree about what "no particular group" means.
-    func parentOfElement(_ id: String) -> Group? {
+    public func parentOfElement(_ id: String) -> Group? {
         guard let target = resolveCommandTarget(id: id) else { return nil }
         switch target {
         case .node(let node): return group(of: node) ?? Group.root

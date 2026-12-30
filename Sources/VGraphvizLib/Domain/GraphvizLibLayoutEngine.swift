@@ -54,7 +54,13 @@ public struct GraphvizLibLayoutEngine<Logger: ForLogMessages>: ForLayoutAGraph {
         let layoutData = try computeLayout(dot: dotSource, engine: graph.layoutEngineName)
 
         let turned = layoutData.turningRound(edges: Set(reversed.map { $0.description }))
-        return try applyLayoutData(turned, to: graph, logger: logger)
+        guard graph.isLaidOutByHand else { return try applyLayoutData(turned, to: graph, logger: logger) }
+        let placed = turned.atPositions(of: graph)
+        guard graph.leavesLinesToDirection else { return try applyLayoutData(placed, to: graph, logger: logger) }
+        let around = try LinesAroundNodes(of: graph, reversed: reversed).lines(insteadOf: placed.edgeLayouts) { dot throws(VError) in
+            try computeLayout(dot: dot, engine: graph.layoutEngineName)
+        }
+        return try applyLayoutData(placed.withLines(around), to: graph, logger: logger)
     }
 
     // MARK: - Layout computation

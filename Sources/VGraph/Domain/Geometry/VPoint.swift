@@ -22,6 +22,8 @@ public struct VPoint: VProtocol {
         VPoint(x: point.x * factor, y: point.y * factor)
     }
 
+    var inWholePoints: VPoint { VPoint(x: x.rounded(), y: y.rounded()) }
+
     /// Its distance from the origin, for a point that stands for a vector.
     public var length: Double {
         (x * x + y * y).squareRoot()

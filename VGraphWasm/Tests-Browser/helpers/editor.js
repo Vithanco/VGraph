@@ -41,6 +41,9 @@ export const s = {
   redo: '#vg-redo',
   viewMenuButton: '#vg-view-menu',
   viewMenuItem: '#vg-view-menu-panel .vg-ctx-item',
+  layoutMenuButton: '#vg-layout-menu',
+  layoutMenuItem: '#vg-layout-menu-panel .vg-ctx-item',
+  cargo: '#vg-drag-overlay .vg-cargo',
   splitter: '.vg-splitter',
 };
 

@@ -36,6 +36,13 @@ let editorStyleCSS = """
     .vg-toolbar option { color:#1a1a1a; background:#fff; }
     .vg-toolbar .vg-pressed { background:rgba(255,255,255,0.38); }
     .vg-toolbar .vg-gap { margin-left:8px; }
+    /* One row on a tablet: a second one takes its height from the diagram. */
+    @media (max-width: 900px) {
+      .vg-toolbar { gap:4px; padding:8px 12px; }
+      .vg-toolbar .vg-gap { margin-left:2px; }
+      .vg-toolbar select, .vg-toolbar button { padding:4px 7px; }
+      .vg-toolbar select { width:96px; }
+    }
     /* Still clickable: the session no-ops at a boundary. */
     .vg-toolbar .vg-unavailable { opacity:0.4; }
     #vg-file-input { display:none; }
@@ -156,6 +163,7 @@ let editorStyleCSS = """
        alike (ADR-0018). */
     .vg-band { fill:rgba(11,95,255,0.10); stroke:#0b5fff; stroke-width:1;
       stroke-dasharray:4 3; }
+    .vg-cargo { fill:rgba(14,159,110,0.10); stroke:#0e9f6e; stroke-width:1.5; }
     /* Violet, and !important, because the renderer's hover styles own both
        channels this needs: hovering any node dims every other to
        opacity 0.15 and glows the hovered one in near-identical blue

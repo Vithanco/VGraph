@@ -32,6 +32,7 @@ public enum BuiltinIcons {
         "concept": "dot",
         "conflict": "conflict",
         "critical-success-factor": "star",
+        "decision": "check",
         "decision-point": "question",
         "default": "default",
         "defense": "shield",

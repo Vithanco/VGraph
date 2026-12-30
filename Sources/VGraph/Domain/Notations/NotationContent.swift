@@ -116,13 +116,14 @@ extension TypeValues {
     }
 
     /// The type chip most notations draw their types with, on a card wide enough for it.
+    /// `filled` is for the one type a reader looks for first.
     public static func badge(
         _ type: NodeType, _ typeName: String, icon: String, fill: SemanticColor, border: SemanticColor,
-        text: SemanticColor
+        text: SemanticColor, filled: Bool = false
     ) -> TypeValues {
         .preset(
-            type, .iconTypeChip(fill: fill, border: border, icon: icon, typeName: typeName),
-            fontsize: 13, fontWeight: .medium, minWidth: NodeStyleConstants.typeChipMinWidth(typeLabel: typeName))
+            type, .iconTypeChip(fill: fill, border: border, icon: icon, typeName: typeName, filled: filled),
+            fontsize: 13, fontWeight: filled ? .semibold : .medium, minWidth: NodeStyleConstants.typeChipMinWidth(typeLabel: typeName))
     }
 
     /// The accent strip alone, for the only node type of a notation: no badge, since

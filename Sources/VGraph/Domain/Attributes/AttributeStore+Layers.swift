@@ -72,9 +72,20 @@ extension AttributeStore {
     public func removing(
         _ id: Attribute.Id, for key: ItemKey, in layer: AttributeLayer, chains: some ChainSource
     ) throws(VError) -> AttributeStore {
-        _ = try admitted(id, key: key, in: layer)
-        return writing(nil, id, for: key, in: layer)
-            .repruned(affected(by: key, chains), fromLayer: layer, only: id, chains)
+        try removing(id, for: [key], in: layer, chains: chains)
+    }
+
+    public func removing(
+        _ id: Attribute.Id, for keys: [ItemKey], in layer: AttributeLayer, chains: some ChainSource
+    ) throws(VError) -> AttributeStore {
+        var result = self
+        var touched: Set<ItemKey> = []
+        for key in keys {
+            _ = try admitted(id, key: key, in: layer)
+            result.write(nil, id, for: key, in: layer)
+            touched.formUnion(affected(by: key, chains))
+        }
+        return result.repruned(touched, fromLayer: layer, only: id, chains)
     }
 
     public func removingKey(_ key: ItemKey) -> AttributeStore {

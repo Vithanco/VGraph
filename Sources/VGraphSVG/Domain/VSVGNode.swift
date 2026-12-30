@@ -364,3 +364,11 @@ public enum VSVGBuilder {
         "translate(\(number(x)),\(number(y)))"
     }
 }
+
+extension VSVGNode {
+    /// What a browser shows while the pointer rests on it.
+    func described(by description: String?) -> VSVGNode {
+        guard let description, case .element(let tag, let attributes, let children) = self else { return self }
+        return .element(tag, attributes, [.element(.title, [], [.text(description)])] + children)
+    }
+}

@@ -60,7 +60,7 @@ public func menu(
         let availability = availability(of: command, on: elementId, in: session)
         // Hidden, not greyed: no notation break could make either run, so the
         // row would only be noise.
-        if [.decompose, .viewWhatLeadsHere, .toggleBackLink].contains(command),
+        if [.decompose, .viewWhatLeadsHere, .toggleBackLink, .setDescription].contains(command),
             availability == .notApplicable
         {
             continue
@@ -92,7 +92,7 @@ func commands(on kind: VItemKind) -> [VCommandID] {
     switch kind {
     case .node:
         return [
-            .addSuccessor, .addPredecessor, .viewWhatLeadsHere, .changeType, .decompose, .setLabel,
+            .addSuccessor, .addPredecessor, .viewWhatLeadsHere, .changeType, .decompose, .setLabel, .setDescription,
             .openURL, .setURL, .removeURL, .delete,
         ]
     case .edge:
@@ -112,7 +112,7 @@ func commands(on kind: VItemKind) -> [VCommandID] {
         // `changeType` sits where it does on a node — a group's type is
         // the same idea one level up, so it gets the same verb (ADR-0020).
         return [
-            .addNode, .toggleFolding, .changeType, .setLabel, .openURL, .setURL, .removeURL,
+            .addNode, .toggleFolding, .changeType, .setLabel, .setDescription, .openURL, .setURL, .removeURL,
             .ungroup, .delete,
         ]
     }
@@ -181,6 +181,8 @@ public func availability(
             ? .forbiddenByNotation : .available
     case .setLabel:
         return session.canRename(elementId) ? .available : .notApplicable
+    case .setDescription:
+        return session.canBeDescribed(elementId) ? .available : .notApplicable
     case .decompose:
         return session.canDecompose(elementId) ? .available : .notApplicable
     case .viewWhatLeadsHere:
@@ -217,6 +219,7 @@ public func title(
     case .changeDirection: base = "Change direction"
     case .split: base = "Split"
     case .setLabel: base = "Rename"
+    case .setDescription: base = session.description(of: elementId) != nil ? "Change description…" : "Add description…"
     case .openURL: base = "Open URL"
     case .setURL: base = session.storedURL(of: elementId) != nil ? "Change URL…" : "Add URL…"
     case .removeURL: base = "Remove URL"

@@ -41,8 +41,14 @@ func performRender() {
     refreshViews()
     do {
         let result = try session.render(darkMode: editorModel.darkMode)
-        // The first drawing has no frame to ease from.
-        if editorModel.drawing != nil && !prefersReducedMotion() {
+        let scroll = scrollHoldingStill(
+            from: editorModel.drawing.flatMap { mountedFrame(of: $0) }, to: mountedFrame(of: result.drawing),
+            layout: editorModel.layout, zoom: editorModel.zoom)
+        if let scroll {
+            show(result.drawing)
+            afterPreviewPatch.append { scrollPreview(by: scroll) }
+            // The first drawing has no frame to ease from.
+        } else if editorModel.drawing != nil && !prefersReducedMotion() {
             withAnimation(frameEasing) { show(result.drawing) }
         } else {
             show(result.drawing)

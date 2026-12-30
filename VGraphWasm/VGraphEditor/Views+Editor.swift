@@ -27,6 +27,7 @@ func refreshViews() {
     let shown = EditorCore.shownView(in: viewPickerOptions)
     editorModel.shownView = shown.name
     editorModel.shownViewTitle = shown.title
+    editorModel.layout = session.layout()
 }
 
 /// Switching is navigation: the text is folded in first, as every command that
@@ -55,4 +56,20 @@ func performViewCommand(_ command: VCommandID) {
     editorModel.viewMenuAt = nil
     let target = editorModel.shownView.isEmpty ? "view" : editorModel.shownView
     openConversation(command, on: target, forcingChoice: false)
+}
+
+// MARK: - Layout
+
+func layoutMenuRows() -> [MenuItem] {
+    graphSession.map { EditorCore.layoutMenu(in: $0) } ?? []
+}
+
+func toggleLayoutMenu() {
+    editorModel.layoutMenuAt = toggledMenu(editorModel.layoutMenuAt, under: DOMId.layoutMenuButton)
+}
+
+func performLayoutCommand(_ row: MenuItem) {
+    editorModel.menuAt = editorModel.layoutMenuAt ?? .zero
+    editorModel.layoutMenuAt = nil
+    openConversation(row.id, on: row.target ?? "", forcingChoice: false)
 }

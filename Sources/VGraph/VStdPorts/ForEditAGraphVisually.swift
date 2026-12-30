@@ -50,6 +50,8 @@ public protocol VForEditAGraphVisually {
     /// seeding the field. Distinct from `urlToOpen`, which is `nil` for a stored
     /// link too dangerous to follow.
     func storedURL(of elementId: String) -> String?
+    func description(of elementId: String) -> String?
+    func canBeDescribed(_ elementId: String) -> Bool
     /// Whether renaming would show the user anything — false for a node type
     /// that displays no text of its own (ADR-0009).
     func canRename(_ elementId: String) -> Bool
@@ -164,6 +166,14 @@ public protocol VForEditAGraphVisually {
     func layoutDirection() -> LayoutDirection
     func setLayoutDirection(_ direction: LayoutDirection) throws(VError)
 
+    /// Who decides where the nodes go in the shown view (ADR-0049).
+    func layout() -> Layout
+    /// A view cannot be laid out by hand where the diagram is not.
+    func layoutChoices() -> [Layout]
+    /// Switching the diagram to `manual` stores where its nodes are shown, and
+    /// switching it back deletes that. In a view neither happens.
+    func setLayout(_ layout: Layout) throws(VError)
+
     // MARK: - Views
     //
     // Switching is navigation: not a history step, not in the document. Creating,
@@ -202,6 +212,9 @@ public protocol VForEditAGraphVisually {
 
     func setLabel(of elementId: String, to label: String) throws(VError)
 
+    /// Blank removes it.
+    func setDescription(of elementId: String, to description: String) throws(VError)
+
     func setURL(of elementId: String, to url: String) throws(VError)
     func removeURL(from elementId: String) throws(VError)
 
@@ -238,6 +251,19 @@ public protocol VForEditAGraphVisually {
     /// A [[Gesture]], with no menu entry: the drop target is what tells it apart
     /// from `connect`, so every adapter that wants it implements it by name.
     func move(_ ids: [String], into groupId: String, notationBreak: VNotationBreak) throws(VError)
+
+    /// Move these on the canvas of a [[Manual layout]], and into the group they
+    /// land in. `offset` is in points.
+    func reposition(
+        _ ids: [String], by offset: VPoint, into groupId: String, notationBreak: VNotationBreak
+    ) throws(VError)
+
+    /// `move`'s destinations and the groups that already hold these; none where
+    /// the engine decides where nodes go.
+    func repositionDestinations(for ids: [String], notationBreak: VNotationBreak) -> [String]
+
+    /// The group an element is in; `nil` for the root and for a stale id.
+    func holder(of elementId: String) -> String?
 
     /// Add a node joined to nothing. `groupId` nil means the top level — how a
     /// caller with no pointer (a toolbar button) says so without learning the

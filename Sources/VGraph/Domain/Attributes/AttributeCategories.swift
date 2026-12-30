@@ -15,7 +15,7 @@ extension Attributes {
         Group.groupStyle.id, Group.frame.id, Group.isFolded.id, Group.labelLocation.id, Group.labeljust.id,
         Group.layoutDirection.id, Group.ratio.id, Group.splines.id, Group.style.id, Group.watermark.id,
         Group.layoutEngine.id, Group.overlap.id, Group.sep.id, Group.maxNodeWidth.id, Group.loopMarkers.id,
-        Group.derivedEdges.id,
+        Group.derivedEdges.id, Group.layout.id,
     ]
 
     static let computed: Set<Attribute.Id> = [
@@ -32,7 +32,7 @@ extension Attributes {
         Group.layoutDirection.id, Group.layoutEngine.id,
         Group.maxNodeWidth.id, Group.completedSteps.id, Group.recordedLoops.id, Group.loopNotes.id,
         Group.diagramLogic.id, Group.overlap.id, Group.sep.id, Group.loopMarkers.id, Group.derivedEdges.id,
-        Group.defaultView.id,
+        Group.defaultView.id, Group.layout.id,
     ]
 }
 

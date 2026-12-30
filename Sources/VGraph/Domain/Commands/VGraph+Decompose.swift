@@ -60,9 +60,10 @@ extension VGraph {
                 .typing(group: group, as: type)
                 .placing(group: group, at: graph.declarationPosition(of: node))
                 .renamingInViews(node.id, from: .node, to: .group)
-            return try details.folding(regrouped) { (result, detail) throws(VError) in
+            let filled = try details.folding(regrouped) { (result, detail) throws(VError) in
                 try result.addingTo(group: group, node: detail)
             }
+            return try filled.handingPosition(graph.position(of: node), from: group, to: details[0])
         }
     }
 
@@ -95,6 +96,13 @@ extension VGraph {
         case (true, false): return detailTypes.map { (from: $0, to: nil) }
         default: return detailTypes.map { (from: nil, to: $0) }
         }
+    }
+
+    /// A group is where its nodes are, so the first detail takes the node's position.
+    private func handingPosition(_ corner: VPoint?, from group: Group, to detail: Node) throws(VError) -> VGraph {
+        guard let corner else { return self }
+        let store = attributeStore.removing(for: ItemKey(group)) { $0.id == Attributes.Node.position.id }
+        return try updatedSelfWith(attributeStore: store).positioning([detail: corner])
     }
 
     private func movingValues(from old: ItemKey, to new: ItemKey) -> VGraph {

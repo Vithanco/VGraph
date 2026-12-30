@@ -49,12 +49,15 @@ public enum VSVGGroup {
             (try? graph.get(group: group, attribute: Attributes.Group.borderDash))
             ?? Attributes.Group.borderDash.defaultValue
 
+        // On what it draws itself, or a group inside it would show it, too.
+        let description = graph.description(of: .group(group))
         var content: [VSVGNode] = [
             VSVGBuilder.rect(
                 x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height, rx: cornerRadius,
                 style: VShapeStyle(
                     fill: backgroundColor, stroke: borderColor, strokeWidth: borderWidth,
-                    strokeDashArray: borderDash.strokeDashArray))
+                    strokeDashArray: borderDash.strokeDashArray)
+            ).described(by: description)
         ]
 
         if let labelText = drawnLabel(of: group, in: graph) {
@@ -63,7 +66,8 @@ public enum VSVGGroup {
                 VSVGBuilder.text(
                     at: bounds.origin + inset, content: labelText,
                     font: style.font, color: fontColor, anchor: "start", fontWeight: UppercaseLabelStyle.weight,
-                    letterSpacing: style.svgLetterSpacing, cssClass: SVGElementId.groupLabelClass))
+                    letterSpacing: style.svgLetterSpacing, cssClass: SVGElementId.groupLabelClass
+                ).described(by: description))
         }
 
         // Before the children, so a member drawn later can overlap it.

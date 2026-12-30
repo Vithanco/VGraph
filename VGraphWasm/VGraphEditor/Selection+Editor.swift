@@ -84,16 +84,9 @@ func bandCaught(_ band: VRect) -> [String] {
             let domId = element.id.string,
             let id = SVGElementId.originId(fromDomId: domId),
             EditorCore.catchable(id, in: session),
-            let rect = element.getBoundingClientRect?().object,
-            let left = rect.left.number, let right = rect.right.number,
-            let top = rect.top.number, let bottom = rect.bottom.number
+            let bounds = clientRect(of: element)
         else { continue }
-        candidates.append(
-            BandCandidate(
-                id: id,
-                bounds: VRect(
-                    origin: VPoint(x: left, y: top),
-                    size: VSize(width: right - left, height: bottom - top))))
+        candidates.append(BandCandidate(id: id, bounds: bounds))
     }
 
     return EditorCore.bandCatch(band, over: candidates, in: session)

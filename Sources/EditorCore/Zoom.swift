@@ -97,6 +97,14 @@ public func zoomedScroll(
     return VPoint(x: axis(scroll.x, focal.x), y: axis(scroll.y, focal.y))
 }
 
+/// How far to scroll along with a redraw. A diagram that grows to the left or the
+/// top pushes everything else away, and in a [[Manual layout]] nothing may move but
+/// what the author moved. `nil` where the drawing may ease into its new frame.
+public func scrollHoldingStill(from old: VRect?, to new: VRect?, layout: Layout, zoom: Zoom) -> VPoint? {
+    guard layout == .manual, case .fixed(let scale) = zoom, let old, let new else { return nil }
+    return (old.origin - new.origin) * clamped(scale)
+}
+
 private func clamped(_ scale: Double) -> Double {
     max(zoomRange.lowerBound, min(zoomRange.upperBound, scale))
 }

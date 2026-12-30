@@ -75,6 +75,7 @@ struct GoldenMenuTest {
                 addPredecessor | Add predecessor | enabled
                 changeType | Change type | enabled
                 setLabel | Rename | enabled
+                setDescription | Add description… | enabled
                 openURL | Open URL | greyed
                 setURL | Add URL… | enabled
                 removeURL | Remove URL | greyed
@@ -183,6 +184,7 @@ struct GoldenMenuTest {
                 viewWhatLeadsHere | View what leads here | enabled
                 changeType | Change type | enabled
                 setLabel | Rename | enabled
+                setDescription | Add description… | enabled
                 openURL | Open URL | greyed
                 setURL | Add URL… | enabled
                 removeURL | Remove URL | greyed
@@ -196,6 +198,7 @@ struct GoldenMenuTest {
                 viewWhatLeadsHere | View what leads here | enabled
                 changeType | Change type | enabled
                 setLabel | Rename | enabled
+                setDescription | Add description… | enabled
                 openURL | Open URL | greyed
                 setURL | Add URL… | enabled
                 removeURL | Remove URL | greyed
@@ -254,6 +257,7 @@ struct GoldenMenuTest {
                 viewWhatLeadsHere | View what leads here | enabled
                 changeType | Change type (breaks notation) | greyed
                 setLabel | Rename | enabled
+                setDescription | Add description… | enabled
                 openURL | Open URL | greyed
                 setURL | Add URL… | enabled
                 removeURL | Remove URL | greyed

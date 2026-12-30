@@ -68,6 +68,24 @@ private func naturalSize() -> VSize? {
     return frame.size
 }
 
+/// Pixels per point of the drawing.
+func drawnScale() -> Double? {
+    guard let preview = element(DOMId.preview), let natural = naturalSize() else { return nil }
+    return zoomScale(editorModel.zoom, content: natural, available: paneSize(preview))
+}
+
+func previewScroll() -> VPoint {
+    let preview = element(DOMId.preview)
+    return VPoint(x: preview?.scrollLeft.number ?? 0, y: preview?.scrollTop.number ?? 0)
+}
+
+func scrollPreview(by offset: VPoint) {
+    guard let preview = element(DOMId.preview) else { return }
+    let scroll = previewScroll() + offset
+    preview.scrollLeft = scroll.x.jsValue
+    preview.scrollTop = scroll.y.jsValue
+}
+
 private func paneSize(_ preview: JSObject) -> VSize {
     VSize(
         width: (preview.clientWidth.number ?? 0) - 2 * previewInset,

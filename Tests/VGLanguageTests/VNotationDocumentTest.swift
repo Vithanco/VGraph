@@ -49,6 +49,33 @@ struct VNotationDocumentTest {
         #expect(first == second)
     }
 
+    /// IBIS got its own Decision after documents had declared one; they leave the
+    /// types of their edges out.
+    @Test("Given a document that declares a type IBIS also has, when an edge names no type, then the document's own is meant")
+    func theDocumentsOwnEdgeTypeIsMeant() throws {
+        let graph = try parse(
+            """
+            vnotation Mine extends IBIS {
+            	node type: Decision [nodeStyle: withCategory, backgroundColor: "#f2c14e", category: "Decision"]
+            	edge type: questionToDecision  from: Question  to: Decision
+            }
+
+            vgraph g: Mine "G" {
+            	node q: Question "Q";
+            	node d: Decision "D";
+            	node e: Decision "E";
+            	edge q -> d;
+            	edge q -> e: decided_by;
+            }
+            """)
+        func types(_ graph: VGraph) throws -> [String] { try graph.edges.map { try graph.edgeType(for: $0).id.id } }
+
+        #expect(try types(graph) == ["questionToDecision", "decided_by"])
+        let exported = try VGLExporter().export(graph: graph)
+        #expect(exported.contains("edge q -> d\n"))
+        #expect(try types(parse(exported)) == ["questionToDecision", "decided_by"])
+    }
+
     @Test("Given a vnotation document, when it round-trips, then every element resolves as before")
     func elementsResolveAsBefore() throws {
         let (before, after) = try roundTripped()

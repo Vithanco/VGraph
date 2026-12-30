@@ -50,6 +50,20 @@ test('a finger drag from node to node creates the edge', async ({ page }) => {
   expect(await vglText(page)).toContain('edge idea -> link');
 });
 
+test('a finger drag to empty space moves a node in a manual layout', async ({ page }) => {
+  await openEditor(page, `vgraph demo: ConceptMap "Demo" {
+  layout: manual;
+  node idea: Concept "Idea" [position: "0,0"];
+  node link: Concept "Link" [position: "0,200"];
+}`);
+  const from = await centreOf(page, sel.node('idea'));
+  await fingerDrag(page, from, { x: from.x + 60, y: from.y + 40 });
+
+  const vgl = await vglText(page);
+  expect(vgl).not.toContain('position: "0,0"');
+  expect(vgl).toContain('position: "0,200"');
+});
+
 test.describe('press and hold', () => {
   test('opens the node menu', async ({ page }) => {
     await openEditor(page, connectable);
@@ -155,7 +169,13 @@ test.describe('zoom', () => {
   test('the toolbar fits on one row', async ({ page }) => {
     await openEditor(page, connectable);
 
-    const height = (await page.locator(s.toolbar).boundingBox()).height;
-    expect(height, 'one row of buttons, not two').toBeLessThan(60);
+    const height = async () => (await page.locator(s.toolbar).boundingBox()).height;
+    expect(await height(), 'one row of buttons, not two').toBeLessThan(60);
+
+    // Its longest label.
+    await page.locator(s.layoutMenuButton).tap();
+    await page.locator(s.layoutMenuItem, { hasText: 'Manual layout' }).tap();
+    await expect(page.locator(s.layoutMenuButton)).toContainText('Manual layout');
+    expect(await height(), 'still one row').toBeLessThan(60);
   });
 });

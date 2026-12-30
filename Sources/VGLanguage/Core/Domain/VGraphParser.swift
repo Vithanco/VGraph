@@ -171,17 +171,18 @@ public class VGraphParser<Logger: ForLogMessages>: ForParseAGraph, ForHighlightV
                 let fromNodeType = fromType.id
                 let toNodeType = toType.id
 
-                let allPossibleEdgeTypes = result.edgeTypes(holdingFrom: fromType, to: toType)
+                edgeType = result.inferredEdgeType(from: fromType, to: toType)
 
-                if allPossibleEdgeTypes.count == 1 {
-                    edgeType = allPossibleEdgeTypes.first
-                } else if allPossibleEdgeTypes.count > 1 {
-                    // Multiple edge types exist - ambiguous, fall through to create unknown
-                    // User should specify which edge type explicitly
-                    let typeIds = allPossibleEdgeTypes.map { $0.id.description }.joined(separator: ", ")
-                    logger.warn("[Parser] ⚠️ Multiple edge types found (\(allPossibleEdgeTypes.count)): \(typeIds)")
-                } else {
-                    logger.warn("[Parser] ⚠️ No edge type found for \(fromNodeType) -> \(toNodeType)")
+                if edgeType == nil {
+                    let possible = result.edgeTypes(holdingFrom: fromType, to: toType)
+                    if possible.isEmpty {
+                        logger.warn("[Parser] ⚠️ No edge type found for \(fromNodeType) -> \(toNodeType)")
+                    } else {
+                        // Multiple edge types exist - ambiguous, fall through to create unknown
+                        // User should specify which edge type explicitly
+                        let typeIds = possible.map { $0.id.description }.joined(separator: ", ")
+                        logger.warn("[Parser] ⚠️ Multiple edge types found (\(possible.count)): \(typeIds)")
+                    }
                 }
             }
 
@@ -261,7 +262,7 @@ public class VGraphParser<Logger: ForLogMessages>: ForParseAGraph, ForHighlightV
         }
         return WrittenAttribute(
             owner: owner, spelling: key, value: value,
-            definition: attribute(named: key, among: targets(of: owner, in: graph), in: graph))
+            definition: attribute(named: key, valued: value, among: targets(of: owner, in: graph), in: graph))
     }
 
     /// Skips what the graph already holds: a pasted fragment's edges join a
@@ -373,7 +374,8 @@ public class VGraphParser<Logger: ForLogMessages>: ForParseAGraph, ForHighlightV
     private func viewAttribute(
         _ key: String, _ value: String, for targets: [AttributeTarget], in graph: VGraph
     ) throws(VError) -> Attribute {
-        guard let definition = attribute(named: key, among: targets, in: graph), targets == [.group] || !definition.isDiagramOnly else {
+        guard let definition = attribute(named: key, valued: value, among: targets, in: graph), targets == [.group] || !definition.isDiagramOnly
+        else {
             if targets != [.group], graph.find(attributeByName: key, for: .group) != nil {
                 throw VError.parsingError("'\(key)' applies to the whole diagram; set it in the view's header")
             }
@@ -386,15 +388,16 @@ public class VGraphParser<Logger: ForLogMessages>: ForParseAGraph, ForHighlightV
     }
 
     private func attribute(
-        named key: String, among targets: [AttributeTarget], in graph: VGraph
+        named key: String, valued value: String, among targets: [AttributeTarget], in graph: VGraph
     ) -> AttributeDefinition? {
-        graph.find(attributeAmong: targets.map { (name: OlderVGLSpellings.current(key, in: .attribute($0)), target: $0) })
+        graph.find(
+            attributeAmong: targets.map { (name: OlderVGLSpellings.current(key, in: .attribute($0, value: value)), target: $0) })
     }
 
     private func authored(
         _ key: String, _ value: String, among targets: [AttributeTarget], in graph: VGraph
     ) throws(VError) -> Attribute {
-        guard let definition = attribute(named: key, among: targets, in: graph) else {
+        guard let definition = attribute(named: key, valued: value, among: targets, in: graph) else {
             throw VError.attributeNotFound(Attribute.Id(rawValue: key))
         }
         try refuseComputed(definition, named: key)

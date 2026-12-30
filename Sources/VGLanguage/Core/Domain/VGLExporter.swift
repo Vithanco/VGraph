@@ -282,13 +282,10 @@ public struct VGLExporter: ForExportAGraph {
         output += leadingComment(ownAttributes, Attributes.Edge.comment.id, indentation: indentation)
         output += "\(indentation)edge \(vglEnds(from: edge.from, to: edge.to))"
 
-        // Only include edge type if it's not inferrable (i.e., multiple edge types are possible)
-        let possibleEdgeTypes = graph.edgeTypes(
-            holdingFrom: try graph.nodeType(for: edge.from), to: try graph.nodeType(for: edge.to))
-        if possibleEdgeTypes.count != 1 {
+        let inferred = graph.inferredEdgeType(from: try graph.nodeType(for: edge.from), to: try graph.nodeType(for: edge.to))
+        if inferred?.id != edgeType.id {
             output += ": \(edgeType.id)"
         }
-        // If exactly 1 edge type is possible, omit it (parser will infer)
 
         let attributes = try graph.attributes(edge: edge.id)
         if let labelValue = attributes[Attributes.Edge.label.id] {
@@ -319,7 +316,7 @@ public struct VGLExporter: ForExportAGraph {
         let graph: VGraph
 
         func has(nodeType: NodeType) -> Bool { entry.nodeTypeDefinitions.contains { $0.nodeType == nodeType } }
-        func has(edgeType: EdgeType.Id) -> Bool { entry.edgeTypeDefinitions.contains { $0.edgeType.id == edgeType } }
+        func has(edgeType: EdgeType.Id) -> Bool { entry.has(edgeType: edgeType) }
         func has(groupType: GroupType) -> Bool { entry.groupTypeDefinitions.contains { $0.groupType == groupType } }
 
         func value<T: AttributeType>(_ definition: TypedAttributeDefinition<T>, of key: ItemKey) -> T? {

@@ -209,7 +209,7 @@ const ICONS = {
   'star': { kind: 'badge', viewBox: '0 0 24 24', d: 'M12.56 2.89L14.83 9.1L21.44 9.34C22 9.36 22.23 10.07 21.79 10.41L16.59 14.49L18.4 20.85C18.55 21.38 17.95 21.82 17.49 21.51L12 17.82L6.51 21.51C6.05 21.82 5.45 21.38 5.6 20.85L7.41 14.49L2.21 10.41C1.77 10.07 2 9.36 2.56 9.34L9.17 9.1L11.44 2.89C11.63 2.37 12.37 2.37 12.56 2.89Z', names: ['desirable-effect', 'benefit', 'critical-success-factor'] },
   'flag': { kind: 'badge', viewBox: '0 0 24 24', d: 'M7.4 4.2C10.2 2.8 12.6 5.6 15.4 4.6C17 4 18.4 3.7 20 4.2L20 13.4C18.4 12.9 17 13.2 15.4 13.8C12.6 14.8 10.2 12 7.4 13.4L7.4 21.4L4.6 21.4L4.6 3L7.4 3Z', names: ['goal', 'objective', 'common-objective'] },
   'target': { kind: 'badge', viewBox: '0 0 24 24', d: 'M22 12C22 17.53 17.53 22 12 22C6.47 22 2 17.53 2 12C2 6.47 6.47 2 12 2C17.53 2 22 6.47 22 12ZM4.6 12C4.6 16.09 7.91 19.4 12 19.4C16.09 19.4 19.4 16.09 19.4 12C19.4 7.91 16.09 4.6 12 4.6C7.91 4.6 4.6 7.91 4.6 12ZM16.8 12C16.8 14.65 14.65 16.8 12 16.8C9.35 16.8 7.2 14.65 7.2 12C7.2 9.35 9.35 7.2 12 7.2C14.65 7.2 16.8 9.35 16.8 12ZM9.8 12C9.8 13.21 10.79 14.2 12 14.2C13.21 14.2 14.2 13.21 14.2 12C14.2 10.79 13.21 9.8 12 9.8C10.79 9.8 9.8 10.79 9.8 12Z', names: ['investment-objective'] },
-  'check': { kind: 'badge', viewBox: '0 0 24 24', d: 'M20.79 7.66L10.99 18.66L9.87 19.93L8.67 18.73L3.67 13.73L5.93 11.47L9.73 15.27L18.41 5.54Z', names: ['outcome', 'solution'] },
+  'check': { kind: 'badge', viewBox: '0 0 24 24', d: 'M20.79 7.66L10.99 18.66L9.87 19.93L8.67 18.73L3.67 13.73L5.93 11.47L9.73 15.27L18.41 5.54Z', names: ['outcome', 'solution', 'decision'] },
   'plus': { kind: 'badge', viewBox: '0 0 24 24', d: 'M13.6 10.4L20 10.4L20 13.6L13.6 13.6L13.6 20L10.4 20L10.4 13.6L4 13.6L4 10.4L10.4 10.4L10.4 4L13.6 4Z', names: ['pro', 'plus'] },
   'minus': { kind: 'badge', viewBox: '0 0 24 24', d: 'M20 13.6L4 13.6L4 10.4L20 10.4Z', names: ['con', 'minus'] },
   'cross': { kind: 'badge', viewBox: '0 0 24 24', d: 'M19.13 7.13L14.26 12L19.13 16.87L16.87 19.13L12 14.26L7.13 19.13L4.87 16.87L9.74 12L4.87 7.13L7.13 4.87L12 9.74L16.87 4.87Z', names: ['obstacle', 'times'] },
@@ -263,6 +263,7 @@ const IBIS_TYPES = [
   { name: 'Answer',   abbr: '!',  icon: 'answer', fill: '#fff8e8', border: '#c08820', text: '#784808' },
   { name: 'Pro',      abbr: '+',  icon: 'pro', fill: '#ebfff2', border: '#20a048', text: '#085828' },
   { name: 'Con',      abbr: '−',  icon: 'con', fill: '#ffebeb', border: '#d03048', text: '#881028' },
+  { name: 'Decision', abbr: '✓',  icon: 'decision', fill: '#deeeff', border: '#1878c8', text: '#083878', filled: true },
 ];
 
 const CM_TYPE   = { name: 'Concept',   icon: 'concept', fill: '#f9fcfb', border: '#a6cbc5', text: '#2b3f3c' };
@@ -485,10 +486,10 @@ function TypeChipNode({ type, lines, label, x = 0, y = 0, w = NODE_W, h = NODE_H
     <g transform={`translate(${x},${y})`}>
       <rect x={1} y={half + 2} width={w} height={h - half} rx={NR} fill="rgba(0,0,0,0.05)" style={{filter:'blur(4px)'}}/>
       <rect x={0.75} y={half + 0.75} width={w - 1.5} height={h - half - 1.5} rx={NR} strokeWidth={1.5}
-        style={{fill: k.card, stroke: c.border}}/>
+        style={{fill: type.filled ? c.border : k.card, stroke: c.border}}/>
       {lines.map((l, i) => (
         <text key={i} x={w / 2} y={firstBaseline + i * lineH} textAnchor="middle"
-          fontFamily="'DM Sans',sans-serif" fontSize={fontSize} fontWeight={500} style={{fill: k.ink}}>
+          fontFamily="'DM Sans',sans-serif" fontSize={fontSize} fontWeight={type.filled ? 600 : 500} style={{fill: type.filled ? k.icon : k.ink}}>
           {l}
         </text>
       ))}
@@ -2030,6 +2031,7 @@ function App() {
               <table className="spec-table">
                 <tbody>
                   <tr><td>Card</td><td><code>--card</code> fill · 1.5px border in the type's border colour · radius 9px</td></tr>
+                  <tr><td>Filled card</td><td>The type's border colour as fill · content 13px / 600 in the badge icon's colour. For the one type a reader looks for first, at most one per notation: IBIS's Decision</td></tr>
                   <tr><td>Type chip</td><td>22px pill (radius 11) · type fill · 1px border in the type's border colour</td></tr>
                   <tr><td>Chip position</td><td>Centred on the card's top border · 10px from the card's left edge, clear of its corner</td></tr>
                   <tr><td>Chip width</td><td>Its badge's: 2px · 18px icon background · 5px · type name · 10px</td></tr>

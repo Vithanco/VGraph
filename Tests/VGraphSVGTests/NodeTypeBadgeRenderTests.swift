@@ -108,6 +108,21 @@ struct NodeTypeBadgeRenderTests {
         #expect(svg.range(of: ##"<text[^>]*fill="#18160f"[^>]*>Why\?</text>"##, options: .regularExpression) != nil)
     }
 
+    @Test(
+        "Given a Decision, when rendered, then its card is filled and its text stands out from the fill",
+        arguments: [false, true])
+    func aDecisionIsFilled(darkMode: Bool) throws {
+        let (fillColor, textColor) = (Notations.Ibis.decisionBorder, SemanticColor.badgeIcon)
+        let (fill, text) = darkMode ? (fillColor.darkHex, textColor.darkHex) : (fillColor.lightHex, textColor.lightHex)
+        let svg = try render(#"vgraph g: IBIS "T" { node d: Decision "Go"; }"#, darkMode: darkMode)
+
+        #expect(rects(filledWith: fill, in: svg).count == 1)
+        #expect(
+            svg.range(of: ##"<text[^>]*fill="\##(text)"[^>]*font-weight="600"[^>]*>Go</text>"##, options: .regularExpression)
+                != nil)
+        #expect(svg.contains(path(of: "outcome")))
+    }
+
     @Test("Given a node with a node type badge, when rendered, then its text is medium, unless its author says otherwise")
     func theNodeTextIsMedium() throws {
         let asRegular = question.replacingOccurrences(of: "\"Why?\"", with: "\"Why?\" [fontWeight: regular]")

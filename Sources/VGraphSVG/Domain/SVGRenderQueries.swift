@@ -180,12 +180,7 @@ enum SVGRenderQueries {
         case .ellipse(let center, let radiusX, let radiusY):
             return VRect(center: center, size: VSize(width: 2 * radiusX, height: 2 * radiusY))
         case .polygon(let points), .spline(let points):
-            guard let first = points.first else { return nil }
-            return points.reduce(VRect(origin: first, size: .zero)) { box, point in
-                VRect(
-                    minX: min(box.minX, point.x), minY: min(box.minY, point.y),
-                    maxX: max(box.maxX, point.x), maxY: max(box.maxY, point.y))
-            }
+            return VRect(holding: points)
         }
     }
 

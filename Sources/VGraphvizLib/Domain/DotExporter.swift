@@ -7,7 +7,6 @@ public struct DotExporter: ForExportAGraph {
         // Node attributes
         Attributes.Node.margin.id: "margin",
         Attributes.Node.description.id: "tooltip",
-        Attributes.Node.position.id: "pos",
         Attributes.Node.width.id: "width",
         Attributes.Node.height.id: "height",
         Attributes.Node.fixedsize.id: "fixedsize",
@@ -121,7 +120,7 @@ public struct DotExporter: ForExportAGraph {
         return result
     }
 
-    private func formatNode(_ node: Node, in graph: VGraph) throws(VError) -> String {
+    func formatNode(_ node: Node, in graph: VGraph) throws(VError) -> String {
         let attributes = try formatAttributes(graph: graph, node: node)
         let name = DotText.quoted(node.id)
         guard attributes.isEmpty else {
@@ -177,9 +176,9 @@ public struct DotExporter: ForExportAGraph {
             let overlap: String = (try? graph.get(graphAttribute: Attributes.Group.overlap)) ?? ""
             let sep: String = (try? graph.get(graphAttribute: Attributes.Group.sep)) ?? ""
 
-            dotFile += "\toverlap=\(DotText.quoted(overlap.isEmpty ? "false" : overlap));\n"
+            dotFile += graph.isLaidOutByHand ? Self.keepingPositions : "\toverlap=\(DotText.quoted(overlap.isEmpty ? "false" : overlap));\n"
             dotFile += "\tsep=\(DotText.quoted(sep.isEmpty ? "+25" : sep));\n"
-            if graph.curvesItsLines { dotFile += "\tsplines=\"curved\";\n" }
+            if let lines = graph.linesOfItsOwn { dotFile += "\tsplines=\(DotText.quoted(lines));\n" }
             dotFile += "\n"
         }
 
@@ -218,6 +217,17 @@ public struct DotExporter: ForExportAGraph {
         return dotFile
     }
 
+    /// A few nodes of a [[Manual layout]] and the lines between two of them, and
+    /// nothing else: no groups, no title.
+    func excerpt(nodes: String, edges: [Edge], of graph: VGraph, reversed: Set<Edge.Id>) throws(VError) -> String {
+        var dotFile = "digraph {\n" + formatGraphAttributes(graph: graph) + Self.keepingPositions + "\tsplines=true;\n" + nodes
+        for edge in edges { dotFile += try formatEdge(edge, in: graph, reversed: reversed.contains(edge.id)) }
+        return dotFile + "}\n"
+    }
+
+    /// `inputscale`: positions are in points. Removing overlap would move nodes whose position is given, too.
+    private static let keepingPositions = "\tinputscale=72;\n\tesep=\"+\(VGraph.roomForLines)\";\n\toverlap=\"true\";\n"
+
     private func formatAttributes(graph: VGraph, node: Node) throws(VError) -> String {
         var attributes = translated(try graph.attributes(node: node), target: .node, graph: graph) {
             try? graph.get(node: node, attribute: $0)
@@ -228,12 +238,19 @@ public struct DotExporter: ForExportAGraph {
         if attributes.contains(where: { $0.0 == Attributes.Node.fixedsize.id && $0.1 == "true" }) {
             attributes = attributes.map { $0.0 == Attributes.Node.wrappedText.id ? ($0.0, "") : $0 }
         }
-        let base = formatAttributeContainer(attributes, definitions: graph.attributeDefinitions)
+        let styled = formatAttributeContainer(attributes, definitions: graph.attributeDefinitions)
+        let base = [styled, try positionAttribute(of: node, in: graph)].filter { !$0.isEmpty }.joined(separator: ", ")
         // Derived so it cannot drift from the fill it describes. Safe to compute
         // here because Graphviz uses `color` for the pen, never for placement.
         guard let fill = graph.effectiveNodeLayout(for: node)?.distinguishingFill else { return base }
         let color = formatDotAttribute(name: "color", value: fill.hexString)
         return base.isEmpty ? color : base + ", " + color
+    }
+
+    /// Graphviz wants the centre, counted up, and a `!` to leave it there.
+    private func positionAttribute(of node: Node, in graph: VGraph) throws(VError) -> String {
+        guard graph.isLaidOutByHand, let centre = graph.boxAtPosition(of: node)?.center else { return "" }
+        return formatDotAttribute(name: "pos", value: "\(centre.x),\(-centre.y)!")
     }
 
     private func formatGraphAttributes(graph: VGraph) -> String {

@@ -12,12 +12,12 @@ extension EdgeLayoutData {
         if let shift = Self.shift(end: points[last], before: points[last - 1], mark: head?.shape, outline: headOutline) {
             points[last] = points[last] + shift
             points[last - 1] = points[last - 1] + shift
-            head = head.map { ArrowHeadData(shape: $0.shape.translated(by: shift), color: $0.color) }
+            head = head.map { ArrowHeadData(shape: $0.shape.moved(by: shift), color: $0.color) }
         }
         if let shift = Self.shift(end: points[0], before: points[1], mark: tail?.shape, outline: tailOutline) {
             points[0] = points[0] + shift
             points[1] = points[1] + shift
-            tail = tail.map { ArrowHeadData(shape: $0.shape.translated(by: shift), color: $0.color) }
+            tail = tail.map { ArrowHeadData(shape: $0.shape.moved(by: shift), color: $0.color) }
         }
 
         return EdgeLayoutData(
@@ -79,20 +79,5 @@ extension EdgeLayoutData {
             far = min(far, max(a, b))
         }
         return near <= far ? near : nil
-    }
-}
-
-extension Shape {
-    fileprivate func translated(by offset: VPoint) -> Shape {
-        switch self {
-        case .circle(let center, let radius):
-            return .circle(center: center + offset, radius: radius)
-        case .ellipse(let center, let radiusX, let radiusY):
-            return .ellipse(center: center + offset, radiusX: radiusX, radiusY: radiusY)
-        case .polygon(let points):
-            return .polygon(points: points.map { $0 + offset })
-        case .spline(let controlPoints):
-            return .spline(controlPoints: controlPoints.map { $0 + offset })
-        }
     }
 }

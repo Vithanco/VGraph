@@ -525,6 +525,7 @@ extension Attributes {
             Group.ratio.asDefinition,
             Group.splines.asDefinition,
             Group.layoutDirection.asDefinition,
+            Group.layout.asDefinition,
             Group.loopMarkers.asDefinition,
             Group.derivedEdges.asDefinition,
             Group.defaultView.asDefinition,

@@ -2198,6 +2198,10 @@ struct AttributeRoundTripTests {
             return "sufficientCause"
         case "Ratio":
             return "compress"
+        case Layout.typeName:
+            return Layout.manual.asString
+        case Position.typeName:
+            return Position(VPoint(x: 40, y: 220)).asString
         case LoopMarkers.typeName:
             return LoopMarkers.none.asString
         case Attributes.Edge.Direction.typeName:

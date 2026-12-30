@@ -44,7 +44,8 @@ edge <from_id> -> <to_id>: <EdgeType> "<label>" [<attributes>];
 
 Both endpoints must be declared. **Omit the edge type and VGL infers it** from
 the node types, whenever that is unambiguous — which is most of the time, so
-most documents never name an edge type at all.
+most documents never name an edge type at all. Where a `vnotation` and the notation
+it extends both have a type that fits, the `vnotation`'s is meant.
 
 ```vgl
 edge q1 -> a1: answered_by "Initial solution";
@@ -172,10 +173,10 @@ group body.
 
 | Applies to | Attributes |
 |---|---|
-| Node | `backgroundColor`, `fontColor`, `fontsize`, `shape`, `url`, `description` (more about the node than its label says: not drawn, but listed in the tables of a report), `alignGroup` (nodes sharing a value are placed at the same rank) |
+| Node | `position` (`"40,220"`: see **Manual layout**), `backgroundColor`, `fontColor`, `fontsize`, `shape`, `url`, `description` (more about the node than its label says: shown while the pointer rests on the node, and listed in the tables of a report), `alignGroup` (nodes sharing a value are placed at the same rank) |
 | Edge | `style` (`solid`/`dashed`/`dotted`), `color`, `weight`, `label`, `fontsize` (of the label), `url`, `backLink` (`true` in a CRT, FRT or TRT: draw this link as the one that closes its loop; without it Vithanco picks one) |
 | Group | `style` (`filled`/`dashed`/`dotted`), `backgroundColor`, `label`, `url` |
-| Graph | `layoutDirection` (`topToBottom`/`leftToRight`/`bottomToTop`/`rightToLeft`/`bothSides`/`radial`), `fontColor`, `labeljust` (`l`/`r`/`c`), `loopMarkers` (`all`/`independent`/`none`, Causal Loop Diagrams: which loops get an R/B marker; `all`/`none`, CRT, FRT and TRT: whether loops are numbered and tinted), `defaultView` (the name of the `vview` to open with; without it, the full model), `watermark` (`true` by default; `false` leaves the Vithanco mark off the exported image) |
+| Graph | `layout` (`auto`/`manual`), `layoutDirection` (`topToBottom`/`leftToRight`/`bottomToTop`/`rightToLeft`/`bothSides`/`radial`), `fontColor`, `labeljust` (`l`/`r`/`c`), `loopMarkers` (`all`/`independent`/`none`, Causal Loop Diagrams: which loops get an R/B marker; `all`/`none`, CRT, FRT and TRT: whether loops are numbered and tinted), `defaultView` (the name of the `vview` to open with; without it, the full model), `watermark` (`true` by default; `false` leaves the Vithanco mark off the exported image) |
 
 **Direction.** `layoutDirection` is the same key in a document, in a view's
 header and in a `vnotation`.
@@ -188,6 +189,26 @@ the largest tree.
 With `bothSides`, lines without arrowheads or labels are drawn as even curves;
 `radial` curves every line. Setting `splines`, as in `splines: "line";` for
 straight ones, turns either off.
+
+**Manual layout.** Vithanco arranges a diagram anew after each edit. With
+`layout: manual;` it does not: every node stays at its `position`, which is its top
+left corner in points, counted right and down.
+
+```vgl
+vgraph offsite: IBIS "Team offsite" {
+    layout: manual;
+    node where: Question "Where should we hold the offsite?" [position: "300,0"];
+    node hut: Answer "In the hut" [position: "200,130"];
+    node city: Answer "In the city";
+    edge where -> hut;
+    edge where -> city;
+}
+```
+
+A node without a position, like `city`, goes to a free spot near the node it hangs
+on. The editor writes that spot into the document with the next change you make.
+A group has no position: its frame follows its nodes. A view cannot move a node, but
+it can say `[layout: auto]` to bring scattered nodes together.
 
 **Given twice.** Keys are read in any case, and a saved file spells them as this
 guide does. An attribute given twice to one element — in one statement, or again
@@ -406,7 +427,7 @@ The notation-specific checks below were current when written; there may be more
 by now.
 
 **IBIS**
-- *warning* — a `Question` with no `Answer`.
+- *warning* — a `Question` with neither an `Answer` nor a `Decision`.
 - *warning* — any node with two or more incoming edges. This is a tree-shape
   check across every node type, so a Question raised by two separate `Pro` nodes
   trips it even though the map is legitimate.
@@ -532,6 +553,8 @@ Decision-making and argumentation.
 - `Answer` — a proposed answer or solution
 - `Pro` — an argument supporting an answer
 - `Con` — an argument opposing an answer
+- `Decision` — the answer the group settled on. It links like an `Answer`, so change
+  the chosen answer's type and its pros and cons stay under it
 
 **Edge types**
 - `answered_by` — Question → Answer
@@ -539,6 +562,10 @@ Decision-making and argumentation.
 - `objects_to` — Answer → Con
 - `pro_questions_question` — Pro → Question
 - `con_questions_question` — Con → Question
+- `decided_by` — Question → Decision
+- `supports_decision` — Decision → Pro
+- `objects_to_decision` — Decision → Con
+- `decision_questions_question` — Decision → Question
 
 The example below also serves as the tour of groups, attributes and cross-group
 edges; for the smallest possible IBIS document see
@@ -1746,7 +1773,7 @@ the host.
   the quality report, naming the node type and the icon. The rest of the diagram
   is untouched.
 
-Forty-eight icon names are built in, all drawn for VGraph; the design system's
+Forty-nine icon names are built in, all drawn for VGraph; the design system's
 Icons section holds the masters. A name says what the icon means, and several
 names share one drawing, so `need`, `answer` and `undesirable-effect` look alike.
 
@@ -1754,7 +1781,7 @@ names share one drawing, so `need`, `answer` and `undesirable-effect` look alike
 |---|---|
 | Whole node, with its own circle | `and`, `or` (the junctors), `conflict`, `default` (drawn when an icon style names no icon) |
 | Reality trees | `undesirable-effect`, `intermediate-effect`, `desirable-effect`, `given`, `changeable` |
-| Questions and decisions | `question`, `answer`, `pro`, `con`, `decision-point`, `choice`, `outcome`, `assumption` |
+| Questions and decisions | `question`, `answer`, `pro`, `con`, `decision`, `decision-point`, `choice`, `outcome`, `assumption` |
 | Goals and obstacles | `goal`, `objective`, `intermediate-objective`, `common-objective`, `investment-objective`, `critical-success-factor`, `necessary-condition`, `obstacle`, `need`, `want`, `solution` |
 | Change and delivery | `benefit`, `business-change`, `enabler`, `impact`, `actor`, `deliverable`, `event` |
 | Attack and defence | `attack`, `defense` |

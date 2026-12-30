@@ -346,11 +346,31 @@ show one thing while the diagnostics checked another. An attribute not declared
 otherwise is content.
 
 ### Computed attribute
-An attribute the [[Display pipeline]] works out while rendering — a position, a
-size, wrapped text, a fold count — as against one an author writes. No document
+An attribute the [[Display pipeline]] works out while rendering — where a node is
+drawn, a size, wrapped text, a fold count — as against one an author writes. No document
 holds one: the parser refuses it, the exporter skips it, and only the
 [[View graph]] receives it. Never pruned, so "computed as empty" stays distinct
 from "not computed".
+
+### Manual layout
+A diagram whose author decides where the nodes go, so that nothing moves but what
+the author moves. The opposite is **autolayout**, where the engine arranges
+everything again after each edit; every [[Notation]] starts with it. It is one
+setting for the whole diagram. See [[0049-a-diagram-can-be-laid-out-by-hand]].
+
+### Position
+Where the author put a node in a [[Manual layout]]. A node has one or none, and it
+is the same in every [[View]]. Where autolayout draws a node is not a position: it
+is worked out each time and never stored.
+*Avoid*: place, location; coordinates.
+
+### Repeat
+A node drawn once more, at the end of another edge that leads to it. There is still
+one node, so an edit in one place shows in all. A repeat folds and unfolds like a
+[[Group]] but is not one: it owns nothing. The node's own drawing is the
+**original**. See [[0050-a-repeat-draws-a-node-again]] (**proposed**).
+*Avoid*: copy, duplicate (they would be separate nodes); transclusion, except when
+speaking of Compendium.
 
 ### View
 A named choice of **what** of the [[OriginGraph]] is shown and how it is
@@ -500,7 +520,7 @@ closing brace, inside a `vnotation` block, after the final `}` — are dropped. 
 
 ### Description
 What a node is about, in more words than its label: a [[Content attribute]] that a
-[[Report]] lists and no drawing shows. Unlike a [[Comment]] it is for readers of the
+[[Report]] lists and a drawing shows only while the pointer rests on the node. Unlike a [[Comment]] it is for readers of the
 diagram, not of its VGL.
 *Avoid*: "tooltip", its name in older files, and "note".
 

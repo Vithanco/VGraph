@@ -49,6 +49,36 @@ struct ChangeNodeTypeTest {
         try s.replaceDocument(vgl: exported)
     }
 
+    /// The group settles on an Answer: it becomes the Decision where it stands,
+    /// and what was said for, against and after it stays under it.
+    @Test func anAnswerBecomesTheDecisionWithEverythingUnderIt() throws {
+        let s = try makeTestSession(
+            vgl: """
+                vgraph demo: IBIS "Demo" {
+                  node q: Question "Which way?";
+                  node a: Answer "Turn left";
+                  node p: Pro "It is quicker";
+                  node c: Con "It is steep";
+                  node n: Question "Who drives?";
+                  edge q -> a;
+                  edge a -> p;
+                  edge a -> c;
+                  edge a -> n;
+                }
+                """)
+
+        // The only candidate, so the menu entry asks nothing.
+        #expect(s.retypeCandidates(for: "a") == [Notations.Ibis.NodeTypes.decision])
+        try s.changeType(of: "a", to: NodeType(rawValue: "Decision"))
+
+        let edges = try s.origin.edges.map { try s.origin.edgeType(for: $0) }
+        #expect(
+            edges == [
+                Notations.Ibis.EdgeTypes.questionToDecision, Notations.Ibis.EdgeTypes.decisionToPro,
+                Notations.Ibis.EdgeTypes.decisionToCon, Notations.Ibis.EdgeTypes.decisionToQuestion,
+            ])
+    }
+
     /// Nothing is deleted and re-added, so everything the user wrote about the
     /// node — its label, the comment above it, its place in the document — simply
     /// stays where it was. Contrast `reattaching(edge:from:to:edgeType:)`, which carries it by hand.

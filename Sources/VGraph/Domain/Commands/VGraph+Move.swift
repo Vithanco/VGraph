@@ -35,7 +35,7 @@ extension VGraph {
         }
     }
 
-    private func canMove(_ id: String, into destination: Group, notationBreak: VNotationBreak) -> Bool {
+    func canMove(_ id: String, into destination: Group, notationBreak: VNotationBreak) -> Bool {
         guard id != Group.rootId else { return false }
         guard let element = resolveCommandTarget(id: id) else { return false }
         if notationBreak == .forbidden, misplacedType(of: element, in: destination) != nil {

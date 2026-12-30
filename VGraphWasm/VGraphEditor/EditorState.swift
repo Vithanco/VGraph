@@ -28,7 +28,7 @@ let defaultVGL = """
 enum Prompt: Equatable {
     case commands
     case choice(title: String)
-    case text(title: String)
+    case text(title: String, severalLines: Bool)
 }
 
 /// In viewport (client) coordinates.
@@ -70,12 +70,14 @@ final class EditorModel {
     // inherit the context menu's target or in-flight command.
     var fileMenuAt: VPoint?
     var viewMenuAt: VPoint?
+    var layoutMenuAt: VPoint?
     var displayMenuAt: VPoint?
 
     // The view being shown (ADR-0029): its name and what to call it, both empty
     // for the full model.
     var shownView: String
     var shownViewTitle: String
+    var layout: Layout
 
     // Mirrored from the GraphSession so the toolbar buttons react.
     var canUndo: Bool
@@ -108,9 +110,11 @@ final class EditorModel {
         self.inlineEdit = nil
         self.fileMenuAt = nil
         self.viewMenuAt = nil
+        self.layoutMenuAt = nil
         self.displayMenuAt = nil
         self.shownView = ""
         self.shownViewTitle = ""
+        self.layout = .auto
         self.canUndo = false
         self.canRedo = false
         self.drawing = nil

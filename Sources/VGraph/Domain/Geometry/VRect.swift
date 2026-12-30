@@ -20,6 +20,8 @@ extension VRect {
     public var midX: Double { return self.x + self.width / 2 }
     public var midY: Double { return self.y + self.height / 2 }
 
+    public var center: VPoint { VPoint(x: midX, y: midY) }
+
     public init(x: Double, y: Double, width: Double, height: Double) {
         self.init(origin: VPoint(x: x, y: y), size: VSize(width: width, height: height))
     }
@@ -30,6 +32,16 @@ extension VRect {
 
     public init(minX: Double, minY: Double, maxX: Double, maxY: Double) {
         self.init(origin: VPoint(x: minX, y: minY), size: VSize(width: maxX - minX, height: maxY - minY))
+    }
+
+    public init?(holding points: [VPoint]) {
+        guard let first = points.first else { return nil }
+        var (low, high) = (first, first)
+        for point in points {
+            low = VPoint(x: min(low.x, point.x), y: min(low.y, point.y))
+            high = VPoint(x: max(high.x, point.x), y: max(high.y, point.y))
+        }
+        self.init(minX: low.x, minY: low.y, maxX: high.x, maxY: high.y)
     }
 
     public static let zero = VRect(origin: .zero, size: .zero)
@@ -43,6 +55,25 @@ extension VRect {
         let width = min(maxX, other.maxX) - max(minX, other.minX)
         let height = min(maxY, other.maxY) - max(minY, other.minY)
         return width > 0 && height > 0 ? width * height : 0
+    }
+
+    public func grown(by margin: Double) -> VRect {
+        VRect(x: x - margin, y: y - margin, width: width + 2 * margin, height: height + 2 * margin)
+    }
+
+    /// Cuts the straight line down to what lies between the box's sides, one side after another.
+    public func isCrossed(from: VPoint, to: VPoint) -> Bool {
+        let run = to - from
+        var (start, end) = (0.0, 1.0)
+        for (step, low, high) in [(run.x, minX - from.x, maxX - from.x), (run.y, minY - from.y, maxY - from.y)] {
+            if step == 0 {
+                if low >= 0 || high <= 0 { return false }
+            } else {
+                start = max(start, min(low / step, high / step))
+                end = min(end, max(low / step, high / step))
+            }
+        }
+        return start < end
     }
 }
 

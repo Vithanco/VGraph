@@ -171,7 +171,7 @@ extension NodeStyleLayout {
     /// top-left corner, over a card whose text is ink: colour says the type, ink says
     /// the content (Style Guide §01).
     public static func iconTypeChip(
-        fill: SemanticColor, border: SemanticColor, icon: String, typeName: String
+        fill: SemanticColor, border: SemanticColor, icon: String, typeName: String, filled: Bool = false
     ) -> NodeStyleLayout {
         let half = NodeStyleConstants.typeLabelRowHeight / 2
         let chip = NodeStyleLayout.background(
@@ -181,8 +181,9 @@ extension NodeStyleLayout {
                 overlay: .padded(
                     NodeStyleConstants.typeChipBadgeInsets, .typeBadge(icon: icon, typeLabel: typeName, color: border))))
         let body = framedBox(
-            fill: .card, border: border,
-            content: .padded(VEdgeInsets(top: half + 4, left: 12, bottom: 8, right: 12), .nodeText(color: .ink)))
+            fill: filled ? border : .card, border: border,
+            content: .padded(
+                VEdgeInsets(top: half + 4, left: 12, bottom: 8, right: 12), .nodeText(color: filled ? .badgeIcon : .ink)))
         return .overlay(
             base: .padded(VEdgeInsets(top: half, left: 0, bottom: 0, right: 0), body),
             overlay: .vertical(

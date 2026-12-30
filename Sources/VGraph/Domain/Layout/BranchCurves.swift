@@ -5,7 +5,7 @@ extension VGraph {
     /// Graphviz found, and only into a node that hangs on nothing else, as nothing
     /// lies between those two.
     public func curvingBranches() throws(VError) -> VGraph {
-        guard laidOutToBothSides, leavesLinesToDirection, let centre = Centre(of: self)?.node else { return self }
+        guard !isLaidOutByHand, laidOutToBothSides, leavesLinesToDirection, let centre = Centre(of: self)?.node else { return self }
         let topology = GraphTopology(edges: edges)
         let curved = edges.compactMap { edge -> (edge: Edge, layout: EdgeLayoutData)? in
             guard !isBackLink(edge.id), topology.incomingEdges(of: edge.to).count == 1,

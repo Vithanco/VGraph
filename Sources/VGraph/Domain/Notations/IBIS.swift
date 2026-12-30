@@ -5,7 +5,7 @@ extension Notations {
         public static var namedQualityChecks: [QualityCheckSpec] { [.noParallelEdges] }
         public static let id: Identifier<Notation> = .init(rawValue: "Ibis")
         public static let description =
-            "Models arguments and decisions as Questions, Answers, Pros, and Cons, enabling structured exploration of any problem."
+            "Models arguments and decisions as Questions, Answers, Pros, Cons, and Decisions, enabling structured exploration of any problem."
 
         // MARK: - Self-description
         // These properties power the `metadescription IBIS` VGL statement and feed the
@@ -14,7 +14,8 @@ extension Notations {
 
         public static let purpose: String = """
             Issue-Based Information Systems (IBIS) can display any conversation or thought \
-            process with just four node types — Questions, Answers/Ideas, Pros, and Cons. \
+            process with just four node types — Questions, Answers/Ideas, Pros, and Cons — \
+            and a fifth, Decision, for the answer the group settles on. \
             Adding questions to any other node lets you explore each part of the diagram \
             in any depth needed, which makes IBIS well suited to "wicked" problems where \
             the structure of the problem itself is under debate.
@@ -23,7 +24,7 @@ extension Notations {
         public static let whenToUse: [String] = [
             "Mapping an open-ended question or wicked problem where several answers are worth comparing.",
             "Capturing a dialogue or group discussion so the branching arguments stay legible.",
-            "Structuring a self-coaching or decision session: question → ideas → pros/cons → choice.",
+            "Structuring a self-coaching or decision session: question → ideas → pros/cons → decision.",
             "Probing the assumptions behind an answer, a pro, or a con by attaching a follow-up question to it.",
         ]
 
@@ -63,10 +64,13 @@ extension Notations {
         public static let conFill = SemanticColor(id: "ibis.con.fill", lightHex: "#ffebeb")
         public static let conBorder = SemanticColor(id: "ibis.con.border", lightHex: "#d03048")
         public static let conText = SemanticColor(id: "ibis.con.text", lightHex: "#881028")
+        public static let decisionFill = SemanticColor(id: "ibis.decision.fill", lightHex: "#deeeff")
+        public static let decisionBorder = SemanticColor(id: "ibis.decision.border", lightHex: "#1878c8")
+        public static let decisionText = SemanticColor(id: "ibis.decision.text", lightHex: "#083878")
 
         public struct NodeTypes: NotationNodeTypes {
             public static var all: [NodeType] {
-                return [Self.question, Self.answer, Self.pro, Self.con]
+                return [Self.question, Self.answer, Self.pro, Self.con, Self.decision]
             }
 
             public static var allDefinitions: [NodeTypeDefinition] {
@@ -85,6 +89,10 @@ extension Notations {
                     NodeTypeDefinition(
                         con,
                         description: "An argument against an answer. Cons help evaluate and decide between competing answers."),
+                    NodeTypeDefinition(
+                        decision,
+                        description:
+                            "The answer the group settled on. An Answer that is chosen becomes the Decision, and keeps its pros and cons."),
                 ]
             }
 
@@ -92,11 +100,13 @@ extension Notations {
             private static let answerId = "Answer"
             private static let proId = "Pro"
             private static let conId = "Con"
+            private static let decisionId = "Decision"
 
             public static let question: NodeType = NodeType(rawValue: questionId)
             public static let answer: NodeType = NodeType(rawValue: answerId)
             public static let pro: NodeType = NodeType(rawValue: proId)
             public static let con: NodeType = NodeType(rawValue: conId)
+            public static let decision: NodeType = NodeType(rawValue: decisionId)
         }
 
         public struct EdgeTypes: NotationEdgeTypes {
@@ -109,6 +119,10 @@ extension Notations {
                     Self.questionToAnswer,
                     Self.answerToPro,
                     Self.answerToCon,
+                    Self.questionToDecision,
+                    Self.decisionToPro,
+                    Self.decisionToCon,
+                    Self.decisionToQuestion,
                 ]
             }
 
@@ -135,6 +149,18 @@ extension Notations {
                     EdgeTypeDefinition(
                         answerToCon,
                         description: "This answer is objected to by a con argument."),
+                    EdgeTypeDefinition(
+                        questionToDecision,
+                        description: "A question is settled by this decision."),
+                    EdgeTypeDefinition(
+                        decisionToPro,
+                        description: "This decision is supported by a pro argument."),
+                    EdgeTypeDefinition(
+                        decisionToCon,
+                        description: "This decision was made in spite of a con argument."),
+                    EdgeTypeDefinition(
+                        decisionToQuestion,
+                        description: "A decision can raise a further question — e.g., who carries it out."),
                 ]
             }
 
@@ -161,6 +187,19 @@ extension Notations {
             public static let answerToCon: EdgeType = EdgeType(
                 id: "objects_to", from: Notations.Ibis.NodeTypes.answer,
                 to: Notations.Ibis.NodeTypes.con)
+
+            public static let questionToDecision: EdgeType = EdgeType(
+                id: "decided_by", from: Notations.Ibis.NodeTypes.question,
+                to: Notations.Ibis.NodeTypes.decision)
+            public static let decisionToPro: EdgeType = EdgeType(
+                id: "supports_decision", from: Notations.Ibis.NodeTypes.decision,
+                to: Notations.Ibis.NodeTypes.pro)
+            public static let decisionToCon: EdgeType = EdgeType(
+                id: "objects_to_decision", from: Notations.Ibis.NodeTypes.decision,
+                to: Notations.Ibis.NodeTypes.con)
+            public static let decisionToQuestion: EdgeType = EdgeType(
+                id: "decision_questions_question", from: Notations.Ibis.NodeTypes.decision,
+                to: Notations.Ibis.NodeTypes.question)
         }
 
         public static var values: [TypeValues] {
@@ -169,6 +208,9 @@ extension Notations {
                 .badge(NodeTypes.answer, "Answer", icon: "answer", fill: answerFill, border: answerBorder, text: answerText),
                 .badge(NodeTypes.pro, "Pro", icon: "pro", fill: proFill, border: proBorder, text: proText),
                 .badge(NodeTypes.con, "Con", icon: "con", fill: conFill, border: conBorder, text: conText),
+                .badge(
+                    NodeTypes.decision, "Decision", icon: "decision", fill: decisionFill, border: decisionBorder, text: decisionText,
+                    filled: true),
             ]
         }
 
@@ -178,24 +220,26 @@ extension Notations {
             [
                 QualityCheckRegistry.treeStructure,
                 QualityCheck(
-                    "unansweredQuestions", rule: "Every Question has at least one Answer.", findings: unansweredQuestions),
+                    "unansweredQuestions", rule: "Every Question has at least one Answer or a Decision.", findings: unansweredQuestions),
             ]
         }
 
-        /// Every Question should have at least one Answer.
         static func unansweredQuestions(_ graph: VGraph) -> [MessageWithSeverity] {
             let topology = GraphTopology(edges: graph.edges)
             return graph.nodes(ofType: NodeTypes.question).filter { !hasAnswer($0) }.map { question in
                 MessageWithSeverity(
                     message:
-                        "Question \"\(graph.name(of: question))\" has no Answer — every Question should have at least one Answer",
+                        "Question \"\(graph.name(of: question))\" has no Answer — every Question should have at least one Answer or a Decision",
                     severity: .warning,
                     target: .node(question.description)
                 )
             }
 
             func hasAnswer(_ question: Node) -> Bool {
-                topology.outgoingEdges(of: question).contains { (try? graph.nodeType(for: $0.to)) == NodeTypes.answer }
+                topology.outgoingEdges(of: question).contains { edge in
+                    let type = try? graph.nodeType(for: edge.to)
+                    return type == NodeTypes.answer || type == NodeTypes.decision
+                }
             }
         }
     }

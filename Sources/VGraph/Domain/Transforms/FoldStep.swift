@@ -45,8 +45,10 @@ extension VGraph {
         } else {
             replaced = try folding(plain: folded, holding: count, from: original)
         }
-        return try replaced.setting(node: Node(folded), attribute: Attributes.Node.foldedNodeCount(count))
+        let standIn = try replaced.setting(node: Node(folded), attribute: Attributes.Node.foldedNodeCount(count))
             .setting(node: Node(folded), attribute: Attributes.Node.standsForGroup(true))
+        guard let corner = try original.positionOfMembers(of: folded) else { return standIn }
+        return try standIn.setting(node: Node(folded), attribute: Attributes.Node.position(Position(corner)))
     }
 
     /// An edge with both ends in one folded group is gone with it; one with an end

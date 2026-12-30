@@ -26,7 +26,8 @@ public enum VSVGGraph {
                 let badge = VSVGURLBadge.render(
                     url: graph.url(of: .node(node)), center: VSVGURLBadge.center(onNode: nodeBounds), darkMode: darkMode)
                 return VSVGBuilder.group(
-                    id: SVGElementId.displayNode(node, in: graph), cssClass: nodeClass, children: [content, badge])
+                    id: SVGElementId.displayNode(node, in: graph), cssClass: nodeClass, children: [content, badge]
+                ).described(by: graph.description(of: .node(node)))
             },
             onEdge: { (_: Edge, _: VGraph) throws(VError) -> VSVGNode in .empty },
             combine: { .fragment($0) },

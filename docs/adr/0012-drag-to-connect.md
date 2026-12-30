@@ -17,6 +17,9 @@ Depends on [0011](./0011-bounds-on-edge-and-node-types.md)'s decision that a
 candidate set reads the declared bounds. Sequenced before
 [0013](./0013-driving-ports-and-named-commands.md).
 
+Amended by [0049](./0049-a-diagram-can-be-laid-out-by-hand.md): in a diagram laid out
+by hand, dropping a node on empty space sets its position.
+
 ## Context
 
 Drag a node onto another node to create the edge between them — the second step

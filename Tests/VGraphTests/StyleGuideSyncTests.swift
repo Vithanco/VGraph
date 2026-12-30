@@ -130,6 +130,7 @@ struct StyleGuideSyncTests {
             "IBIS_TYPES.Answer": (IBIS.answerFill, IBIS.answerBorder, IBIS.answerText),
             "IBIS_TYPES.Pro": (IBIS.proFill, IBIS.proBorder, IBIS.proText),
             "IBIS_TYPES.Con": (IBIS.conFill, IBIS.conBorder, IBIS.conText),
+            "IBIS_TYPES.Decision": (IBIS.decisionFill, IBIS.decisionBorder, IBIS.decisionText),
             "CM_TYPE.Concept": (CM.conceptFill, CM.conceptBorder, CM.conceptText),
             "CLD_TYPE.Stock": (CLD.stockFill, CLD.stockBorder, CLD.stockText),
             "MM_TYPES.Topic": (MM.topicFill, MM.topicFill, MM.topicText),

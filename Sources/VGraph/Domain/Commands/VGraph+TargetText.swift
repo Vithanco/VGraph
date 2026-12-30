@@ -25,6 +25,28 @@ extension VGraph {
         try setting(.url, to: url, on: target)
     }
 
+    /// `nil` for an empty one, too.
+    public func description(of target: VCommandTarget) -> String? {
+        let stored = describable(target).flatMap { try? resolvedValue(Attributes.Node.description, for: $0) }
+        return stored.flatMap { $0.isEmpty ? nil : $0 }
+    }
+
+    public func setting(description: String, on target: VCommandTarget) throws(VError) -> VGraph {
+        guard let key = describable(target) else { return self }
+        return try writing(Attributes.Node.description(description), for: key)
+    }
+
+    public func canBeDescribed(_ target: VCommandTarget) -> Bool { describable(target) != nil }
+
+    /// Only a node says what it is about, and a group that details one.
+    private func describable(_ target: VCommandTarget) -> ItemKey? {
+        switch target {
+        case .node(let node): return ItemKey(node)
+        case .group(let group): return isDetailed(group) ? ItemKey(group) : nil
+        case .edge: return nil
+        }
+    }
+
     private func text(_ field: ElementText, of target: VCommandTarget) -> String? {
         switch target {
         case .node(let node): return try? get(node: node, attribute: field.node)

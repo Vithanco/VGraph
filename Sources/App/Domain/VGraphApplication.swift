@@ -11,14 +11,16 @@ public struct VGraphApplication<Ports: AppPorts> {
     let ports: Ports
 
     /// App decides *where* in the pipeline layout runs, never how it is computed.
-    private let displayPipeline: GraphTransform
+    let displayPipeline: GraphTransform
+    /// As far as every node of a [[Manual layout]] has its position.
+    let positioning: GraphTransform
 
     public init(ports: Ports) {
         self.ports = ports
         let engine = ports.layoutEngine
-        self.displayPipeline = DisplayPipeline.full(layout: { graph throws(VError) in
-            try engine.layout(graph: graph)
-        })
+        let layout: GraphTransform = { graph throws(VError) in try engine.layout(graph: graph) }
+        self.displayPipeline = DisplayPipeline.full(layout: layout)
+        self.positioning = TransformStep.pipeline(DisplayPipeline.stepsToPositions(layout: layout))
     }
 
     public func parseGraph(_ input: String) throws(VError) -> VGraph {

@@ -34,10 +34,12 @@ public enum Drop: Sendable, Equatable {
     case connect(from: String, to: String)
     case move(source: String, into: String)
     case reattach(edge: String, end: VEdgeEnd, to: String)
+    /// `by` is on screen, in the pixels of the pointer.
+    case reposition(source: String, by: VPoint, into: String)
 }
 
 public func drop(
-    _ grabbed: Grab, on target: String, moveDestination: String,
+    _ grabbed: Grab, on target: String, moveDestination: String, by offset: VPoint = .zero,
     in session: some ForEditAGraphVisually
 ) -> Drop? {
     switch grabbed {
@@ -45,10 +47,31 @@ public func drop(
         guard !target.isEmpty, session.kind(of: target) == .node else { return nil }
         return .reattach(edge: edge, end: end, to: target)
     case .element(let source):
+        if let group = landing(of: source, over: target, moveDestination: moveDestination, in: session) {
+            return .reposition(source: source, by: offset, into: group)
+        }
         if !moveDestination.isEmpty { return .move(source: source, into: moveDestination) }
         guard !target.isEmpty, target != source else { return nil }
         return .connect(from: source, to: target)
     }
+}
+
+/// The group a drag would leave its element in, in a [[Manual layout]]; `nil`
+/// where the drop connects instead. Every drop moves the element, so it may land
+/// on itself, and an edge is no obstacle (ADR-0049).
+private func landing(
+    of source: String, over target: String, moveDestination: String, in session: some ForEditAGraphVisually
+) -> String? {
+    guard session.layout() == .manual else { return nil }
+    if !moveDestination.isEmpty { return moveDestination }
+    guard !target.isEmpty else { return nil }
+    if isPart(target, of: source, in: session) { return session.holder(of: source) }
+    return session.kind(of: target) == .edge ? session.holder(of: target) : nil
+}
+
+private func isPart(_ element: String, of source: String, in session: some ForEditAGraphVisually) -> Bool {
+    guard element != source else { return true }
+    return session.holder(of: element).map { isPart($0, of: source, in: session) } ?? false
 }
 
 public func cargo(
@@ -86,16 +109,24 @@ public struct Drag: Sendable, Equatable {
     public internal(set) var alt: Bool
     public internal(set) var hover = ""
     public internal(set) var moveDestination = ""
+    /// Set while a release would move the element by hand.
+    public internal(set) var landing: String?
     var legalTargets: LegalTargets? = nil
 
     public var crossedThreshold: Bool { anchor != nil }
+    var offset: VPoint { last - start }
 }
 
 /// What the port called legal under one ⌥ state, so a pointer move need not ask
 /// again.
 struct LegalTargets: Sendable, Equatable {
     let alt: Bool
+    /// What a line may end at.
     let ids: [String]
+    /// What moves along with a grabbed element, and the groups it may join or be moved within.
+    var cargo: [String] = []
+    var joinable: [String] = []
+    var landings: [String] = []
 }
 
 public struct Band: Sendable, Equatable {
@@ -166,6 +197,8 @@ public enum GestureEffect: Sendable, Equatable {
     case stopHoldTimer
     case drawLine(from: VPoint, to: VPoint, legal: Bool)
     case drawBand(VRect)
+    /// The outlines of these, this far from where they are drawn.
+    case drawCargo([String], by: VPoint)
     case clearOverlay
     /// `""` for a refused destination: silence means no (ADR-0019).
     case washDropTarget(String)
@@ -282,7 +315,8 @@ private struct PendingStep {
             let under = hit()
             guard
                 let decided = drop(
-                    drag.grab, on: under.element, moveDestination: under.moveDestination, in: session)
+                    drag.grab, on: under.element, moveDestination: under.moveDestination, by: point - drag.start,
+                    in: session)
             else { return }
             effects.append(.run(decided, allowingBreak: alt, at: point))
         default:
@@ -359,15 +393,15 @@ private struct PendingStep {
             drag.anchor = measured
             if case .edgeEnd(let edge, _) = drag.grab { effects.append(.dimEdge(edge)) }
         }
-        repaint(drag.hovering(over: hit()), holding: selection, in: session)
+        repaint(drag.hovering(over: hit(), in: session), holding: selection, in: session)
     }
 
     private mutating func repaint(
         _ drag: Drag, holding selection: Selection, in session: some ForEditAGraphVisually
     ) {
         var drag = drag
-        if drag.crossedThreshold { drag.legalTargets = legalTargets(of: drag, in: session) }
-        effects += feedback(for: drag, holding: selection, in: session)
+        if drag.crossedThreshold { drag.legalTargets = legalTargets(of: drag, holding: selection, in: session) }
+        effects += feedback(for: drag)
         state.press = .drag(drag)
     }
 }
@@ -375,7 +409,7 @@ private struct PendingStep {
 extension Drag {
     /// An element is never its own target, and only an element moves: an edge
     /// end cannot join a group (ADR-0017).
-    fileprivate func hovering(over under: Hit) -> Drag {
+    fileprivate func hovering(over under: Hit, in session: some ForEditAGraphVisually) -> Drag {
         var drag = self
         switch grab {
         case .edgeEnd:
@@ -384,37 +418,44 @@ extension Drag {
         case .element(let source):
             drag.hover = under.element == source ? "" : under.element
             drag.moveDestination = under.moveDestination
+            drag.landing = EditorCore.landing(
+                of: source, over: under.element, moveDestination: under.moveDestination, in: session)
         }
         return drag
     }
 }
 
-private func feedback(
-    for drag: Drag, holding selection: Selection, in session: some ForEditAGraphVisually
-) -> [GestureEffect] {
-    guard let anchor = drag.anchor else { return [] }
-    if case .element(let source) = drag.grab, !drag.moveDestination.isEmpty {
-        let carried = cargo(grabbing: source, holding: selection, in: session)
-        let notationBreak: VNotationBreak = drag.alt ? .permitted : .forbidden
-        let legal = session.moveDestinations(for: carried, notationBreak: notationBreak)
-            .contains(drag.moveDestination)
-        return [.washDropTarget(legal ? drag.moveDestination : ""), .clearOverlay]
+private func feedback(for drag: Drag) -> [GestureEffect] {
+    guard let anchor = drag.anchor, let legal = drag.legalTargets else { return [] }
+    if let landing = drag.landing {
+        let lands = legal.landings.contains(landing)
+        // The outline says where it goes; the wash, only that it would join another group.
+        let joins = lands && legal.joinable.contains(landing)
+        return [.washDropTarget(joins ? landing : ""), lands ? .drawCargo(legal.cargo, by: drag.offset) : .clearOverlay]
     }
-    let legal = drag.legalTargets?.ids.contains(drag.hover) ?? false
-    return [.clearDropTarget, .drawLine(from: anchor, to: drag.last, legal: legal)]
+    if !drag.moveDestination.isEmpty {
+        let joins = legal.joinable.contains(drag.moveDestination)
+        return [.washDropTarget(joins ? drag.moveDestination : ""), .clearOverlay]
+    }
+    return [.clearDropTarget, .drawLine(from: anchor, to: drag.last, legal: legal.ids.contains(drag.hover))]
 }
 
 /// The port is asked again only when ⌥ has changed since it last answered.
-private func legalTargets(of drag: Drag, in session: some ForEditAGraphVisually) -> LegalTargets {
+private func legalTargets(
+    of drag: Drag, holding selection: Selection, in session: some ForEditAGraphVisually
+) -> LegalTargets {
     if let remembered = drag.legalTargets, remembered.alt == drag.alt { return remembered }
     let notationBreak: VNotationBreak = drag.alt ? .permitted : .forbidden
-    let ids =
-        switch drag.grab {
-        case .edgeEnd(let edge, let end):
-            session.reattachTargets(for: edge, end: end, notationBreak: notationBreak)
-        case .element(let source): session.connectTargets(from: source, notationBreak: notationBreak)
-        }
-    return LegalTargets(alt: drag.alt, ids: ids)
+    switch drag.grab {
+    case .edgeEnd(let edge, let end):
+        return LegalTargets(alt: drag.alt, ids: session.reattachTargets(for: edge, end: end, notationBreak: notationBreak))
+    case .element(let source):
+        let carried = cargo(grabbing: source, holding: selection, in: session)
+        return LegalTargets(
+            alt: drag.alt, ids: session.connectTargets(from: source, notationBreak: notationBreak), cargo: carried,
+            joinable: session.moveDestinations(for: carried, notationBreak: notationBreak),
+            landings: session.repositionDestinations(for: carried, notationBreak: notationBreak))
+    }
 }
 
 /// ADR-0012's 4px of jitter tolerance; one threshold for every gesture.
