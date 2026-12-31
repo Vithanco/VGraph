@@ -15,6 +15,7 @@ What changes for people who draw with VGraph or build on it. Versions up to
 - A node's `description` shows while the pointer rests on the node, in the editor and in every SVG that a browser opens. In the editor, right-click a node and choose **Add description…** to write one.
 - Large diagrams laid out by hand draw up to seven times faster, and two nodes that touch no longer make every line in the diagram run straight.
 - A diagram can be laid out by hand: choose **Manual layout** in the editor's toolbar, or write `layout: manual;`. Every node then stays where you drag it, and a new one goes to a free spot near the node it hangs on. Switching back to **Auto layout** deletes the positions, after a warning.
+- The engine is now optimized for size: 4.8 MB instead of the 5.2 MB of 1.4.3, although it does more. In exchange, drawing a diagram takes up to 6% longer.
 
 ## 1.4.4
 
