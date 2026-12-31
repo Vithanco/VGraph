@@ -54,6 +54,8 @@ public protocol VForEditAGraphVisually {
     func canBeDescribed(_ elementId: String) -> Bool
     /// `nil` for a node that shows no image, or names none that may be loaded.
     func imageAddress(of elementId: String) -> ImageAddress?
+    /// Of the whole document, whatever view is shown.
+    var imageAddresses: Set<ImageAddress> { get }
     /// In points; `nil` for anything but an [[Image]].
     func drawnImageSize(of elementId: String) -> VSize?
     /// Whether renaming would show the user anything — false for a node type

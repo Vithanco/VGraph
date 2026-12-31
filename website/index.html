@@ -125,7 +125,7 @@
       // lives in the host page: fetching is asynchronous, and a Swift
       // `JSClosure` cannot be invoked in this embedded build (see Editor.swift's
       // header). Only the fetch is the host's — what the bytes *are* is still
-      // decided by `openEditorDocument`, i.e. by EditorCore.
+      // decided by `openEditorFile`, i.e. by EditorCore.
       const src = new URLSearchParams(location.search).get('src');
       if (src) loadSource(src, exports);
     } catch (e) {
@@ -239,14 +239,14 @@
         return say(`Refused ${src} — a source on another site must be https`);
       }
 
-      let text;
+      let bytes;
       try {
         // `credentials` stays at its default of 'same-origin', so nothing of the
         // visitor's rides along cross-origin; `no-referrer` keeps the link from
         // telling a third party who followed it.
         const response = await fetch(url.href, { referrerPolicy: 'no-referrer' });
         if (!response.ok) return say(`Could not load ${src} — ${response.status}`);
-        text = await response.text();
+        bytes = new Uint8Array(await response.arrayBuffer());
       } catch (e) {
         return say(`Could not load ${src} — ${e && e.message ? e.message : e}`);
       }
@@ -258,7 +258,7 @@
       // The last path segment names the document, the same role a picked file's
       // name plays — it is what a later Save writes under.
       const name = decodeURIComponent(url.pathname.split('/').pop() || 'document');
-      const loaded = exports.openEditorDocument(text, name);
+      const loaded = exports.openEditorFile(bytes, name);
       // Said only on success, so it cannot bury a refusal — and said at all
       // because a diagram from a stranger's repo should not read as one of ours.
       if (loaded && !sameOrigin) exports.setEditorStatus(`Loaded from ${url.origin}`);

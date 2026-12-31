@@ -347,7 +347,7 @@ struct ArchitectureTest {
                 // Who decides where nodes go, and moving them by hand (ADR-0049).
                 "layout", "layoutChoices", "setLayout", "reposition", "repositionDestinations", "holder",
                 // Which image a node shows, and how large (ADR-0051).
-                "imageAddress", "drawnImageSize", "setImage", "setImageSize",
+                "imageAddress", "imageAddresses", "drawnImageSize", "setImage", "setImageSize",
                 "views", "activeView", "selectView", "createView", "duplicateActiveView", "renameView",
                 "deleteView",
                 "viewWhatLeads", "hasPredecessors",

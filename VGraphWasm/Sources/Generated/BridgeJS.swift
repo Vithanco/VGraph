@@ -143,6 +143,19 @@ public func _bjs_openEditorDocument(_ textBytes: Int32, _ textLength: Int32, _ n
     #endif
 }
 
+@_expose(wasm, "bjs_openEditorFile")
+@_cdecl("bjs_openEditorFile")
+public func _bjs_openEditorFile(_ bytes: Int32, _ nameBytes: Int32, _ nameLength: Int32) -> Int32 {
+    #if arch(wasm32)
+    let name = String.bridgeJSLiftParameter(nameBytes, nameLength)
+    let bytes = JSObject.bridgeJSLiftParameter(bytes)
+    let ret = openEditorFile(bytes: bytes, name: name)
+    return ret.bridgeJSLowerReturn()
+    #else
+    fatalError("Only available on WebAssembly")
+    #endif
+}
+
 @_expose(wasm, "bjs_setEditorStatus")
 @_cdecl("bjs_setEditorStatus")
 public func _bjs_setEditorStatus(_ textBytes: Int32, _ textLength: Int32) -> Void {

@@ -39,6 +39,7 @@ func performRender() {
     guard let session = graphSession else { return }
     // Before the render, so a render that fails still shows the right view.
     refreshViews()
+    gatherImages(of: session)
     do {
         let result = try session.render(darkMode: editorModel.darkMode)
         let scroll = scrollHoldingStill(

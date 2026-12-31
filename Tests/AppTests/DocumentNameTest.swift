@@ -39,6 +39,7 @@ struct DocumentNameTest {
     func aPlainVGLFileKeepsItsStem() {
         #expect(EditorCore.documentName(fromFile: "climate.vgl") == "climate")
         #expect(EditorCore.documentName(fromFile: "climate (2).vgl") == "climate (2)")
+        #expect(EditorCore.documentName(fromFile: "climate (2).vglz") == "climate (2)")
     }
 
     /// Only `" (n)"` counts, and only with the space: a name that merely ends in

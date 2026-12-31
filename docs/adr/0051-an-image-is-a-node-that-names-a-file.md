@@ -33,6 +33,13 @@ SVG as a picture loads nothing the SVG only links to, so an exported SVG holds i
 It is also the one file to pass on: the editor takes the images out of it again, for this
 document alone, since a drawing can claim anything about a website's image.
 
+**A `.vglz` keeps the VGL and its images in one file**, to edit further: a zip with one
+`.vgl` and the images where that says they are, so that unpacking it gives the folder the
+command line reads. Images from the web lie in `web/`, for the day the website is gone.
+VGraph reads compressed ones, since Finder and Compendium make them, and does not
+compress its own: photos hardly shrink. A diagram without images stays a `.vgl`, which
+every editor opens and Git compares.
+
 **The size drawn is in the VGL, and starts as the image's own.** The layout then needs
 no file: a reader without it sees the same arrangement, with a dashed box where the image
 belongs.
@@ -55,6 +62,10 @@ file is comes from its bytes, not its name.
 - **An image in the box of any node.** It would touch every node style, and the
   converted maps have the image as a node. It can still be added.
 - **Only web addresses.** They break, need a connection, and Compendium's images are files.
+- **`.svgz` for the one file.** Chromium, WebKit and Firefox do not open one from disk.
+- **Unpacking with the browser's own `DecompressionStream`.** It answers later, which the
+  editor cannot wait for, and the command line would need a second reader. Reading,
+  writing and saving archives adds 50 KB to a module of 5 MB.
 - **One size limit for all images.** The author needs to say what matters on the map.
 
 ## Consequences

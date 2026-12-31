@@ -38,8 +38,8 @@ Seed a specific graph two ways:
   embedding host inherits it. Note the ceiling: the query travels in the HTTP
   request line, which CDNs cap around 8 KB, so a diagram much over ~5 KB of VGL
   cannot be linked this way.
-- `?src=<path or https URL>` — a *reference* to a `.vgl` or `.vithanco.svg`
-  file, fetched by the page. No size limit, and the document takes the file's
+- `?src=<path or https URL>` — a *reference* to a `.vgl`, `.vglz` or
+  `.vithanco.svg` file, fetched by the page, which hands its bytes to `openEditorFile`. No size limit, and the document takes the file's
   name, which is what a later Save writes under.
 
 ### Keeping a diagram
@@ -61,8 +61,8 @@ withhold:
 - **Images** — a diagram names its images, and a page cannot read the folder they
   are in. `window.__vgraphImages` (see `imageShelf` in `index.html`) keeps the ones a
   reader picked in IndexedDB and fetches a web address when its reader clicks it. A
-  host that omits it shows dashed boxes until its reader opens a saved SVG, which
-  brings its images along. An image is remembered per document name, so a renamed
+  host that omits it shows dashed boxes until its reader opens a saved SVG or a
+  `.vglz`, which bring their images along. An image is remembered per document name, so a renamed
   VGL asks for its images again.
 
 A document named in the URL always wins over a restored draft — including a

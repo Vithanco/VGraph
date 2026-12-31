@@ -733,6 +733,8 @@ public final class GraphSession<
         node(elementId).flatMap { origin.imageAddress(of: $0) }
     }
 
+    public var imageAddresses: Set<ImageAddress> { origin.imageAddresses }
+
     public func drawnImageSize(of elementId: String) -> VSize? {
         imageNode(elementId).map { node in
             DisplayPipeline.drawnSize(

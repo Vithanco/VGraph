@@ -2,30 +2,8 @@
 // drawn and remembered, that a website is asked only on a click, and the corner drag.
 
 import { test, expect } from '@playwright/test';
-import { deflateSync, crc32 } from 'node:zlib';
 import { s, sel, openEditor, vglText, rectOf, centreOf, zoomControl, openEditorAt, openVGLFile, savedNameOf, savedSVG, serveSrc } from '../helpers/editor.js';
-
-// Noise, so that `bytes` is about how large the file gets.
-function png(width, height, noisy = false) {
-  const chunk = (type, data) => {
-    const body = Buffer.concat([Buffer.from(type), data]);
-    const length = Buffer.alloc(4);
-    length.writeUInt32BE(data.length);
-    const crc = Buffer.alloc(4);
-    crc.writeUInt32BE(crc32(body));
-    return Buffer.concat([length, body, crc]);
-  };
-  const header = Buffer.from([0, 0, 0, 0, 0, 0, 0, 0, 8, 2, 0, 0, 0]);
-  header.writeUInt32BE(width, 0);
-  header.writeUInt32BE(height, 4);
-  let seed = 1;
-  const rows = Buffer.alloc(height * (width * 3 + 1));
-  if (noisy) for (let i = 0; i < rows.length; i++) rows[i] = i % (width * 3 + 1) ? (seed = (seed * 48271) % 2147483647) & 255 : 0;
-  return Buffer.concat([
-    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-    chunk('IHDR', header), chunk('IDAT', deflateSync(rows)), chunk('IEND', Buffer.alloc(0)),
-  ]);
-}
+import { png } from '../helpers/files.js';
 
 const meeting = (image) => `vgraph demo: IBIS, images "Demo" {
   node kc: Answer "KC";

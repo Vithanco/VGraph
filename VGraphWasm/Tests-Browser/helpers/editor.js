@@ -310,7 +310,7 @@ export async function savedNameOf(page, item) {
   await page.locator(s.fileMenuButton).click();
   const [download] = await Promise.all([
     page.waitForEvent('download'),
-    page.locator(s.fileMenuItem, { hasText: item }).click(),
+    page.locator(s.fileMenu).getByRole('button', { name: item, exact: true }).click(),
   ]);
   return download.suggestedFilename();
 }

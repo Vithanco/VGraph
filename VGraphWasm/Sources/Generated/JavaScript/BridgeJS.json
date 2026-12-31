@@ -332,6 +332,41 @@
         }
       },
       {
+        "abiName" : "bjs_openEditorFile",
+        "documentation" : "As `openEditorDocument`, for the bytes of a file, as a `Uint8Array`: a `.vglz` is no text.",
+        "effects" : {
+          "isAsync" : false,
+          "isStatic" : false,
+          "isThrows" : false
+        },
+        "name" : "openEditorFile",
+        "parameters" : [
+          {
+            "label" : "bytes",
+            "name" : "bytes",
+            "type" : {
+              "jsObject" : {
+
+              }
+            }
+          },
+          {
+            "label" : "name",
+            "name" : "name",
+            "type" : {
+              "string" : {
+
+              }
+            }
+          }
+        ],
+        "returnType" : {
+          "bool" : {
+
+          }
+        }
+      },
+      {
         "abiName" : "bjs_setEditorStatus",
         "effects" : {
           "isAsync" : false,

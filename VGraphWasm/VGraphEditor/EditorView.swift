@@ -97,6 +97,12 @@ struct FileMenu {
                 editorModel.fileMenuAt = nil
                 saveVGL()
             }
+            if !(graphSession?.imageAddresses.isEmpty ?? true) {
+                MenuRow(title: "Save VGL with images", enabled: true) { _ in
+                    editorModel.fileMenuAt = nil
+                    saveArchive()
+                }
+            }
             MenuRow(title: "Save SVG", enabled: true) { _ in
                 editorModel.fileMenuAt = nil
                 saveSVG()
@@ -338,7 +344,7 @@ struct Toolbar {
                 .attributes(
                     .id(DOMId.fileInput),
                     .custom(name: "type", value: "file"),
-                    .custom(name: "accept", value: ".vgl,.svg,text/plain,image/svg+xml")
+                    .custom(name: "accept", value: ".vgl,.vglz,.svg,text/plain,image/svg+xml")
                 )
                 .onChangeRaw { handleFilePicked() }
 

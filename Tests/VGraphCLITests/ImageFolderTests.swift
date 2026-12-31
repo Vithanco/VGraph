@@ -74,4 +74,50 @@ struct ImageFolderTests {
             #expect(try String(contentsOf: output, encoding: .utf8).contains("href=\"data:image/gif;base64,\(Self.gif.base64EncodedString())\""))
         }
     }
+
+    @Test("Given a document and its image, when they are packed and moved elsewhere, then the archive draws what the folder drew")
+    func packsAndReads() throws {
+        try inFolder { maps in
+            let document = maps.appendingPathComponent("map.vgl")
+            let web = ImageAddress("https://example.com/b.gif")!
+            let vgl = """
+                vgraph m: IBIS, images { node a: Answer "A"; node p: Image "P" [image: "photos\\\\a b.gif"]; \
+                node w: Image "W" [image: "\(web.written)"]; node g: Image "G" [image: "gone.gif"]; edge a -> p; edge a -> w; edge a -> g; }
+                """
+            try vgl.write(to: document, atomically: true, encoding: .utf8)
+            // As it is after unpacking an archive the editor made.
+            let copy = maps.appendingPathComponent(web.pathBesideDocument)
+            try FileManager.default.createDirectory(at: copy.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Self.gif.write(to: copy)
+
+            let packed = maps.deletingLastPathComponent().appendingPathComponent("moved.vglz")
+            try Vgl.parse(["--input", document.path, "--output", packed.path]).run()
+            let drawings = try [document, packed].map { source in
+                let output = source.appendingPathExtension("svg")
+                try Svg.parse(["--input", source.path, "--output", output.path]).run()
+                return try String(contentsOf: output, encoding: .utf8)
+            }
+            #expect(drawings[0].components(separatedBy: "href=\"data:image/gif").count == 3)
+            // The text a drawing carries is the author's own, which packing writes afresh.
+            let pictures = drawings.map { $0.components(separatedBy: "</metadata>").last }
+            #expect(pictures[0] == pictures[1])
+        }
+    }
+
+    @Test("Given an archive without an image the document names, then a warning names it")
+    func warnsAboutArchive() throws {
+        let archive = try DiagramArchive(DiagramArchive.bytes(vgl: "", named: "m", images: [:]))
+        let log = LogCapture()
+        #expect(ImageFolder(in: archive, logger: PrintLogger(environment: [:], sink: log.write)).image(at: .file("gone.gif")) == nil)
+        #expect(log.lines.count == 1 && log.text.contains("gone.gif is not in the archive"))
+    }
+
+    @Test("Given a damaged archive, then the command fails instead of drawing something")
+    func refusesDamaged() throws {
+        try inFolder { maps in
+            let broken = maps.appendingPathComponent("map.vglz")
+            try Data("PK\u{3}\u{4} no more".utf8).write(to: broken)
+            #expect(throws: (any Error).self) { try Svg.parse(["--input", broken.path]).run() }
+        }
+    }
 }

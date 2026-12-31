@@ -21,11 +21,19 @@ nonisolated(unsafe) private(set) var imageFailures: [ImageFailure] = []
 /// What the open file dialog is for, and then the address of the file it gave.
 nonisolated(unsafe) private var picking: (node: String, address: ImageAddress?)?
 
+/// The images a document came with: those in the drawing or the archive it was opened from.
+nonisolated(unsafe) private var brought: (ImageAddress) -> ImageFile? = { _ in nil }
+
 /// Knows an image once the host has handed it over, which draws the diagram again.
 public struct EditorImages: ForReadImages {
     public init() {}
 
     public func image(at address: ImageAddress) -> ImageFile? {
+        let own = ownImageKey(address, inDocument: documentBaseName)
+        if images[own] == nil, let image = brought(address) {
+            images[own] = image
+            _ = imageShelf?.keep?(own.jsValue, image.dataAddress.jsValue)
+        }
         for key in imageKeys(address, inDocument: documentBaseName) {
             if let known = images[key] {
                 if let known { return known }
@@ -38,16 +46,17 @@ public struct EditorImages: ForReadImages {
     }
 }
 
-/// Before a document is shown, with the images its drawing brought.
-func startImages(with brought: [ImageAddress: ImageFile]) {
+/// Before a document is shown.
+func startImages(with brought: @escaping (ImageAddress) -> ImageFile?) {
     images = [:]
     imageFailures = []
     picking = nil
-    for (address, image) in brought {
-        let key = ownImageKey(address, inDocument: documentBaseName)
-        images[key] = image
-        _ = imageShelf?.keep?(key.jsValue, image.dataAddress.jsValue)
-    }
+    VGraphEditor.brought = brought
+}
+
+/// Also those that the shown view leaves out, so that a save finds them: the host needs a moment to answer.
+func gatherImages(of session: some ForEditAGraphVisually) {
+    for address in session.imageAddresses { _ = EditorImages().image(at: address) }
 }
 
 // MARK: - Finding one

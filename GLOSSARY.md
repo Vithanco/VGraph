@@ -197,11 +197,11 @@ every host honours them; a host hands it a document through `setEditorVGL` or
 lives *inside* the editor.
 
 ### File menu
-The [[Editor]] toolbar's document commands: open a file, save the VGL, save the
-rendered SVG. There is no file *handle* behind it — the browser gives none that a
+The [[Editor]] toolbar's document commands: open a file, save the VGL, alone or as a
+[[Diagram archive]], save the rendered SVG. There is no file *handle* behind it — the browser gives none that a
 page may write back through — so "save" is always a download and "open" is always
 a new document (fresh [[History]]). What an opened file leaves behind is just its
-name, which the two saves then reuse.
+name, which the saves then reuse.
 
 ### Diagram as document
 Every render carries its VGL inside the SVG's `<metadata>`, so a saved diagram is
@@ -210,6 +210,12 @@ up. Saved as `.vithanco.svg` to say so, while staying an ordinary SVG to every
 other tool. The VGL it carries is the *exported* text (see [[GraphSession]]), so
 a round trip through SVG preserves the graph and its [[Comment]]s but not the
 user's own formatting — preserving that verbatim is what "Save VGL" is for.
+
+### Diagram archive
+A VGL and the [[Image]]s it names in one file, `.vglz`, to keep or pass on a diagram that
+will be edited further. Unpacked it is the folder it stands for. See
+[[0051-an-image-is-a-node-that-names-a-file]].
+*Avoid*: zip, bundle, package.
 
 ### Driving adapter
 An entry point that exposes the engine to the outside world (e.g. the `@JS`

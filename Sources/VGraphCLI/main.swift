@@ -18,24 +18,13 @@ struct VGraphCLI: ParsableCommand {
 // MARK: - Shared Options
 
 struct IOOptions: ParsableArguments {
-    @Option(name: .long, help: "VGL model file to read (default: stdin)")
+    @Option(name: .long, help: "VGL model to read, or a .vglz that holds one with its images (default: stdin)")
     var input: String?
 
     @Option(name: .long, help: "Output file to write (default: stdout)")
     var output: String?
 
-    var app: VGraphCLIApp { VGraphCLIApp(document: input) }
-
-    func readInput() throws -> String {
-        if let path = input {
-            return try String(contentsOfFile: path, encoding: .utf8)
-        }
-        var lines: [String] = []
-        while let line = readLine(strippingNewline: false) {
-            lines.append(line)
-        }
-        return lines.joined()
-    }
+    func read() throws -> ReadDocument { try ReadDocument(input) }
 
     func writeOutput(_ content: String) throws { try write(content, to: output) }
 }
@@ -67,8 +56,8 @@ struct Dot: ParsableCommand {
     @OptionGroup var io: IOOptions
 
     func run() throws {
-        let graph = try io.readInput()
-        try reportingErrors { try io.writeOutput(io.app.vithancoGraphToDot(graph)) }
+        let document = try io.read()
+        try reportingErrors { try io.writeOutput(document.app.vithancoGraphToDot(document.vgl)) }
     }
 }
 
@@ -83,9 +72,9 @@ struct Svg: ParsableCommand {
     var view: String?
 
     func run() throws {
-        let graph = try io.readInput()
+        let document = try io.read()
         try reportingErrors {
-            let result = try io.app.renderAsOpened(graph, view: view)
+            let result = try document.app.renderAsOpened(document.vgl, view: view)
             try io.writeOutput(result.rendered)
 
             // Write quality report to stderr (secondary output)
@@ -98,14 +87,21 @@ struct Svg: ParsableCommand {
 
 struct Vgl: ParsableCommand {
     static let configuration = CommandConfiguration(
-        abstract: "Parse and re-export a VGL model to canonical VGL format"
+        abstract: "Parse and re-export a VGL model to canonical VGL format",
+        discussion: "With --output diagram.vglz, the diagram and its images are packed into that one file."
     )
 
     @OptionGroup var io: IOOptions
 
     func run() throws {
-        let graph = try io.readInput()
-        try reportingErrors { try io.writeOutput(io.app.exportToVGL(graph)) }
+        let document = try io.read()
+        try reportingErrors {
+            if let output = io.output.map({ URL(fileURLWithPath: $0) }), output.pathExtension.lowercased() == DiagramArchive.fileExtension {
+                try archive(document, named: output.deletingPathExtension().lastPathComponent).write(to: output, options: .atomic)
+            } else {
+                try io.writeOutput(document.app.exportToVGL(document.vgl))
+            }
+        }
     }
 }
 
@@ -117,8 +113,8 @@ struct Debug: ParsableCommand {
     @OptionGroup var io: IOOptions
 
     func run() throws {
-        let graph = try io.readInput()
-        try reportingErrors { try io.writeOutput(io.app.debugReport(graph)) }
+        let document = try io.read()
+        try reportingErrors { try io.writeOutput(document.app.debugReport(document.vgl)) }
     }
 }
 
@@ -131,7 +127,7 @@ struct Describe: ParsableCommand {
     @Option(name: .long, help: "Notation name (e.g. IBIS, Timeline, CLD, ConceptMap, …)")
     var notation: String?
 
-    @Option(name: .long, help: "A VGL document: describe the notation it is written in, its vnotation included")
+    @Option(name: .long, help: "A .vgl or .vglz: describe the notation it is written in, its vnotation included")
     var file: String?
 
     @Flag(name: .long, help: "Describe the checks every notation runs instead of one notation")
@@ -170,11 +166,11 @@ struct Describe: ParsableCommand {
         let described: String? = try reportingErrors {
             switch (format, file) {
             case (.markdown, let file?):
-                return try app.describeNotation(in: String(contentsOfFile: file, encoding: .utf8), title: title)
+                return try app.describeNotation(in: ReadDocument(file).vgl, title: title)
             case (.markdown, nil):
                 return common ? app.describeCommonChecks() : notation.flatMap { app.describeNotation($0, title: title) }
             case (.json, let file?):
-                return try Self.json(of: app.describeRules(in: String(contentsOfFile: file, encoding: .utf8)))
+                return try Self.json(of: app.describeRules(in: ReadDocument(file).vgl))
             case (.json, nil):
                 return try (common ? app.describeCommonRules() : notation.flatMap { app.describeRules($0) })
                     .map(Self.json)
@@ -236,14 +232,14 @@ struct WriteReport: ParsableCommand {
     @OptionGroup var io: IOOptions
 
     func run() throws {
-        let graph = try io.readInput()
+        let document = try io.read()
         try reportingErrors {
             guard let output = io.output else {
-                return try io.writeOutput(io.app.report(name, of: graph, nodeTypes: types, reach: reach).text)
+                return try io.writeOutput(document.app.report(name, of: document.vgl, nodeTypes: types, reach: reach).text)
             }
             let file = URL(fileURLWithPath: output)
             let stem = file.deletingPathExtension().lastPathComponent
-            let written = try io.app.report(name, of: graph, nodeTypes: types, reach: reach) { "\(stem)-\($0).svg" }
+            let written = try document.app.report(name, of: document.vgl, nodeTypes: types, reach: reach) { "\(stem)-\($0).svg" }
             for picture in written.pictures {
                 try write(picture.rendered, to: file.deletingLastPathComponent().appendingPathComponent(picture.name).path)
             }

@@ -544,8 +544,11 @@ vgraph meeting: IBIS, images {
 
 - `image` names a file in the folder of the VGL or below it, or a web address that
   starts with `https://`. JPEG, PNG, GIF, WebP and SVG are shown. The editor loads a
-  web address when you click its box, and warns if no image is found there. To pass a
-  diagram on together with its images, save it as SVG.
+  web address when you click its box, and warns if no image is found there.
+- To pass a diagram on together with its images, save it as SVG for looking at, or as
+  `.vglz` for editing: **Save VGL with images** in the editor, or `vgraph-cli vgl --input
+  meeting.vgl --output meeting.vglz`. A `.vglz` is a zip of the VGL and its images; the
+  editor and `vgraph-cli` open it as it is.
 - `imageSize` is the width and height it is drawn at, in points. Without it the image
   is drawn at its own size. It is shown whole, never stretched.
 - An image that cannot be found is drawn as a dashed box with the file's name.

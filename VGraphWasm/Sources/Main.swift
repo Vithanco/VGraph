@@ -122,6 +122,11 @@ public func _vgraph_bjs_release_swift_closure(_ pointer: UnsafeMutableRawPointer
     VGraphEditor.openEditorDocument(text: text, named: name)
 }
 
+/// As `openEditorDocument`, for the bytes of a file, as a `Uint8Array`: a `.vglz` is no text.
+@JS public func openEditorFile(bytes: JSObject, name: String) -> Bool {
+    VGraphEditor.openEditorFile(bytes: bytes, named: name)
+}
+
 @JS public func setEditorStatus(text: String) {
     VGraphEditor.setEditorStatus(text: text)
 }

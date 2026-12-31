@@ -55,6 +55,8 @@ public enum VError: Error & Equatable & Sendable {
     /// Typed text that is no size: re-asking is right.
     case imageSizeRefused(String)
 
+    case archiveRefused(DiagramArchive.Refusal)
+
     /// The same shape as `urlRefused`, and for the same reason: the name
     /// arrived and was rejected, so re-asking is right. A relationship's name
     /// has to be a VGL identifier the parser will read back, and it has to be
@@ -133,6 +135,8 @@ extension VError: CustomStringConvertible {
             return "Command '\(id.raw)' on '\(target)' does not offer the option '\(option)'"
         case .imageSizeRefused(let text):
             return "'\(text)' is not a size: write a width and a height, such as 300,200"
+        case .archiveRefused(let refusal):
+            return "The file \(refusal.reason)"
         case .urlRefused(let target, let url):
             return "Not a link that may be stored on '\(target)': '\(url)'"
         case .edgeTypeNameRefused(let name):

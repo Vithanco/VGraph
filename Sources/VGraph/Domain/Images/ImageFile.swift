@@ -26,6 +26,11 @@ public struct ImageFile: Sendable, Equatable {
         self.init(bytes)
     }
 
+    public var bytes: [UInt8] {
+        dataAddress.utf8.firstIndex(of: UInt8(ascii: ",")).flatMap { Self.bytes(base64: dataAddress[dataAddress.utf8.index(after: $0)...].utf8) }
+            ?? []
+    }
+
     private static func recognize(_ bytes: [UInt8]) -> (String, VSize?)? {
         let reader = ByteReader(bytes)
         if reader.has([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A], at: 0) {

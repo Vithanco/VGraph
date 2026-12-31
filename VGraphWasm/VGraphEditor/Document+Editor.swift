@@ -19,13 +19,33 @@ func downloadText(_ text: String, as filename: String, mime: String) {
     let global = JSObject.global
     // encodeURIComponent keeps `#`, `&`, `+` etc. intact inside the data URL.
     guard let encoded = global.encodeURIComponent?(text.jsValue).string else { return }
-    let href = "data:\(mime);charset=utf-8," + encoded
-    guard let anchor = global.document.createElement("a").object else { return }
-    anchor.href = href.jsValue
+    download("data:\(mime);charset=utf-8," + encoded, as: filename)
+}
+
+private func download(_ address: String, as filename: String) {
+    let document = JSObject.global.document
+    guard let anchor = document.createElement("a").object else { return }
+    anchor.href = address.jsValue
     anchor.download = filename.jsValue
-    _ = global.document.body.object?.appendChild?(anchor)
+    _ = document.body.object?.appendChild?(anchor)
     _ = anchor.click?()
     _ = anchor.remove?()
+}
+
+/// Not a `data:` URL as for text: Firefox ends those at 32 MB, which a few photos reach.
+private func downloadBytes(_ bytes: [UInt8], as filename: String) {
+    let global = JSObject.global
+    guard let parts = global.Array.function?.new() else { return }
+    _ = parts.push?(JSTypedArray<UInt8>(bytes).jsValue)
+    // As a zip, Safari would unpack it right after the download.
+    guard let options = global.Object.function?.new() else { return }
+    options.type = "application/octet-stream".jsValue
+    guard let blob = global.Blob.function?.new(parts, options),
+        let address = global.URL.createObjectURL(blob.jsValue).string
+    else { return }
+    download(address, as: filename)
+    // Later, because the browser reads it only after this click has been handled.
+    _ = global.setTimeout.function?(global.URL.revokeObjectURL, 60_000, address)
 }
 
 // MARK: - Draft and share link
@@ -105,6 +125,14 @@ func saveVGL() {
     downloadText(editorModel.vgl, as: documentBaseName + ".vgl", mime: "text/plain")
 }
 
+func saveArchive() {
+    guard let session = graphSession else { return }
+    let saved = SavedArchive(
+        vgl: editorModel.vgl, named: documentBaseName, images: session.imageAddresses, known: { EditorImages().image(at: $0) })
+    downloadBytes(saved.bytes, as: saved.name)
+    editorModel.status = saved.status
+}
+
 /// Must be called straight from the menu item's click handler, so the click
 /// on the hidden input still rides the user gesture — a picker opened later
 /// is blocked by the browser, and no test can catch that (Playwright's
@@ -127,7 +155,11 @@ func handleFilePicked() {
         editorModel.status = "Could not read \(name)"
         return
     }
-    openEditorDocument(text: text, named: name)
+    guard DiagramArchive.isArchive(Array(text.utf8.prefix(4))) else {
+        openEditorDocument(text: text, named: name)
+        return
+    }
+    _ = openArchive(readFileBytes(file), named: name)
 }
 
 /// Read a `File` **synchronously**, via a blob URL and a synchronous
@@ -140,15 +172,29 @@ func handleFilePicked() {
 /// file-read API that returns its value inline. Synchronous XHR is deprecated
 /// for network requests; against a `blob:` URL it touches no network and
 /// blocks only for the memcpy.
-private func readFileText(_ file: JSObject) -> String? {
+private func readFileText(_ file: JSObject) -> String? { response(reading: file)?.string }
+
+/// The same request gives only text: here in an encoding that has one character for
+/// every byte, whose number ends in that byte. It crosses into Swift as UTF-8, because
+/// JavaScriptKit ends a string at its first zero.
+private func readFileBytes(_ file: JSObject) -> [UInt8] {
+    guard let text = response(reading: file, as: "text/plain; charset=x-user-defined"),
+        let encoded = JSObject.global.TextEncoder.function?.new().encode?(text).object
+    else { return [] }
+    let characters = JSTypedArray<UInt8>(unsafelyWrapping: encoded).withUnsafeBytes { String(decoding: $0, as: UTF8.self) }
+    return characters.unicodeScalars.map { UInt8(truncatingIfNeeded: $0.value) }
+}
+
+private func response(reading file: JSObject, as type: String? = nil) -> JSValue? {
     let global = JSObject.global
     let url = global.URL.createObjectURL(file.jsValue)
     defer { _ = global.URL.revokeObjectURL(url) }
     guard let constructor = global.XMLHttpRequest.function else { return nil }
     let request = constructor.new()
     _ = request.open?("GET".jsValue, url, false.jsValue)  // false → synchronous
+    if let type { _ = request.overrideMimeType?(type) }
     _ = request.send?()
-    return request.responseText.string
+    return request.responseText
 }
 
 func toggleFileMenu() {

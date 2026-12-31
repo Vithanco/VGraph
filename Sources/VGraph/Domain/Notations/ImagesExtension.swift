@@ -41,6 +41,8 @@ extension VGraph {
         return ImageAddress(value(Attributes.Node.image, of: node))
     }
 
+    public var imageAddresses: Set<ImageAddress> { Set(nodes.compactMap { imageAddress(of: $0) }) }
+
     func value(_ attribute: TypedAttributeDefinition<String>, of node: Node) -> String {
         (try? get(node: node, attribute: attribute)) ?? ""
     }

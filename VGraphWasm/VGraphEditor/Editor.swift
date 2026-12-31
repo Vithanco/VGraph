@@ -105,7 +105,7 @@ public func mountEditor(elementId: String) {
 
 /// The name first: images are remembered under it.
 func showDocument(
-    _ vgl: String, named name: String = EditorCore.defaultDocumentName, images: [ImageAddress: ImageFile] = [:]
+    _ vgl: String, named name: String = EditorCore.defaultDocumentName, images: @escaping (ImageAddress) -> ImageFile? = { _ in nil }
 ) {
     documentBaseName = name
     startImages(with: images)
@@ -156,8 +156,31 @@ public func openEditorDocument(text: String, named name: String) -> Bool {
         editorModel.status = why
         return false
     case .vgl(let vgl):
-        showDocument(vgl, named: EditorCore.documentName(fromFile: name), images: recognized.images)
+        showDocument(vgl, named: EditorCore.documentName(fromFile: name), images: { recognized.images[$0] })
         return true
+    }
+}
+
+/// As `openEditorDocument`, for a file that may be a `.vglz`.
+@discardableResult
+public func openEditorFile(bytes: JSObject, named name: String) -> Bool {
+    let content = JSTypedArray<UInt8>(unsafelyWrapping: bytes).withUnsafeBytes { Array($0) }
+    if DiagramArchive.isArchive(content) { return openArchive(content, named: name) }
+    guard let text = JSObject.global.TextDecoder.function?.new().decode?(bytes).string else {
+        editorModel.status = "Could not read \(name)"
+        return false
+    }
+    return openEditorDocument(text: text, named: name)
+}
+
+func openArchive(_ bytes: [UInt8], named name: String) -> Bool {
+    do {
+        let archive = try DiagramArchive(bytes)
+        showDocument(archive.vgl, named: EditorCore.documentName(fromFile: name), images: { archive.image(at: $0) })
+        return true
+    } catch {
+        editorModel.status = "\(name) cannot be opened. \(error)"
+        return false
     }
 }
 
