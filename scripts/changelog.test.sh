@@ -24,6 +24,13 @@ expect "a release gives the unreleased entries their version and leaves room for
 expect "the notes are the version's entries alone" "$(changelog notes 1.3.11)" "$(printf '%s\n' "- Wider." "- Taller.")"
 expect "the notes of the oldest version end with the file" "$(changelog notes 1.3.10)" "- Older."
 
+# 1.4.4 and 1.5.0 were released but never published: who updates gets them with 1.5.1.
+given_changelog "## Unreleased" "" "## 1.5.1" "" "- Smaller." "" "## 1.5.0" "" "- Images." "" "## 1.4.4" "" "- Views." "" "## 1.4.3" "" "- Older."
+expect "the notes include the versions since the last published one" "$(changelog notes 1.5.1 1.4.2 1.4.3)" \
+    "$(printf '%s\n' "- Smaller." "" "## 1.5.0" "" "- Images." "" "## 1.4.4" "" "- Views.")"
+expect "a version published already does not end its own notes" "$(changelog notes 1.4.4 1.4.4 1.4.3)" "- Views."
+given_changelog "## Unreleased" "" "## 1.3.11" "" "- Wider." "- Taller." "" "## 1.3.10" "" "- Older."
+
 changelog notes 1.3.1 >/dev/null && fail "gave notes for 1.3.1, which has none, only 1.3.10 and 1.3.11"
 grep -q "1.3.1 " "$ROOT/err" || fail "refused without naming the version: $(cat "$ROOT/err")"
 

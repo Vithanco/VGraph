@@ -5,7 +5,13 @@
 set -euo pipefail
 V=$1
 TGZ=$2
-NOTES=$("$(dirname "$0")/changelog.sh" notes "$V")
+# Whoever updates also gets the versions that were released and never published.
+PUBLISHED=$(git ls-remote --tags --refs origin | sed 's|.*refs/tags/||') || {
+    echo "Error: could not reach origin to look for the published versions." >&2
+    exit 1
+}
+# shellcheck disable=SC2086 # one argument per version
+NOTES=$("$(dirname "$0")/changelog.sh" notes "$V" $PUBLISHED)
 # --exit-code answers 2 for "no such tag"; anything else means origin was not reached.
 REMOTE=0
 git ls-remote --exit-code --tags origin "refs/tags/$V" >/dev/null || REMOTE=$?

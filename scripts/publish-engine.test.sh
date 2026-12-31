@@ -56,6 +56,15 @@ called "gh release create 1.3.0 .*vithanco-vgraph-1.3.0.tgz" || fail "no GitHub 
 called "npm publish .*vithanco-vgraph-1.3.0.tgz" || fail "npm did not get the tarball: $(cat "$CALLS")"
 [ "$(cat "$CALLS.notes" 2>/dev/null)" = "- Wider." ] || fail "the GitHub release does not carry 1.3.0's changelog entries: $(cat "$CALLS")"
 
+# Given a version before this one that never got a tag, when published, then the
+# GitHub release describes it too, and stops at the last one that did.
+given_release_commit
+printf '%s\n' "## 1.3.0" "" "- Wider." "" "## 1.2.1" "" "- Skipped." "" "## 1.2.0" "" "- Older." > "$CHANGELOG_FILE"
+git -C "$WORK/clone" push -q origin HEAD:refs/tags/1.2.0
+publish || fail "publishing after a skipped version failed: $(cat "$WORK/log")"
+grep -q "Skipped" "$CALLS.notes" || fail "the GitHub release leaves out a version that was never published"
+grep -q "Older" "$CALLS.notes" && fail "the GitHub release repeats a published version"
+
 # Given no changelog entries for the version, when published, then nothing is made.
 given_release_commit
 printf '%s\n' "## Unreleased" "" "- Wider." > "$CHANGELOG_FILE"

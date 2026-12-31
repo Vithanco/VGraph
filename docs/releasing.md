@@ -39,7 +39,8 @@ Release notes are written in each repository's `CHANGELOG.md`, with each change.
 GitHub's generated notes list only merged pull requests, and in the words of the
 commit rather than the user's. `just release` gives the entries under
 `## Unreleased` the version and refuses when there are none; `just publish` puts
-them on the GitHub release.
+them on the GitHub release; in VGraph, with those of versions that were released but
+never published.
 
 The website has no versions, so its `CHANGELOG.md` goes by the day a change went
 live. The converter has none either and is downloaded from the website, so its
