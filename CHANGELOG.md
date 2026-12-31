@@ -5,6 +5,8 @@ What changes for people who draw with VGraph or build on it. Versions up to
 
 ## Unreleased
 
+- The engine is now optimized for size: 4.8 MB instead of the 5.2 MB of 1.4.3, although it does more. In exchange, drawing a diagram takes up to 6% longer.
+
 ## 1.5.0
 
 - A diagram and its images can be kept in one file, `.vglz`: choose **Save VGL with images** in the editor's File menu, or run `vgraph-cli vgl --input trip.vgl --output trip.vglz`. The editor and `vgraph-cli` open it with every image in place, those from websites included, and any zip program unpacks it into a normal folder. A zipped folder with one `.vgl` and its images opens the same way. A page that embeds the editor and has `?src=` passes the file's bytes to the new `openEditorFile` to open these.
@@ -15,7 +17,6 @@ What changes for people who draw with VGraph or build on it. Versions up to
 - A node's `description` shows while the pointer rests on the node, in the editor and in every SVG that a browser opens. In the editor, right-click a node and choose **Add description…** to write one.
 - Large diagrams laid out by hand draw up to seven times faster, and two nodes that touch no longer make every line in the diagram run straight.
 - A diagram can be laid out by hand: choose **Manual layout** in the editor's toolbar, or write `layout: manual;`. Every node then stays where you drag it, and a new one goes to a free spot near the node it hangs on. Switching back to **Auto layout** deletes the positions, after a warning.
-- The engine is now optimized for size: 4.8 MB instead of the 5.2 MB of 1.4.3, although it does more. In exchange, drawing a diagram takes up to 6% longer.
 
 ## 1.4.4
 
