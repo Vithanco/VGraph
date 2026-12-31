@@ -5,6 +5,8 @@ What changes for people who draw with VGraph or build on it. Versions up to
 
 ## Unreleased
 
+## 1.5.1
+
 - The engine is now optimized for size: 4.8 MB instead of the 5.2 MB of 1.4.3, although it does more. In exchange, drawing a diagram takes up to 6% longer.
 
 ## 1.5.0
